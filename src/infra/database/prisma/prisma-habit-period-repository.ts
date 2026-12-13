@@ -2,6 +2,7 @@ import type { CreateHabitPeriodData, HabitPeriod, UpdateHabitPeriodData } from "
 
 import type { HabitPeriodRepository } from "@/domain/repositories/habit-period-repository";
 import { prisma } from "@/infra/database/prisma/prisma-client";
+import type { HabitPeriodWithEntries } from "@/modules/habit/repository";
 
 export class PrismaHabitPeriodRepository implements HabitPeriodRepository {
 	async findActiveByHabitId(habitId: string): Promise<HabitPeriod | null> {
@@ -116,6 +117,45 @@ export class PrismaHabitPeriodRepository implements HabitPeriodRepository {
 		});
 
 		return periods.map(this.toDomain);
+	}
+
+	/**
+	 * Períodos dos hábitos do usuário com os registros feitos a partir de `since`.
+	 * Com `since`, só vêm períodos que têm registros nesse intervalo.
+	 */
+	async findWithEntriesByUser(
+		userId: string,
+		since?: Date,
+	): Promise<HabitPeriodWithEntries[]> {
+		const entryFilter = since ? { timestamp: { gte: since } } : undefined;
+		const periods = await prisma.habitPeriod.findMany({
+			where: {
+				habit: { userId },
+				...(entryFilter && { HabitEntry: { some: entryFilter } }),
+			},
+			include: {
+				habit: { select: { title: true, difficulty: true, tags: true } },
+				HabitEntry: {
+					where: entryFilter,
+					select: { timestamp: true },
+					orderBy: { timestamp: "asc" },
+				},
+			},
+			orderBy: { createdAt: "desc" },
+		});
+
+		return periods.map((period) => ({
+			id: period.id,
+			habitId: period.habitId,
+			periodType: period.periodType,
+			startDate: period.startDate,
+			endDate: period.endDate ?? undefined,
+			count: period.count,
+			target: period.target ?? undefined,
+			isActive: period.isActive,
+			habit: period.habit,
+			HabitEntry: period.HabitEntry,
+		}));
 	}
 
 	private toDomain(period: {

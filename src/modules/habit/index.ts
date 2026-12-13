@@ -10,6 +10,7 @@ import type {
     HabitEntryRepo,
     HabitLogRepo,
     HabitPeriodRepo,
+    HabitPeriodWithEntries,
     HabitRepository,
     HabitsProgressSummary,
     RegisterHabitWithLogOutput,
@@ -25,6 +26,7 @@ import {
     getHabitStats,
     getHabitTagStats,
     getHabitsProgressSummary,
+    listHabitPeriodsWithEntries,
     listHabits,
     markHabitIncomplete,
     registerHabitWithLog,
@@ -60,6 +62,7 @@ const periodRepo: HabitPeriodRepo = {
     incrementCount(id) { return _periodRepo.incrementCount(id); },
     findPeriodsToFinalize() { return _periodRepo.findPeriodsToFinalize(); },
     update(id, data) { return _periodRepo.update(id, data as never); },
+    findWithEntriesByUser(userId, since) { return _periodRepo.findWithEntriesByUser(userId, since); },
 };
 
 const entryRepo: HabitEntryRepo = {
@@ -121,6 +124,10 @@ export const HabitModule = {
     progressSummary(): Promise<HabitsProgressSummary> {
         return getHabitsProgressSummary(habitRepo, entryRepo);
     },
+    /** Períodos do usuário com os registros feitos a partir de `since`. */
+    periodsWithEntries(userId: string, since?: Date): Promise<HabitPeriodWithEntries[]> {
+        return listHabitPeriodsWithEntries(periodRepo, userId, since);
+    },
     cleanupPeriods(): Promise<void> {
         return cleanupHabitPeriods(periodRepo);
     },
@@ -139,4 +146,4 @@ export type {
     HabitStatus,
     UpdateHabitInput
 } from "./types";
-export type { HabitProgressItem, HabitsProgressSummary } from "./repository";
+export type { HabitPeriodWithEntries, HabitProgressItem, HabitsProgressSummary } from "./repository";

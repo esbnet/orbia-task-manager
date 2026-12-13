@@ -160,7 +160,7 @@ GET    /api/todos/ended                    # Tarefas com recorrência interrompi
 GET    /api/todos/day-plan                 # Plano do dia (foco, carga, prazos, pendências do foco anterior)
 POST   /api/todos/{id}/focus               # Pôr no foco de hoje (máx. 3; 409 quando cheio)
 DELETE /api/todos/{id}/focus               # Tirar do foco
-GET    /api/todos/logs/count               # Contagem de conclusões
+GET    /api/todos/logs/count               # Conclusões do usuário (contadores)
 ```
 
 ### 🔄 Hábitos
@@ -184,7 +184,7 @@ PATCH  /api/habits/reorder                 # Reordenar
 GET    /api/habits/tags                    # Hábitos por tags
 GET    /api/habits/tags/stats              # Estatísticas por tag
 POST   /api/habits/cleanup-periods         # Limpar períodos
-GET    /api/habit-periods                  # Períodos de hábitos
+GET    /api/habit-periods?since=AAAA-MM-DD # Períodos de hábitos do usuário com os registros recentes
 ```
 
 ### 🎯 Metas
@@ -223,7 +223,7 @@ DELETE /api/todo-subtasks?id={id}          # Deletar subtarefa
 
 ### 📊 Logs, analytics e outros
 ```http
-GET|POST /api/todo-logs                    # Logs de conclusão de tarefas
+GET    /api/todo-logs?since=AAAA-MM-DD     # Conclusões de tarefas do usuário (criadas ao concluir a tarefa)
 GET|POST /api/habit-logs                   # Logs de conclusão de hábitos
 GET      /api/active-tasks                 # Tarefas ativas
 GET      /api/analytics/habits             # Analytics de hábitos (inclui tendência rumo ao êxito)

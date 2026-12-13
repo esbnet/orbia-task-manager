@@ -18,7 +18,7 @@ Exemplo de referência: `src/app/api/tags/route.ts`.
 ## Não fazer
 
 - Regra de negócio na rota: ela pertence a `src/modules/<feature>/use-cases.ts`.
-- Prisma direto na rota. Rotas antigas que fazem isso (`habit-periods`, `analytics/performance`, `analytics/advanced`, `todo-logs`) são dívida técnica, não modelo.
+- Prisma direto na rota. Rotas antigas que fazem isso (`analytics/performance`, `analytics/advanced`) são dívida técnica, não modelo.
 - Devolver lista vazia ou sucesso para mascarar erro.
 - Expor mensagens internas de erro ou stack trace.
 - Usar `getCurrentUserIdWithFallback` em rotas novas: o fallback de dev esconde falhas de autenticação.
