@@ -98,3 +98,42 @@ export function useIncompleteTodo() {
 		},
 	});
 }
+
+/**
+ * Interrompe a recorrência: a tarefa sai das listas sem contar como concluída.
+ * Fica pendente até as listas recarregarem, para o card não reaparecer com dados antigos.
+ */
+export function useEndTodoRecurrence() {
+	const queryClient = useQueryClient();
+	const { assertAuthenticated } = useAuthenticatedApi();
+
+	return useMutation({
+		retry: false,
+		mutationFn: async (id: string): Promise<Todo> => {
+			assertAuthenticated();
+			const response = await fetch(`/api/todos/${id}/end-recurrence`, {
+				method: "POST",
+			});
+
+			if (!response.ok) {
+				const errorData = await response.json().catch(() => ({}));
+				throw new Error(
+					typeof errorData.error === "string"
+						? errorData.error
+						: "Erro ao interromper a recorrência",
+				);
+			}
+
+			const result = await response.json();
+			return result.todo;
+		},
+		onSuccess: async () => {
+			toast.success("Recorrência interrompida. A tarefa saiu da lista.");
+			await refreshTodoQueries(queryClient);
+		},
+		onError: async (error) => {
+			toast.error(error.message || "Erro ao interromper a recorrência");
+			await refreshTodoQueries(queryClient);
+		},
+	});
+}

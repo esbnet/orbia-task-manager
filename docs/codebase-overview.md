@@ -132,7 +132,7 @@ Exemplo (listar tarefas):
 
 | Área | Rotas | Implementação |
 |---|---|---|
-| Todos | `/api/todos`, `/api/todos/[id]/complete`, `/api/todos/[id]/complete-pontual` | `TodoModule` |
+| Todos | `/api/todos`, `/api/todos/[id]/complete`, `/api/todos/[id]/complete-pontual`, `/api/todos/[id]/end-recurrence` (tarefas com `endedAt` saem das listas) | `TodoModule` |
 | Logs de todo | `/api/todo-logs`, `/api/todos/logs/count` | `PrismaTodoLogRepository` direto |
 | Subtarefas | `/api/todo-subtasks` | Use cases de `application/todo-subtask` + repositórios Prisma |
 | Hábitos | `/api/habits`, `/api/habits/[id]` e subrotas (`archive`, `complete`, `register`, `stats`), `available`, `reorder`, `register`, `tags`, `tags/stats`, `cleanup-periods` | `HabitModule` |
@@ -167,19 +167,21 @@ Apesar da pasta, esse arquivo não contém hooks React: são funções de servid
 
 ## Testes
 
-Hoje existem **9 arquivos de teste**:
+Hoje existem **11 arquivos de teste**:
 
 - `src/__tests__/use-cases/create-task/create-task.spec.ts`
 - `src/__tests__/use-cases/list-tasks/ListTasksUseCase.spec.ts`
 - `src/__tests__/use-cases/todo-recurrence/todo-recurrence.spec.ts`
 - `src/__tests__/use-cases/habit/register-habit.spec.ts`
 - `src/__tests__/use-cases/habit/habit-progress.spec.ts`
+- `src/__tests__/use-cases/habit/habit-status.spec.ts`
+- `src/__tests__/use-cases/todo/end-todo-recurrence.spec.ts`
 - `src/__tests__/services/habit-progress-service.spec.ts`
 - `src/domain/services/__tests__/habit-streak-service.test.ts`
 - `src/domain/services/__tests__/weekly-report-service.test.ts`
 - `src/domain/services/__tests__/habit-period-rollover.test.ts`
 
-As pastas em `src/__tests__/` para outros use cases (goal, todo, todo-subtask, integration, repositories) existem, mas estão vazias: os testes foram removidos junto com os use cases granulares e ainda não foram reescritos para `src/modules/`.
+As pastas em `src/__tests__/` para outros use cases (goal, todo-subtask, integration, repositories) existem, mas estão vazias: os testes foram removidos junto com os use cases granulares e ainda não foram reescritos para `src/modules/`.
 
 Configuração (`vitest.config.ts`): ambiente `jsdom`, `setupFiles: ./src/setupTests.ts`, plugins de React e paths do TypeScript.
 
@@ -205,10 +207,9 @@ Em `docs/`:
 ## Pontos de Atenção / Dívida Técnica
 
 - **Migração incompleta**: convivem facades de `modules/`, use cases de `application/`, `UseCaseFactory` e rotas que acessam o Prisma diretamente (`habit-periods`, `analytics/performance`, `analytics/advanced`, `todo-logs`).
-- **Cobertura de testes baixa**: apenas 7 arquivos; os módulos novos não têm testes.
+- **Cobertura de testes baixa**: 11 arquivos; a maior parte dos módulos ainda não tem testes.
 - **Sem persistência de tempo**: `/api/time-tracking` não grava nada (o POST simula sucesso e o GET devolve um registro fixo). As telas de Tempo, Organizador, Modo Foco e Estimador usam tempos estimados pela dificuldade (`src/lib/todo-estimate.ts`), e as tarefas do Estimador ficam só na memória da página.
 - **Renomear tag não atualiza os vínculos**: todos, hábitos e metas guardam o *nome* da tag (arrays de string), não o id. Ao renomear ou excluir uma tag, os itens continuam com o nome antigo.
-- **Erros mascarados**: `GET /api/todos` devolve `{ todos: [] }` em caso de erro, em vez de um status de erro.
 - **Fallback de usuário em dev** (`temp-dev-user`) pode esconder problemas de autenticação.
 - **Funções de servidor em `src/hooks/`** (`use-current-user.ts`) confundem a fronteira cliente/servidor.
 - **Fuso horário fixo** em America/Sao_Paulo, embora `UserConfig` tenha campo `timezone`.

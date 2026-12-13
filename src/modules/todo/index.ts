@@ -23,6 +23,7 @@ import {
     createCompletionLog,
     createTodo,
     deleteTodo,
+    endTodoRecurrence,
     listTodos,
     toggleTodo,
     updateTodo,
@@ -105,6 +106,11 @@ export const TodoModule = {
         return deleteTodo(todoRepo, id);
     },
 
+    /** Interrompe a recorrência: a tarefa sai das listas sem contar como concluída. */
+    endRecurrence(id: string): Promise<Todo> {
+        return endTodoRecurrence(todoRepo, id);
+    },
+
     /**
      * Alterna estado de conclusão (recorrente).
      * Cria log ao completar.
@@ -138,3 +144,4 @@ export const TodoModule = {
 export type { TodoLog, TodoLogRepository, TodoRepository } from "./repository";
 export type { CreateTodoInput, Todo, TodoDifficulty, TodoRecurrence, TodoSubtask, TodoType, UpdateTodoInput } from "./types";
 
+export { TodoNotFoundError, TodoNotRecurringError, isRecurringTodo } from "./use-cases";

@@ -19,6 +19,8 @@ export interface Todo {
 	recurrence: TodoRecurrence;
 	recurrenceInterval?: number;
 	todoType: TodoTypeValueObject;
+	/** Quando a recorrência foi interrompida. Tarefas encerradas saem das listas; os logs ficam. */
+	endedAt?: Date;
 	subtasks?: TodoSubtask[];
 }
 
