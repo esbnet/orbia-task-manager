@@ -4,14 +4,21 @@ import {
 	AlertTriangle,
 	CalendarClock,
 	Check,
+	ChevronDown,
 	Pencil,
 	Star,
 	X,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+	Card,
+	CardAction,
+	CardContent,
+	CardHeader,
+	CardTitle,
+} from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import type { Todo } from "@/domain/entities/todo";
@@ -27,6 +34,7 @@ import { toast } from "sonner";
 
 const MIN_HOURS = 0.5;
 const MAX_HOURS = 16;
+const COLLAPSED_STORAGE_KEY = "dayPlanCollapsed";
 
 /** A lista da API traz `todoType` como texto; a conclusão espera o objeto com isPontual(). */
 function toCardTodo(todo: { todoType: string }): Todo {
@@ -51,6 +59,20 @@ export function DayPlanCard() {
 	const updateAvailable = useUpdateDailyAvailableMinutes();
 	const [isEditingTime, setIsEditingTime] = useState(false);
 	const [hoursInput, setHoursInput] = useState("");
+	const [isCollapsed, setIsCollapsed] = useState(false);
+
+	// Lido depois da montagem para não divergir do HTML gerado no servidor.
+	useEffect(() => {
+		setIsCollapsed(localStorage.getItem(COLLAPSED_STORAGE_KEY) === "true");
+	}, []);
+
+	const toggleCollapsed = () => {
+		setIsCollapsed((collapsed) => {
+			const next = !collapsed;
+			localStorage.setItem(COLLAPSED_STORAGE_KEY, String(next));
+			return next;
+		});
+	};
 
 	if (isLoading) {
 		return (
@@ -78,6 +100,10 @@ export function DayPlanCard() {
 	const load = plan.load;
 	const loadStyle = loadDisplay[load.status];
 	const barWidth = Math.min(100, load.percent);
+	const focusDone = plan.focus.filter((f) => f.completed).length;
+	const collapseLabel = isCollapsed
+		? "Exibir plano do dia"
+		: "Ocultar plano do dia";
 
 	const handleComplete = (id: string) => {
 		const todo = todos.find((t) => t.id === id);
@@ -104,26 +130,50 @@ export function DayPlanCard() {
 
 	return (
 		<Card className="gap-3 border-amber-200 dark:border-amber-800 bg-gradient-to-r from-amber-50/60 dark:from-amber-950/20 to-orange-50/40 dark:to-orange-950/10">
-			<CardHeader className="pb-0">
+			<CardHeader className="items-center pb-0">
 				<CardTitle className="flex items-center gap-2 text-amber-900 dark:text-amber-100 text-lg">
 					<Star
 						className="fill-current w-5 h-5 text-amber-500"
 						aria-hidden="true"
 					/>
 					Plano do dia
+					{isCollapsed && (
+						<span className="font-normal text-muted-foreground text-sm">
+							· {focusDone} de {plan.focus.length} feitas
+						</span>
+					)}
 				</CardTitle>
+				<CardAction className="self-center">
+					<Button
+						size="icon"
+						variant="ghost"
+						className="w-8 h-8"
+						title={collapseLabel}
+						aria-label={collapseLabel}
+						aria-expanded={!isCollapsed}
+						aria-controls="day-plan-content"
+						onClick={toggleCollapsed}
+					>
+						<ChevronDown
+							className={`w-4 h-4 transition-transform ${isCollapsed ? "" : "rotate-180"}`}
+							aria-hidden="true"
+						/>
+					</Button>
+				</CardAction>
 			</CardHeader>
 
-			<CardContent className="space-y-4">
+			<CardContent
+				id="day-plan-content"
+				hidden={isCollapsed}
+				className="space-y-4"
+			>
 				{/* Foco */}
 				<section aria-labelledby="day-plan-focus" className="space-y-2">
 					<h3
 						id="day-plan-focus"
 						className="font-medium text-gray-700 dark:text-gray-300 text-sm"
 					>
-						Foco de hoje (
-						{plan.focus.filter((f) => f.completed).length} de{" "}
-						{plan.focus.length} feitas)
+						Foco de hoje ({focusDone} de {plan.focus.length} feitas)
 					</h3>
 					<ul className="space-y-1">
 						{plan.focus.map((item) => (
