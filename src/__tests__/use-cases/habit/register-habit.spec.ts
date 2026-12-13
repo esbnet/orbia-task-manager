@@ -21,6 +21,7 @@ function makeHabit(overrides: Partial<Habit> = {}): Habit {
 		priority: "Média",
 		tags: ["saúde"],
 		reset: "Diariamente",
+		direction: "adquirir",
 		createdAt: new Date(),
 		updatedAt: new Date(),
 		currentPeriod: null,

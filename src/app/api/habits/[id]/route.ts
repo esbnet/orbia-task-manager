@@ -1,6 +1,6 @@
 import { getCurrentUserIdWithFallback } from "@/hooks/use-current-user";
 import { InputSanitizer } from "@/infra/validation/input-sanitizer";
-import { idSchema } from "@/infra/validation/schemas";
+import { habitDirectionSchema, idSchema } from "@/infra/validation/schemas";
 import { HabitModule } from "@/modules/habit";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
@@ -59,6 +59,7 @@ export async function PATCH(
 				description: z.string().optional(),
 				difficulty: z.enum(["Trivial", "Fácil", "Média", "Difícil"]).optional(),
 				reset: z.enum(["Sempre disponível", "Diariamente", "Semanalmente", "Mensalmente"]).optional(),
+				direction: habitDirectionSchema.optional(),
 				resetType: z.enum(["daily", "weekly", "monthly"]).optional(),
 				priority: z.enum(["Baixa", "Média", "Alta", "Urgente"]).optional(),
 				status: z.enum(["Em Andamento", "Completo", "Cancelado"]).optional(),
@@ -87,6 +88,7 @@ export async function PATCH(
 			...(mappedObservations !== undefined && { observations: String(mappedObservations) }),
 			...(validated.habit.difficulty && { difficulty: validated.habit.difficulty }),
 			...(mappedReset && { reset: mappedReset }),
+			...(validated.habit.direction && { direction: validated.habit.direction }),
 			...(validated.habit.priority && { priority: validated.habit.priority }),
 			...(validated.habit.status && { status: validated.habit.status }),
 			...(validated.habit.tags && { tags: validated.habit.tags.map(String) }),

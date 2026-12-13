@@ -193,6 +193,7 @@ export function HabitColumn() {
 										target={stats?.currentPeriod?.period.target}
 										todayCount={stats?.todayEntries || 0}
 										streak={stats?.streak}
+										progress={stats?.progress}
 									/>
 								);
 							})}

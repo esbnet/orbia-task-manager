@@ -70,11 +70,17 @@ export function IndicatorsDashboard({ showHeader = true }: { showHeader?: boolea
             return sum + (isCompleted ? 10 * difficultyMultiplier : 0);
         }, 0);
 
-        // Pontos de hábitos baseados em streaks e consistência
-        const habitPoints = habitsAnalytics?.currentStreaks?.reduce((sum, streak) => {
+        // Pontos de hábitos a adquirir: dias seguidos com registro (currentStreaks já exclui os a abandonar).
+        const acquirePoints = habitsAnalytics?.currentStreaks?.reduce((sum, streak) => {
             const streakBonus = Math.min(streak.streakDays, 30); // Máximo 30 dias de bônus
             return sum + (streakBonus * 5);
         }, 0) || 0;
+        // Pontos de hábitos a abandonar: dias sem ocorrência, com o mesmo teto e peso.
+        const abandonPoints = habitsAnalytics?.progress?.habits.reduce((sum, habit) => {
+            if (habit.direction !== "abandonar" || !habit.cleanDays) return sum;
+            return sum + Math.min(habit.cleanDays.current, 30) * 5;
+        }, 0) || 0;
+        const habitPoints = acquirePoints + abandonPoints;
 
         // Pontos de metas baseados em conclusão e prioridade
         const goalPoints = completedGoals.reduce((sum, goal) => {
@@ -194,6 +200,18 @@ export function IndicatorsDashboard({ showHeader = true }: { showHeader?: boolea
             }
         };
     }, [todos, habitsAnalytics, goals]);
+
+    // Hábitos aproximando-se do êxito entre os que têm dados para comparar
+    // (adquirir: frequência em alta; abandonar: em queda).
+    const habitsOnTrack = useMemo(() => {
+        const totals = habitsAnalytics?.progress?.totals;
+        if (!totals) return { onTrack: 0, evaluated: 0, movingAway: 0 };
+        return {
+            onTrack: totals.aproximando,
+            evaluated: totals.aproximando + totals.afastando + totals.estavel,
+            movingAway: totals.afastando,
+        };
+    }, [habitsAnalytics]);
 
     // Dados para gráficos de hábitos
     const habitsChartData = useMemo(() => {
@@ -369,7 +387,7 @@ export function IndicatorsDashboard({ showHeader = true }: { showHeader?: boolea
                 </CardHeader>
                 <CardContent>
                     <div className="space-y-4">
-                        <div className="gap-4 grid grid-cols-1 md:grid-cols-3">
+                        <div className="gap-4 grid grid-cols-1 md:grid-cols-4">
                             <div className="text-center">
                                 <p className="font-bold text-blue-600 text-2xl dark:text-blue-400">
                                     {habitsAnalytics?.currentStreaks?.[0]?.streakDays || 0}
@@ -390,6 +408,17 @@ export function IndicatorsDashboard({ showHeader = true }: { showHeader?: boolea
                                     {habitsAnalytics?.activeHabits || 0}
                                 </p>
                                 <p className="text-gray-600 text-sm dark:text-gray-400">Hábitos ativos</p>
+                            </div>
+                            <div className="text-center">
+                                <p className="font-bold text-emerald-600 text-2xl dark:text-emerald-400 tabular-nums">
+                                    {habitsOnTrack.onTrack}/{habitsOnTrack.evaluated}
+                                </p>
+                                <p className="text-gray-600 text-sm dark:text-gray-400">No caminho certo</p>
+                                <p className="text-gray-500 text-xs dark:text-gray-400">
+                                    {habitsOnTrack.movingAway > 0
+                                        ? `${habitsOnTrack.movingAway} se afastando do êxito`
+                                        : "Nenhum se afastando do êxito"}
+                                </p>
                             </div>
                         </div>
 

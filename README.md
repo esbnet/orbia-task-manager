@@ -32,6 +32,7 @@
 - ✅ Níveis de dificuldade
 - ✅ Histórico de períodos e conclusões
 - ✅ Métricas de consistência
+- ✅ Objetivo de **adquirir** ou **abandonar** o hábito: a tendência mostra se ele está se aproximando ou se afastando do êxito (estatísticas, relatório semanal e indicadores)
 
 #### 🎯 **Metas (Goals)**
 - ✅ Metas com data-alvo, prioridade e status
@@ -166,7 +167,7 @@ PATCH  /api/habits/{id}/complete           # Marcar como concluído
 DELETE /api/habits/{id}/complete           # Desfazer conclusão
 POST   /api/habits/{id}/register           # Registrar ocorrência
 POST   /api/habits/register                # Registrar ocorrência (id no corpo)
-GET    /api/habits/{id}/stats              # Estatísticas do hábito
+GET    /api/habits/{id}/stats              # Estatísticas do hábito (inclui tendência rumo ao êxito)
 GET    /api/habits/available               # Hábitos disponíveis
 PATCH  /api/habits/reorder                 # Reordenar
 GET    /api/habits/tags                    # Hábitos por tags
@@ -209,7 +210,7 @@ DELETE /api/todo-subtasks?id={id}          # Deletar subtarefa
 GET|POST /api/todo-logs                    # Logs de conclusão de tarefas
 GET|POST /api/habit-logs                   # Logs de conclusão de hábitos
 GET      /api/active-tasks                 # Tarefas ativas
-GET      /api/analytics/habits             # Analytics de hábitos
+GET      /api/analytics/habits             # Analytics de hábitos (inclui tendência rumo ao êxito)
 GET      /api/analytics/performance        # Desempenho
 GET      /api/analytics/advanced           # Analytics avançado
 GET|POST /api/time-tracking                # Tracking de tempo

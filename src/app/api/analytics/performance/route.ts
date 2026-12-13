@@ -26,7 +26,7 @@ async function calculatePerformanceMetrics(userId: string, timeRange: string) {
 
     const [habitLogs, todoLogs, goals] = await Promise.all([
         prisma.habitLog.findMany({
-            where: { habit: { userId }, completedAt: { gte: startDate, lte: now } },
+            where: { habit: { userId, direction: { not: "abandonar" } }, completedAt: { gte: startDate, lte: now } },
             include: { habit: true },
         }),
         prisma.todoLog.findMany({
@@ -174,7 +174,7 @@ async function calculateTrend(userId: string, startDate: Date, now: Date, curren
     prevEnd.setDate(prevEnd.getDate() - 1);
 
     const [prevHabits, prevTodos] = await Promise.all([
-        prisma.habitLog.count({ where: { habit: { userId }, completedAt: { gte: prevStart, lte: prevEnd } } }),
+        prisma.habitLog.count({ where: { habit: { userId, direction: { not: "abandonar" } }, completedAt: { gte: prevStart, lte: prevEnd } } }),
         prisma.todoLog.count({ where: { todo: { userId }, completedAt: { gte: prevStart, lte: prevEnd } } }),
     ]);
 
@@ -197,7 +197,7 @@ async function generateTimeSeries(userId: string, timeRange: string, now: Date) 
         dayEnd.setHours(23, 59, 59, 999);
 
         const [habits, todos] = await Promise.all([
-            prisma.habitLog.count({ where: { habit: { userId }, completedAt: { gte: dayStart, lte: dayEnd } } }),
+            prisma.habitLog.count({ where: { habit: { userId, direction: { not: "abandonar" } }, completedAt: { gte: dayStart, lte: dayEnd } } }),
             prisma.todoLog.count({ where: { todo: { userId }, completedAt: { gte: dayStart, lte: dayEnd } } }),
         ]);
 

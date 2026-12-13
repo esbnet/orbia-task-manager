@@ -488,6 +488,15 @@ export function MetricsDashboard() {
             (goalsCompletionRate * goalsWeight)
         );
 
+        // Tendência rumo ao êxito (adquirir: mais registros; abandonar: menos registros).
+        const progressItems = habitsAnalytics.progress?.habits ?? [];
+        const approaching = progressItems.filter((h) => h.trend === "aproximando");
+        const movingAway = progressItems.filter((h) => h.trend === "afastando");
+        const quotedTitles = (items: typeof progressItems) =>
+            items.map((h) => `"${h.habitTitle}"`).join(", ");
+        const movingAwayAbandon = movingAway.filter((h) => h.direction === "abandonar");
+        const movingAwayAcquire = movingAway.filter((h) => h.direction === "adquirir");
+
         // Insights de hábitos aprimorados
         const habitsInsights = {
             bestPerforming: habitsAnalytics.currentStreaks
@@ -500,16 +509,31 @@ export function MetricsDashboard() {
                 .filter(streak => streak.streakDays > 0 && streak.streakDays < 7)
                 .map(streak => streak.habitTitle),
             strongPoints: [
+                approaching.length > 0
+                    ? `Aproximando-se do êxito: ${quotedTitles(approaching)}`
+                    : "",
                 habitsCompletionRate > 80 ? "Excelente taxa de conclusão de hábitos!" : "",
                 habitsAnalytics.currentStreaks.some(s => s.streakDays > 30) ? "Hábitos com streaks impressionantes!" : "",
                 activeHabits === totalHabits ? "Todos os hábitos estão ativos!" : "",
             ].filter(Boolean),
             attentionAreas: [
+                movingAwayAbandon.length > 0
+                    ? `Ocorrências em alta em hábitos a abandonar: ${quotedTitles(movingAwayAbandon)}`
+                    : "",
+                movingAwayAcquire.length > 0
+                    ? `Frequência em queda em hábitos a adquirir: ${quotedTitles(movingAwayAcquire)}`
+                    : "",
                 habitsCompletionRate < 30 ? "Taxa de conclusão muito baixa - revise seus hábitos" : "",
                 habitsAnalytics.currentStreaks.length === 0 ? "Nenhum streak ativo - comece pequeno" : "",
                 activeHabits < totalHabits * 0.5 ? "Muitos hábitos pausados - considere reativar alguns" : "",
             ].filter(Boolean),
             suggestions: [
+                movingAwayAbandon.length > 0
+                    ? "Identifique os gatilhos das recaídas e reduza a exposição a eles"
+                    : "",
+                movingAwayAcquire.length > 0
+                    ? "Reserve um horário fixo para retomar os hábitos que perderam frequência"
+                    : "",
                 habitsCompletionRate < 50 ? "Considere reduzir a frequência de hábitos difíceis" : "",
                 habitsAnalytics.currentStreaks.length === 0 ? "Comece com hábitos simples para construir momentum" : "",
                 activeHabits < totalHabits * 0.7 ? "Reative hábitos pausados recentemente" : "",

@@ -11,6 +11,7 @@ import type {
     HabitLogRepo,
     HabitPeriodRepo,
     HabitRepository,
+    HabitsProgressSummary,
     RegisterHabitWithLogOutput,
 } from "./repository";
 import type { CreateHabitInput, Habit, UpdateHabitInput } from "./types";
@@ -23,6 +24,7 @@ import {
     getAvailableHabits,
     getHabitStats,
     getHabitTagStats,
+    getHabitsProgressSummary,
     listHabits,
     markHabitIncomplete,
     registerHabitWithLog,
@@ -115,6 +117,10 @@ export const HabitModule = {
     stats(habitId: string): Promise<GetHabitStatsOutput> {
         return getHabitStats(habitRepo, periodRepo, entryRepo, habitId);
     },
+    /** Tendência de cada hábito rumo ao êxito (adquirir: mais registros; abandonar: menos). */
+    progressSummary(): Promise<HabitsProgressSummary> {
+        return getHabitsProgressSummary(habitRepo, entryRepo);
+    },
     cleanupPeriods(): Promise<void> {
         return cleanupHabitPeriods(periodRepo);
     },
@@ -127,8 +133,10 @@ export type {
     CreateHabitInput,
     Habit,
     HabitDifficulty,
+    HabitDirection,
     HabitPriority,
     HabitReset,
     HabitStatus,
     UpdateHabitInput
 } from "./types";
+export type { HabitProgressItem, HabitsProgressSummary } from "./repository";

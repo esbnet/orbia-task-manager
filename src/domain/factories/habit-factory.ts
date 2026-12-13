@@ -1,4 +1,4 @@
-import type { Habit, HabitCategory, HabitDifficulty, HabitPriority, HabitReset, HabitStatus } from "../entities/habit";
+import type { Habit, HabitCategory, HabitDifficulty, HabitDirection, HabitPriority, HabitReset, HabitStatus } from "../entities/habit";
 
 import { Priority } from "../value-objects/priority";
 import { Tag } from "../value-objects/tag";
@@ -17,6 +17,7 @@ export interface CreateHabitData {
 	category?: HabitCategory;
 	tags?: string[];
 	reset?: HabitReset;
+	direction?: HabitDirection;
 	userId: string;
 }
 
@@ -58,6 +59,7 @@ export class HabitFactory {
 			priority: (data.priority || "Média") as HabitPriority,
 			tags: tags.map(tag => tag.getValue()),
 			reset: data.reset || "Diariamente",
+			direction: data.direction ?? "adquirir",
 			userId: userId.getValue(),
 			createdAt: new Date(),
 			updatedAt: new Date(),

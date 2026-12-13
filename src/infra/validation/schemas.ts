@@ -17,6 +17,8 @@ export const createTodoSchema = z.object({
 });
 
 // Habit schemas
+export const habitDirectionSchema = z.enum(["adquirir", "abandonar"]);
+
 export const createHabitSchema = z.object({
 	title: z.string().min(1),
 	observations: z.string().optional(),
@@ -28,6 +30,7 @@ export const createHabitSchema = z.object({
 		.enum(["Sempre disponível", "Diariamente", "Semanalmente", "Mensalmente"])
 		.optional()
 		.default("Sempre disponível"),
+	direction: habitDirectionSchema.optional().default("adquirir"),
 	tags: z.array(z.string()).optional().default([]),
 });
 

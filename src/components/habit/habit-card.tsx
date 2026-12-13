@@ -4,12 +4,15 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
     AlertTriangle,
     Archive,
+    Ban,
     Calendar,
     CheckCircle,
     ChevronDown,
     Edit,
     LoaderCircle,
     RotateCcw,
+    ShieldCheck,
+    Sprout,
     Tag,
     TrendingUp
 } from "lucide-react";
@@ -21,6 +24,12 @@ import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import type { Habit } from "@/domain/entities/habit";
 import { useArchiveHabit } from "@/hooks/use-archive-habit";
 import { useButtonLoading } from "@/hooks/use-button-loading";
+import {
+	type HabitProgress,
+	describeFrequency,
+	directionLabels,
+	trendDisplay,
+} from "@/lib/habit-progress-display";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { toast } from "sonner";
@@ -68,6 +77,7 @@ interface HabitCardProps {
 		longestStreak: number;
 		isActiveToday: boolean;
 	};
+	progress?: HabitProgress;
 }
 
 export const HabitCard = memo(function HabitCard({
@@ -79,6 +89,7 @@ export const HabitCard = memo(function HabitCard({
 	todayCount = 0,
 	nextAvailableAt,
 	streak,
+	progress,
 }: HabitCardProps) {
 	const [isExpanded, setIsExpanded] = useState(false);
 	const [isRegistering, setIsRegistering] = useState(false);
@@ -88,6 +99,13 @@ export const HabitCard = memo(function HabitCard({
 	const archiveHabit = useArchiveHabit();
 	const isOverdue =
 		habit.status === "Em Andamento" && habit.lastCompletedDate && habit.createdAt < new Date();
+
+	// Em hábitos a abandonar cada registro é uma recaída: a sequência de dias seguidos
+	// não faz sentido e dá lugar aos dias sem ocorrência.
+	const isAbandon = habit.direction === "abandonar";
+	const trend = progress ? trendDisplay[progress.trend] : null;
+	const TrendIcon = trend?.icon;
+	const DirectionIcon = isAbandon ? Ban : Sprout;
 
 	const difficultyBadge =
 		difficultyConfig[habit.difficulty as DifficultyLevel] ||
@@ -130,15 +148,21 @@ export const HabitCard = memo(function HabitCard({
 				{habit.status === "Em Andamento" && (
 					<>
 						<Button
-							title="Registrar ocorrência"
+							title={isAbandon ? "Registrar ocorrência (recaída)" : "Registrar execução"}
+							aria-label={isAbandon ? "Registrar ocorrência (recaída)" : "Registrar execução"}
 							size="icon"
 							variant="ghost"
 							onClick={handleRegister}
-							className="hover:bg-green-100 dark:hover:bg-green-900/30 p-2 border border-green-200/50 dark:border-green-700/50 rounded-full w-7 h-7 text-green-600"
+							className={`p-2 border rounded-full w-7 h-7 ${isAbandon
+								? "hover:bg-amber-100 dark:hover:bg-amber-900/30 border-amber-200/50 dark:border-amber-700/50 text-amber-600"
+								: "hover:bg-green-100 dark:hover:bg-green-900/30 border-green-200/50 dark:border-green-700/50 text-green-600"
+								}`}
 							disabled={registerLoading.isLoading || isRegistering}
 						>
 							{(registerLoading.isLoading || isRegistering) ? (
-								<LoaderCircle className="w-3 h-3 text-green-600 animate-spin" />
+								<LoaderCircle className="w-3 h-3 animate-spin" />
+							) : isAbandon ? (
+								<AlertTriangle className="w-3 h-3" />
 							) : (
 								<CheckCircle className="w-3 h-3" />
 							)}
@@ -192,6 +216,26 @@ export const HabitCard = memo(function HabitCard({
 					<CardTitle className="font-semibold text-gray-900 dark:text-gray-100 text-sm sm:text-base break-words leading-snug">
 						{habit.title}
 					</CardTitle>
+					<div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+						<Badge
+							variant="outline"
+							className="flex items-center gap-1 text-muted-foreground text-xs"
+							title={isAbandon ? "Hábito a abandonar: menos registros é melhor" : "Hábito a adquirir: mais registros é melhor"}
+						>
+							<DirectionIcon className="w-3 h-3" aria-hidden="true" />
+							{directionLabels[habit.direction ?? "adquirir"]}
+						</Badge>
+						{trend && TrendIcon && progress && progress.trend !== "sem-dados" && (
+							<Badge
+								variant="outline"
+								className={`flex items-center gap-1 text-xs ${trend.className}`}
+								title={describeFrequency(progress)}
+							>
+								<TrendIcon className="w-3 h-3" aria-hidden="true" />
+								{trend.label}
+							</Badge>
+						)}
+					</div>
 				</div>
 	
 			</CardHeader>
@@ -226,7 +270,7 @@ export const HabitCard = memo(function HabitCard({
 						</div>
 
 						{/* Estatísticas do período atual */}
-						{(currentCount > 0 || todayCount > 0 || streak) && (
+						{(currentCount > 0 || todayCount > 0 || (!isAbandon && streak)) && (
 							<div className="space-y-2">
 								<div className="font-medium text-gray-700 dark:text-gray-300 text-sm">
 									Atividade Atual
@@ -244,7 +288,7 @@ export const HabitCard = memo(function HabitCard({
 											<span className="truncate">Hoje: {todayCount}</span>
 										</div>
 									)}
-									{streak && streak.currentStreak > 0 && (
+									{!isAbandon && streak && streak.currentStreak > 0 && (
 										<div className="flex items-center gap-1 min-w-0">
 											<span className="flex-shrink-0 text-orange-600 dark:text-orange-400">🔥</span>
 											<span className="font-medium text-orange-600 dark:text-orange-400 truncate">{streak.currentStreak} dias</span>
@@ -330,8 +374,33 @@ export const HabitCard = memo(function HabitCard({
 							)}
 						</div>
 
-						{/* Estatísticas de streak */}
-						{streak && (
+						{/* Tendência rumo ao êxito */}
+						{progress && trend && (
+							<div className={`p-3 border rounded-lg text-sm ${trend.className}`}>
+								<div className="flex items-center gap-1.5 mb-1 font-medium">
+									{TrendIcon && <TrendIcon className="w-4 h-4" aria-hidden="true" />}
+									{trend.label}
+								</div>
+								<p className="text-xs">{describeFrequency(progress)}</p>
+							</div>
+						)}
+
+						{/* Dias sem ocorrência (hábito a abandonar) */}
+						{isAbandon && progress?.cleanDays && (
+							<div className="bg-emerald-50 dark:bg-emerald-900/20 p-3 border border-emerald-200 dark:border-emerald-800 rounded-lg">
+								<div className="flex items-center gap-1.5 mb-2 font-medium text-emerald-800 dark:text-emerald-200">
+									<ShieldCheck className="w-4 h-4" aria-hidden="true" />
+									Dias sem ocorrência
+								</div>
+								<div className="flex items-center gap-4 text-gray-700 dark:text-gray-300 text-sm">
+									<span>Atual: <strong className="text-emerald-700 dark:text-emerald-300">{progress.cleanDays.current}</strong></span>
+									<span>Recorde: <strong className="text-emerald-700 dark:text-emerald-300">{progress.cleanDays.longest}</strong></span>
+								</div>
+							</div>
+						)}
+
+						{/* Estatísticas de streak (só para hábitos a adquirir) */}
+						{!isAbandon && streak && (
 							<div className="bg-orange-50 dark:bg-orange-900/20 p-3 border border-orange-200 dark:border-orange-800 rounded-lg">
 								<div className="flex justify-between items-center mb-2">
 									<span className="font-medium text-orange-800 dark:text-orange-200">Sequência</span>

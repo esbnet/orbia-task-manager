@@ -15,6 +15,7 @@ model Habit {
     priority          String    @default("Média")
     tags              String[]
     reset             String
+    direction         String    @default("adquirir") // "adquirir", "abandonar"
     order             Int       @default(0)
     lastCompletedDate String?
     lastCompletedAt   DateTime?

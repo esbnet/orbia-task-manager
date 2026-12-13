@@ -19,8 +19,10 @@ import { Button } from "@/components/ui/button";
 import { useAdvancedAnalytics } from "@/hooks/use-advanced-analytics";
 import { useGoals } from "@/hooks/use-goals";
 import { useHabits } from "@/hooks/use-habits";
+import { useHabitsAnalytics } from "@/hooks/use-habits-analytics";
 import { useTodos } from "@/hooks/use-todos";
 import { InputSanitizer } from "@/infra/validation/input-sanitizer";
+import { describeFrequency, directionLabels, trendDisplay } from "@/lib/habit-progress-display";
 
 export function WeeklyReportGenerator() {
   const [isGenerating, setIsGenerating] = useState(false);
@@ -30,6 +32,11 @@ export function WeeklyReportGenerator() {
   const { data: habits, isLoading: habitsLoading, error: habitsError } = useHabits();
   const { data: goals, isLoading: goalsLoading, error: goalsError } = useGoals("COMPLETED");
   const { data: analytics, isLoading: analyticsLoading, error: analyticsError } = useAdvancedAnalytics("week");
+  // Tendência rumo ao êxito: considera se cada hábito é para adquirir ou abandonar.
+  const { data: habitsAnalytics } = useHabitsAnalytics("week");
+  const habitProgress = habitsAnalytics?.progress;
+  const habitsMovingAway = habitProgress?.habits.filter((h) => h.trend === "afastando") ?? [];
+  const habitsApproaching = habitProgress?.habits.filter((h) => h.trend === "aproximando") ?? [];
 
   // Debug: verificar estado do hook
   if (process.env.NODE_ENV === 'development') {
@@ -58,7 +65,8 @@ export function WeeklyReportGenerator() {
 
     // Filtrar dados da semana atual
     const weekTodos = todos.filter((todo: any) => new Date(todo.createdAt) >= weekStart);
-    const weekHabits = habits.filter((habit: any) => habit.createdAt && new Date(habit.createdAt) >= weekStart);
+    // Hábitos a abandonar não contam como produção: são acompanhados pela tendência rumo ao êxito.
+    const weekHabits = habits.filter((habit: any) => habit.createdAt && new Date(habit.createdAt) >= weekStart && habit.direction !== "abandonar");
     const weekGoals = goals.filter((goal: any) => {
       if (!goal || !goal.updatedAt) {
         if (process.env.NODE_ENV === 'development') {
@@ -337,6 +345,39 @@ export function WeeklyReportGenerator() {
             </div>
           </div>
 
+          {/* Hábitos rumo ao êxito */}
+          {habitProgress && habitProgress.habits.length > 0 && (
+            <div className="space-y-3">
+              <h4 className="flex items-center gap-2 font-medium">
+                <Target className="w-4 h-4 text-purple-500" />
+                Hábitos rumo ao êxito
+              </h4>
+              <p className="text-muted-foreground text-sm">
+                {habitProgress.totals.aproximando} aproximando · {habitProgress.totals.afastando} afastando ·{" "}
+                {habitProgress.totals.estavel} estáveis
+                {habitProgress.totals.semDados > 0 && ` · ${habitProgress.totals.semDados} sem dados suficientes`}
+              </p>
+              {habitsMovingAway.length > 0 ? (
+                <ul className="space-y-2">
+                  {habitsMovingAway.map((habit) => (
+                    <li
+                      key={habit.habitId}
+                      className={`flex sm:flex-row flex-col sm:justify-between sm:items-center gap-1 p-2 border rounded ${trendDisplay.afastando.className}`}
+                    >
+                      <span className="font-medium text-sm">
+                        {habit.habitTitle}{" "}
+                        <span className="font-normal text-xs">({directionLabels[habit.direction]})</span>
+                      </span>
+                      <span className="text-xs">{describeFrequency(habit)}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm">Nenhum hábito se afastando do êxito nesta semana.</p>
+              )}
+            </div>
+          )}
+
           {/* Recommendations */}
           <div className="bg-gray-50 dark:bg-gray-800 p-4 rounded-lg">
             <h4 className="mb-3 font-medium">Recomendações para Próxima Semana</h4>
@@ -353,6 +394,25 @@ export function WeeklyReportGenerator() {
                 <span className="text-orange-500">•</span>
                 <span>Planeje atividades mais leves para {currentWeek.worstDay}</span>
               </li>
+              {habitsMovingAway.map((habit) => (
+                <li key={habit.habitId} className="flex items-start gap-2">
+                  <span className="text-red-500">•</span>
+                  <span>
+                    {habit.direction === "abandonar"
+                      ? `"${habit.habitTitle}": as ocorrências aumentaram; identifique os gatilhos e reduza a exposição a eles`
+                      : `"${habit.habitTitle}": a frequência caiu; reserve um horário fixo para retomar`}
+                  </span>
+                </li>
+              ))}
+              {habitsMovingAway.length === 0 && habitsApproaching.length > 0 && (
+                <li className="flex items-start gap-2">
+                  <span className="text-green-500">•</span>
+                  <span>
+                    Mantenha o ritmo: {habitsApproaching.map((h) => `"${h.habitTitle}"`).join(", ")}{" "}
+                    {habitsApproaching.length === 1 ? "está" : "estão"} se aproximando do êxito
+                  </span>
+                </li>
+              )}
             </ul>
           </div>
 

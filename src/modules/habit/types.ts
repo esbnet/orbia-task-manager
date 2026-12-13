@@ -7,6 +7,8 @@ export type HabitStatus =
     | "active"
     | "archived";
 export type HabitPriority = "Baixa" | "Média" | "Alta" | "Urgente";
+/** Adquirir: mais registros aproximam do êxito. Abandonar: cada registro é uma recaída. */
+export type HabitDirection = "adquirir" | "abandonar";
 
 export interface Habit {
     id: string;
@@ -18,6 +20,7 @@ export interface Habit {
     priority: HabitPriority;
     tags: string[];
     reset: HabitReset;
+    direction: HabitDirection;
     createdAt: Date;
     updatedAt: Date;
     order?: number;
@@ -35,6 +38,7 @@ export interface CreateHabitInput {
     priority: HabitPriority;
     tags: string[];
     reset: HabitReset;
+    direction?: HabitDirection;
 }
 
 export type UpdateHabitInput = {

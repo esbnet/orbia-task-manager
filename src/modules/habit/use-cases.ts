@@ -1,5 +1,6 @@
 import { HabitPeriodManager } from "@/domain/services/habit-period-manager";
 import { isHabitPeriodExpired } from "@/domain/services/habit-period-rollover";
+import { HabitProgressService } from "@/domain/services/habit-progress-service";
 import { HabitStreakService } from "@/domain/services/habit-streak-service";
 import type {
     GetAvailableHabitsOutput,
@@ -7,7 +8,9 @@ import type {
     HabitEntryRepo,
     HabitLogRepo,
     HabitPeriodRepo,
+    HabitProgressItem,
     HabitRepository,
+    HabitsProgressSummary,
     RegisterHabitWithLogOutput,
 } from "./repository";
 import type { CreateHabitInput, Habit, UpdateHabitInput } from "./types";
@@ -29,6 +32,7 @@ export async function createHabit(
         priority: input.priority,
         tags: input.tags,
         reset: input.reset,
+        direction: input.direction ?? "adquirir",
         order: 0,
         currentPeriod: undefined,
         todayEntries: 0,
@@ -218,6 +222,12 @@ export async function getHabitStats(
     const averagePerPeriod = allPeriods.length > 0 ? totalEntries / allPeriods.length : 0;
     const allEntries = await entryRepo.findByHabitId(habitId);
     const streak = HabitStreakService.calculateStreak(habit as never, allPeriods, allEntries);
+    const progress = HabitProgressService.calculate({
+        direction: habit.direction,
+        reset: habit.reset,
+        createdAt: habit.createdAt,
+        entryTimestamps: allEntries.map((entry) => entry.timestamp),
+    });
 
     return {
         habitId,
@@ -228,6 +238,48 @@ export async function getHabitStats(
         todayEntries: todayEntries.length,
         averagePerPeriod: Math.round(averagePerPeriod * 100) / 100,
         streak,
+        progress,
+    };
+}
+
+/**
+ * Tendência de cada hábito ativo do usuário rumo ao êxito e totais por classificação.
+ * Hábitos a adquirir progridem com mais registros; a abandonar, com menos.
+ */
+export async function getHabitsProgressSummary(
+    habitRepo: HabitRepository,
+    entryRepo: HabitEntryRepo,
+    now: Date = new Date(),
+): Promise<HabitsProgressSummary> {
+    const habits = await habitRepo.list();
+
+    const items: HabitProgressItem[] = await Promise.all(
+        habits.map(async (habit) => {
+            const entries = await entryRepo.findByHabitId(habit.id);
+            const progress = HabitProgressService.calculate({
+                direction: habit.direction,
+                reset: habit.reset,
+                createdAt: habit.createdAt,
+                entryTimestamps: entries.map((entry) => entry.timestamp),
+                now,
+            });
+            return { habitId: habit.id, habitTitle: habit.title, ...progress };
+        }),
+    );
+
+    const count = (predicate: (item: HabitProgressItem) => boolean) =>
+        items.filter(predicate).length;
+
+    return {
+        habits: items,
+        totals: {
+            adquirir: count((item) => item.direction === "adquirir"),
+            abandonar: count((item) => item.direction === "abandonar"),
+            aproximando: count((item) => item.trend === "aproximando"),
+            afastando: count((item) => item.trend === "afastando"),
+            estavel: count((item) => item.trend === "estavel"),
+            semDados: count((item) => item.trend === "sem-dados"),
+        },
     };
 }
 
