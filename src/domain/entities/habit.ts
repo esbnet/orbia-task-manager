@@ -10,8 +10,8 @@ export type HabitStatus =
 export type HabitPriority = "Baixa" | "Média" | "Alta" | "Urgente";
 
 /**
- * Hábito em andamento. O banco guarda "Em Andamento" (criação pelo módulo) ou "active"
- * (padrão da coluna e hábitos antigos): os dois valores significam a mesma coisa.
+ * Hábito em andamento. O valor gravado é "Em Andamento"; "active" é o padrão antigo da coluna,
+ * convertido pela migration unify_habit_active_status e aceito aqui por compatibilidade.
  */
 export function isActiveHabitStatus(status: HabitStatus | string | undefined): boolean {
 	return status === "Em Andamento" || status === "active";

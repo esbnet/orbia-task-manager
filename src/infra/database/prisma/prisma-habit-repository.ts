@@ -55,7 +55,7 @@ export class PrismaHabitRepository implements HabitRepository {
 				title: data.title,
 				observations: data.observations,
 				difficulty: data.difficulty,
-				status: data.status || "active",
+				status: data.status || "Em Andamento",
 				priority: data.priority || "Média",
 				tags: data.tags,
 				reset: data.reset,
