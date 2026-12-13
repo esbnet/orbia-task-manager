@@ -1,18 +1,23 @@
 "use client";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { 
-  Target, 
-  Calendar, 
-  TrendingUp, 
-  AlertTriangle,
-  CheckCircle2,
-  Clock
-} from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
 import { useGoals } from "@/contexts/goal-context";
+import {
+  describeMilestoneProgress,
+  paceDisplay,
+  paceSortOrder,
+} from "@/lib/goal-progress-display";
+import { 
+  AlertTriangle,
+  Calendar, 
+  CheckCircle2,
+  Clock,
+  Target, 
+  TrendingUp 
+} from "lucide-react";
 import { useMemo } from "react";
 
 export function GoalProgressTracker() {
@@ -21,7 +26,10 @@ export function GoalProgressTracker() {
   const goalAnalytics = useMemo(() => {
     const activeGoals = goals.filter(g => g.status === "IN_PROGRESS");
     const completedGoals = goals.filter(g => g.status === "COMPLETED");
-    const overdueGoals = activeGoals.filter(g => new Date(g.targetDate) < new Date());
+    // Atrasada pelo ritmo das etapas ou com o prazo da meta vencido.
+    const overdueGoals = activeGoals.filter(
+      g => g.progress?.pace === "atrasada" || new Date(g.targetDate) < new Date()
+    );
     
     return {
       total: goals.length,
@@ -35,7 +43,9 @@ export function GoalProgressTracker() {
         const end = new Date(goal.targetDate);
         const totalTime = end.getTime() - start.getTime();
         const elapsedTime = now.getTime() - start.getTime();
-        const timeProgress = Math.min(Math.max((elapsedTime / totalTime) * 100, 0), 100);
+        const timeProgress =
+          goal.progress?.timeElapsedPercent ??
+          (totalTime > 0 ? Math.min(Math.max((elapsedTime / totalTime) * 100, 0), 100) : 100);
         const isOverdue = now > end;
         const daysRemaining = Math.ceil((end.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
         
@@ -47,8 +57,10 @@ export function GoalProgressTracker() {
           urgency: daysRemaining <= 7 ? "high" : daysRemaining <= 30 ? "medium" : "low"
         };
       }).sort((a, b) => {
-        if (a.urgency === "high" && b.urgency !== "high") return -1;
-        if (b.urgency === "high" && a.urgency !== "high") return 1;
+        // Atrasadas pelo ritmo primeiro; depois as de prazo mais próximo.
+        const paceA = a.progress ? paceSortOrder[a.progress.pace] : 99;
+        const paceB = b.progress ? paceSortOrder[b.progress.pace] : 99;
+        if (paceA !== paceB) return paceA - paceB;
         return a.daysRemaining - b.daysRemaining;
       })
     };
@@ -156,6 +168,15 @@ export function GoalProgressTracker() {
                       )}
                     </div>
                     <div className="flex items-center gap-2">
+                      {goal.progress && (
+                        <Badge
+                          variant="outline"
+                          className={paceDisplay[goal.progress.pace].badgeClassName}
+                          title={paceDisplay[goal.progress.pace].description}
+                        >
+                          {paceDisplay[goal.progress.pace].label}
+                        </Badge>
+                      )}
                       <Badge className={getUrgencyColor(goal.urgency)}>
                         {goal.urgency === "high" ? "Urgente" : 
                          goal.urgency === "medium" ? "Moderado" : "Baixo"}
@@ -170,14 +191,22 @@ export function GoalProgressTracker() {
                   </div>
 
                   <div className="space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span>Progresso de Tempo</span>
-                      <span>{goal.timeProgress.toFixed(0)}%</span>
-                    </div>
-                    <Progress 
-                      value={goal.timeProgress} 
-                      className="h-2"
-                    />
+                    {goal.progress && goal.progress.percent !== null ? (
+                      <>
+                        <div className="flex justify-between text-sm">
+                          <span>{describeMilestoneProgress(goal.progress)}</span>
+                          <span>{goal.progress.percent}%</span>
+                        </div>
+                        <Progress value={goal.progress.percent} className="h-2" />
+                      </>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        Sem etapas: adicione etapas à meta para medir o progresso.
+                      </p>
+                    )}
+                    <p className="text-xs text-muted-foreground">
+                      Tempo decorrido do prazo: {goal.timeProgress.toFixed(0)}%
+                    </p>
                   </div>
 
                   <div className="flex items-center justify-between text-sm text-muted-foreground">
@@ -217,7 +246,7 @@ export function GoalProgressTracker() {
                   Atenção: {goalAnalytics.overdue} meta(s) atrasada(s)
                 </h4>
                 <p className="text-sm text-red-600 dark:text-red-400">
-                  Revise suas metas e ajuste os prazos se necessário
+                  Há etapas vencidas ou prazos expirados. Revise as etapas e ajuste os prazos se necessário
                 </p>
               </div>
             </div>

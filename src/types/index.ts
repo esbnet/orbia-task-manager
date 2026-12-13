@@ -4,7 +4,9 @@ import type {
     GoalFormData,
     GoalMilestone,
     GoalPriority,
+    GoalProgressFields,
     GoalStatus,
+    GoalWithProgress,
 } from "./goal";
 import type { Habit, HabitCategory, HabitDifficulty, HabitFormData, HabitPriority, HabitReset, HabitStatus } from "./habit";
 import type { Todo, TodoDifficulty } from "./todo";
@@ -20,7 +22,9 @@ export type {
     GoalFormData,
     GoalMilestone,
     GoalPriority,
+    GoalProgressFields,
     GoalStatus,
+    GoalWithProgress,
     Habit,
     HabitCategory,
     HabitDifficulty,

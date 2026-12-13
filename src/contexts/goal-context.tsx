@@ -5,6 +5,7 @@ import React, { createContext, useContext } from "react";
 
 import type { Goal } from "@/domain/entities/goal";
 import { taskCountKeys } from "@/hooks/use-task-counts";
+import type { GoalProgressFields } from "@/types";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -15,10 +16,15 @@ interface GoalFormData {
 	priority: Goal["priority"];
 	tags: string[];
 	attachedTasks?: Array<{ taskId: string; taskType: "habit" | "todo" }>;
+	/** Etapas iniciais, só na criação. Data em AAAA-MM-DD; sem data vale o prazo da meta. */
+	milestones?: Array<{ title: string; targetDate?: string }>;
 }
 
+/** Meta da listagem, com etapas e progresso calculado no servidor. */
+export type GoalListItem = Goal & GoalProgressFields;
+
 interface GoalContextType {
-	goals: Goal[];
+	goals: GoalListItem[];
 	loading: boolean;
 	error: string | null;
 	createGoal: (data: GoalFormData) => Promise<void>;
@@ -52,6 +58,7 @@ export function GoalProvider({ children }: { children: React.ReactNode }) {
 				targetDate: data.targetDate,
 				priority: data.priority,
 				tags: data.tags,
+				milestones: data.milestones,
 				status: "IN_PROGRESS" as const,
 				userId: "", // Será preenchido pelo servidor
 				category: "PERSONAL" as const, // Valor padrão

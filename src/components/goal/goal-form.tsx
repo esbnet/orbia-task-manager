@@ -35,12 +35,14 @@ import type { Goal } from "@/domain/entities/goal";
 import { useActiveTasks } from "@/hooks/use-active-tasks";
 import { useAuthenticatedApi } from "@/hooks/use-authenticated-api";
 import { useTags } from "@/hooks/use-tags";
+import { getDateInSaoPaulo } from "@/lib/date-utils";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { toast } from "sonner";
 import { MultiSelect } from "../ui/multi-select";
 import { SpinCircle } from "../ui/spin-circle";
+import { GoalMilestoneDrafts, type MilestoneDraft } from "./goal-milestone-drafts";
 
 interface AttachedTask {
 	id: string;
@@ -84,9 +86,14 @@ interface GoalFormData {
 	attachedTasks: Array<{ taskId: string; taskType: "habit" | "todo" }>;
 }
 
+interface GoalFormSubmitData extends GoalFormData {
+	/** Etapas iniciais: só enviadas na criação. */
+	milestones?: Array<{ title: string; targetDate?: string }>;
+}
+
 interface GoalFormProps {
 	goal?: Goal | null;
-	onSubmit: (data: GoalFormData) => void;
+	onSubmit: (data: GoalFormSubmitData) => void;
 	onCancel: () => void;
 	open?: boolean;
 	isLoading?: boolean;
@@ -106,6 +113,8 @@ export function GoalForm({ goal, onSubmit, onCancel, open = true, isLoading = fa
 		tags: [],
 		attachedTasks: [],
 	});
+	const [milestoneDrafts, setMilestoneDrafts] = useState<MilestoneDraft[]>([]);
+	const isEditing = Boolean(goal?.id);
 
 	useEffect(() => {
 		// Se a goal tem ID, é uma edição, senão é criação
@@ -121,6 +130,7 @@ export function GoalForm({ goal, onSubmit, onCancel, open = true, isLoading = fa
 			});
 		} else {
 			// Modo criação: limpar todos os campos
+			setMilestoneDrafts([]);
 			setFormData({
 				title: "",
 				description: "",
@@ -149,10 +159,19 @@ export function GoalForm({ goal, onSubmit, onCancel, open = true, isLoading = fa
 		e.preventDefault();
 
 		if (formData.title.trim() && formData.targetDate) {
-			onSubmit(formData);
+			const milestones = isEditing
+				? undefined
+				: milestoneDrafts
+					.filter((draft) => draft.title.trim())
+					.map((draft) => ({
+						title: draft.title.trim(),
+						targetDate: draft.targetDate || undefined,
+					}));
+			onSubmit({ ...formData, milestones });
 
 			// ✅ Limpar formulário após criação bem-sucedida (se não for edição)
 			if (!goal?.id) {
+				setMilestoneDrafts([]);
 				setFormData({
 					title: "",
 					description: "",
@@ -163,7 +182,7 @@ export function GoalForm({ goal, onSubmit, onCancel, open = true, isLoading = fa
 				});
 			}
 		}
-	}, [formData, onSubmit, goal?.id]);
+	}, [formData, onSubmit, goal?.id, isEditing, milestoneDrafts]);
 
 	const handleCancel = useCallback(() => {
 		onCancel();
@@ -318,6 +337,14 @@ export function GoalForm({ goal, onSubmit, onCancel, open = true, isLoading = fa
 							disabled={isLoadingAttachedTasks}
 						/>
 					</div>
+
+					{!isEditing && (
+						<GoalMilestoneDrafts
+							drafts={milestoneDrafts}
+							onChange={setMilestoneDrafts}
+							maxDate={getDateInSaoPaulo(new Date(formData.targetDate))}
+						/>
+					)}
 
 					<div className="flex justify-end gap-2 pt-4">
 						<Button

@@ -1,5 +1,6 @@
 import { auth } from "@/auth";
 import { InputSanitizer } from "@/infra/validation/input-sanitizer";
+import { initialMilestonesSchema } from "@/infra/validation/schemas";
 import type { Goal } from "@/modules/goal";
 import { GoalModule } from "@/modules/goal";
 import type { NextRequest } from "next/server";
@@ -44,7 +45,11 @@ import { NextResponse } from "next/server";
  *           type: integer
  *     responses:
  *       200:
- *         description: Lista de metas
+ *         description: |
+ *           Lista de metas. Cada meta traz `milestones` (etapas em ordem) e `progress`:
+ *           percentual de etapas concluídas, etapas previstas até hoje, etapas vencidas,
+ *           tempo decorrido e ritmo (`adiantada`, `no-ritmo`, `atrasada`, `sem-medida`,
+ *           `concluida` ou `cancelada`).
  *       401:
  *         description: Não autorizado
  *       403:
@@ -185,6 +190,18 @@ export async function GET(request: NextRequest) {
  *                 type: array
  *                 items:
  *                   type: string
+ *               milestones:
+ *                 type: array
+ *                 description: Etapas iniciais, na ordem. Sem data, a etapa recebe a data-alvo da meta.
+ *                 items:
+ *                   type: object
+ *                   required: [title]
+ *                   properties:
+ *                     title:
+ *                       type: string
+ *                     targetDate:
+ *                       type: string
+ *                       format: date
  *     responses:
  *       201:
  *         description: Meta criada
@@ -220,6 +237,14 @@ export async function POST(request: NextRequest) {
 		}
 
 		const { title, description, targetDate, priority, category, tags, attachedTasks } = body;
+
+		const initialMilestones = initialMilestonesSchema.safeParse(body.milestones);
+		if (!initialMilestones.success) {
+			return NextResponse.json(
+				{ error: initialMilestones.error.issues },
+				{ status: 400 },
+			);
+		}
 
 		// Validação de campos obrigatórios
 		if (!title || typeof title !== "string" || title.trim().length === 0) {
@@ -287,6 +312,7 @@ export async function POST(request: NextRequest) {
 			tags: validatedTags,
 			userId: sanitizedUserId,
 			attachedTasks: validatedAttachedTasks,
+			milestones: initialMilestones.data,
 		});
 
 		return NextResponse.json(goal, { status: 201 });

@@ -11,6 +11,7 @@ import { AlertTriangle, Info, Plus, Target, TargetIcon, TrendingUp } from "lucid
 import { Button } from "@/components/ui/button";
 import { useGoals } from "@/contexts/goal-context";
 import type { Goal } from "@/domain/entities/goal";
+import { paceSortOrder } from "@/lib/goal-progress-display";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { GoalCard } from "./goal-card";
@@ -38,6 +39,7 @@ export function GoalColumn() {
 		priority: Goal["priority"];
 		tags: string[];
 		attachedTasks?: Array<{ taskId: string; taskType: "habit" | "todo" }>;
+		milestones?: Array<{ title: string; targetDate?: string }>;
 	}) => {
 		setIsSaving(true);
 		try {
@@ -217,6 +219,11 @@ export function GoalColumn() {
 							<div className="space-y-3">
 								{inProgressGoals
 									.filter((goal) => new Date(goal.targetDate) >= new Date())
+									.sort(
+										(a, b) =>
+											(a.progress ? paceSortOrder[a.progress.pace] : 99) -
+											(b.progress ? paceSortOrder[b.progress.pace] : 99),
+									)
 									.map((goal) => (
 										<GoalCard
 											key={goal.id}

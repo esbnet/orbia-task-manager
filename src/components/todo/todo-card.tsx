@@ -2,7 +2,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useCompleteTodo, useEndTodoRecurrence, useIncompleteTodo } from "@/hooks/use-complete-todo";
-import { getTodoOverdueOccurrences, isTodoPendingForToday } from "@/lib/todo-recurrence";
+import {
+	describeTodoRecurrence,
+	getTodoOverdueOccurrences,
+	isTodoPendingForToday,
+} from "@/lib/todo-recurrence";
 import {
     AlertTriangle,
     Calendar,
@@ -222,15 +226,7 @@ export function TodoCard({
 								{todo.recurrence !== "none" && (
 									<Badge className="bg-blue-50/80 dark:bg-blue-900/30 border border-blue-200/80 dark:border-blue-700 text-blue-700 dark:text-blue-300 text-xs" title="Tipo de recorrência">
 										<div className="bg-blue-500 mr-1 rounded-full w-2 h-2" />
-										{(() => {
-											switch (todo.recurrence) {
-												case "daily": return "Diária";
-												case "weekly": return "Semanal";
-												case "monthly": return "Mensal";
-												case "custom": return `A cada ${todo.recurrenceInterval} dia${todo.recurrenceInterval !== 1 ? 's' : ''}`;
-												default: return todo.recurrence;
-											}
-										})()}
+										{describeTodoRecurrence(todo.recurrence, todo.recurrenceInterval)}
 									</Badge>
 								)}
 							</div>
@@ -281,7 +277,7 @@ export function TodoCard({
 				open={isEndRecurrenceDialogOpen}
 				onOpenChange={setIsEndRecurrenceDialogOpen}
 				title="Interromper recorrência?"
-				description={`"${todo.title}" deixará de se repetir e sairá da lista agora, sem contar como concluída. O histórico de conclusões anteriores é mantido. Esta ação não pode ser desfeita pela tela.`}
+				description={`"${todo.title}" deixará de se repetir e sairá da lista agora, sem contar como concluída. O histórico de conclusões anteriores é mantido, e você pode retomá-la depois em "Interrompidas", no topo da coluna.`}
 				confirmText="Interromper"
 				cancelText="Cancelar"
 				onConfirm={handleEndRecurrence}

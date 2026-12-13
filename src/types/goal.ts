@@ -1,3 +1,7 @@
+import type { GoalPace, GoalProgress } from "@/domain/services/goal-progress-service";
+
+export type { GoalPace, GoalProgress };
+
 export interface Goal {
 	id: string;
 	userId: string;
@@ -37,3 +41,11 @@ export interface GoalMilestone {
 	createdAt: Date;
 	updatedAt: Date;
 }
+
+/** Campos que a listagem de metas acrescenta: etapas e progresso calculado no servidor. */
+export interface GoalProgressFields {
+	milestones?: GoalMilestone[];
+	progress?: GoalProgress;
+}
+
+export type GoalWithProgress = Goal & GoalProgressFields;

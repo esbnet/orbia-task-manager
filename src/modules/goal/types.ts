@@ -1,3 +1,5 @@
+import type { GoalProgress } from "@/domain/services/goal-progress-service";
+
 export type GoalStatus = "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
 export type GoalPriority = "LOW" | "MEDIUM" | "HIGH" | "URGENT";
 
@@ -12,6 +14,42 @@ export interface Goal {
     userId: string;
     createdAt: Date;
     updatedAt: Date;
+}
+
+/** Etapa de uma meta. O progresso da meta é medido pelas etapas concluídas. */
+export interface GoalMilestone {
+    id: string;
+    goalId: string;
+    title: string;
+    description: string;
+    /** Quando a etapa deveria estar concluída: base do cálculo de ritmo. */
+    targetDate: Date;
+    completed: boolean;
+    completedAt?: Date;
+    order: number;
+    createdAt: Date;
+    updatedAt: Date;
+}
+
+/** Meta com etapas e progresso calculado, como devolvida na listagem. */
+export interface GoalWithProgress extends Goal {
+    milestones: GoalMilestone[];
+    progress: GoalProgress;
+}
+
+export interface CreateMilestoneInput {
+    goalId: string;
+    title: string;
+    /** Sem data, a etapa recebe a data-alvo da meta. */
+    targetDate?: Date;
+}
+
+export interface UpdateMilestoneInput {
+    goalId: string;
+    milestoneId: string;
+    title?: string;
+    targetDate?: Date;
+    completed?: boolean;
 }
 
 export interface GoalAttachedTask {
@@ -30,6 +68,8 @@ export interface CreateGoalInput {
     tags?: string[];
     userId: string;
     attachedTasks?: Array<{ taskId: string; taskType: "habit" | "todo" }>;
+    /** Etapas iniciais, na ordem informada. */
+    milestones?: Array<{ title: string; targetDate?: Date }>;
 }
 
 export interface UpdateGoalInput {

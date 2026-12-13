@@ -99,11 +99,70 @@ export function useIncompleteTodo() {
 	});
 }
 
+/** POST numa ação de recorrência; lança Error com a mensagem da API em caso de falha. */
+async function postRecurrenceAction(
+	id: string,
+	action: "end-recurrence" | "resume-recurrence",
+	fallbackMessage: string,
+): Promise<Todo> {
+	const response = await fetch(`/api/todos/${id}/${action}`, { method: "POST" });
+
+	if (!response.ok) {
+		const errorData = await response.json().catch(() => ({}));
+		throw new Error(
+			typeof errorData.error === "string" ? errorData.error : fallbackMessage,
+		);
+	}
+
+	const result = await response.json();
+	return result.todo;
+}
+
+const END_ERROR = "Erro ao interromper a recorrência";
+const RESUME_ERROR = "Erro ao retomar a recorrência";
+
 /**
  * Interrompe a recorrência: a tarefa sai das listas sem contar como concluída.
+ * O aviso de sucesso traz "Desfazer", que retoma a tarefa na hora.
  * Fica pendente até as listas recarregarem, para o card não reaparecer com dados antigos.
  */
 export function useEndTodoRecurrence() {
+	const queryClient = useQueryClient();
+	const { assertAuthenticated } = useAuthenticatedApi();
+
+	const undo = async (id: string) => {
+		try {
+			await postRecurrenceAction(id, "resume-recurrence", RESUME_ERROR);
+			toast.success("Recorrência retomada. A tarefa voltou para a lista.");
+		} catch (error) {
+			toast.error(error instanceof Error ? error.message : RESUME_ERROR);
+		} finally {
+			await refreshTodoQueries(queryClient);
+		}
+	};
+
+	return useMutation({
+		retry: false,
+		mutationFn: async (id: string): Promise<Todo> => {
+			assertAuthenticated();
+			return postRecurrenceAction(id, "end-recurrence", END_ERROR);
+		},
+		onSuccess: async (_todo, id) => {
+			toast.success("Recorrência interrompida. A tarefa saiu da lista.", {
+				duration: 8000,
+				action: { label: "Desfazer", onClick: () => void undo(id) },
+			});
+			await refreshTodoQueries(queryClient);
+		},
+		onError: async (error) => {
+			toast.error(error.message || END_ERROR);
+			await refreshTodoQueries(queryClient);
+		},
+	});
+}
+
+/** Desfaz a interrupção: a tarefa volta às listas com a mesma recorrência. */
+export function useResumeTodoRecurrence() {
 	const queryClient = useQueryClient();
 	const { assertAuthenticated } = useAuthenticatedApi();
 
@@ -111,28 +170,14 @@ export function useEndTodoRecurrence() {
 		retry: false,
 		mutationFn: async (id: string): Promise<Todo> => {
 			assertAuthenticated();
-			const response = await fetch(`/api/todos/${id}/end-recurrence`, {
-				method: "POST",
-			});
-
-			if (!response.ok) {
-				const errorData = await response.json().catch(() => ({}));
-				throw new Error(
-					typeof errorData.error === "string"
-						? errorData.error
-						: "Erro ao interromper a recorrência",
-				);
-			}
-
-			const result = await response.json();
-			return result.todo;
+			return postRecurrenceAction(id, "resume-recurrence", RESUME_ERROR);
 		},
 		onSuccess: async () => {
-			toast.success("Recorrência interrompida. A tarefa saiu da lista.");
+			toast.success("Recorrência retomada. A tarefa voltou para a lista.");
 			await refreshTodoQueries(queryClient);
 		},
 		onError: async (error) => {
-			toast.error(error.message || "Erro ao interromper a recorrência");
+			toast.error(error.message || RESUME_ERROR);
 			await refreshTodoQueries(queryClient);
 		},
 	});

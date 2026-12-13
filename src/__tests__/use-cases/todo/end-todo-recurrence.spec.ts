@@ -4,6 +4,8 @@ import {
 	TodoNotFoundError,
 	TodoNotRecurringError,
 	endTodoRecurrence,
+	listEndedTodos,
+	resumeTodoRecurrence,
 } from "@/modules/todo/use-cases";
 import { describe, expect, it } from "vitest";
 
@@ -82,5 +84,67 @@ describe("endTodoRecurrence", () => {
 		await expect(
 			endTodoRecurrence(repo, "todo-1", NOW),
 		).rejects.toBeInstanceOf(TodoNotFoundError);
+	});
+});
+
+describe("resumeTodoRecurrence", () => {
+	it("devolve a tarefa encerrada às listas mantendo recorrência e histórico", async () => {
+		const { repo, updates } = setup(
+			makeTodo({ endedAt: new Date("2026-06-01T12:00:00-03:00") }),
+		);
+
+		const result = await resumeTodoRecurrence(repo, "todo-1");
+
+		expect(result.endedAt).toBeUndefined();
+		expect(updates).toHaveLength(1);
+		expect(updates[0]).toMatchObject({
+			recurrence: "daily",
+			todoType: "recorrente",
+			lastCompletedDate: "2026-06-14",
+		});
+	});
+
+	it("não altera uma tarefa que não está encerrada", async () => {
+		const { repo, updates } = setup(makeTodo());
+
+		await resumeTodoRecurrence(repo, "todo-1");
+
+		expect(updates).toHaveLength(0);
+	});
+
+	it("recusa tarefa inexistente ou de outro usuário", async () => {
+		const { repo } = setup(null);
+
+		await expect(
+			resumeTodoRecurrence(repo, "todo-1"),
+		).rejects.toBeInstanceOf(TodoNotFoundError);
+	});
+
+	it("interromper e retomar volta ao estado original", async () => {
+		const original = makeTodo();
+		let stored: Todo = original;
+		const repo = {
+			findById: async () => stored,
+			update: async (data: Todo) => {
+				stored = data;
+				return data;
+			},
+		} as unknown as TodoRepository;
+
+		await endTodoRecurrence(repo, "todo-1", NOW);
+		await resumeTodoRecurrence(repo, "todo-1");
+
+		expect(stored).toEqual({ ...original, endedAt: undefined });
+	});
+});
+
+describe("listEndedTodos", () => {
+	it("delega ao repositório a lista de tarefas encerradas", async () => {
+		const ended = [makeTodo({ endedAt: NOW })];
+		const repo = {
+			listEnded: async () => ended,
+		} as unknown as TodoRepository;
+
+		expect(await listEndedTodos(repo)).toBe(ended);
 	});
 });

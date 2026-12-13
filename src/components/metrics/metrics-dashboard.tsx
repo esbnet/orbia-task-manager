@@ -422,9 +422,11 @@ export function MetricsDashboard() {
         const totalGoals = goals.length;
         const completedGoals = goals.filter(goal => goal.status === "COMPLETED").length;
         const inProgressGoals = goals.filter(goal => goal.status === "IN_PROGRESS").length;
-        const overdueGoals = goals.filter(goal =>
-            goal.status === "IN_PROGRESS" && new Date(goal.targetDate) < new Date()
-        ).length;
+        // Atrasada: etapas vencidas pendentes (ritmo) ou prazo da meta expirado.
+        const isGoalLate = (goal: (typeof goals)[number]) =>
+            goal.status === "IN_PROGRESS" &&
+            (goal.progress?.pace === "atrasada" || new Date(goal.targetDate) < new Date());
+        const overdueGoals = goals.filter(isGoalLate).length;
         const goalsCompletionRate = totalGoals > 0 ? (completedGoals / totalGoals) * 100 : 0;
 
         // Calcular score de consistência baseado em múltiplos fatores
@@ -603,8 +605,12 @@ export function MetricsDashboard() {
         const goalsInsights = {
             progressRate: goalsCompletionRate,
             riskAreas: goals
-                .filter(goal => goal.status === "IN_PROGRESS" && new Date(goal.targetDate) < new Date())
-                .map(goal => goal.title),
+                .filter(isGoalLate)
+                .map(goal =>
+                    goal.progress && goal.progress.overdueMilestones > 0
+                        ? `${goal.title} (${goal.progress.overdueMilestones} etapa(s) vencida(s))`
+                        : goal.title,
+                ),
             achievementPatterns: [
                 completedGoals > totalGoals * 0.5 ? "Bom histórico de conclusão de metas" : "",
                 completedGoals === totalGoals && totalGoals > 0 ? "Todas as metas concluídas!" : "",
@@ -617,7 +623,7 @@ export function MetricsDashboard() {
             ].filter(Boolean),
             attentionAreas: [
                 goalsCompletionRate < 40 ? "Baixo progresso em metas - revise suas estratégias" : "",
-                overdueGoals > 0 ? `${overdueGoals} meta(s) atrasada(s) - reavalie prazos` : "",
+                overdueGoals > 0 ? `${overdueGoals} meta(s) atrasada(s) - revise as etapas e os prazos` : "",
                 totalGoals === 0 ? "Nenhuma meta definida - estabeleça objetivos claros" : "",
             ].filter(Boolean),
             suggestions: [
