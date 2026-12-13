@@ -1,3 +1,4 @@
+import { isActiveHabitStatus } from "@/domain/entities/habit";
 import { eachDayOfInterval, endOfMonth, endOfWeek, endOfYear, format, startOfDay, startOfMonth, startOfWeek, startOfYear } from "date-fns";
 
 import type { HabitRepository } from "@/domain/repositories/all-repository";
@@ -63,7 +64,7 @@ export class GetHabitsAnalyticsUseCase {
 			habit.createdAt >= startDate || habit.updatedAt >= startDate
 		);
 		const totalHabits = habitsInPeriodAllDirections.length;
-		const activeHabits = habitsInPeriodAllDirections.filter(h => h.status === "Em Andamento").length;
+		const activeHabits = habitsInPeriodAllDirections.filter(h => isActiveHabitStatus(h.status)).length;
 
 		// Métricas de volume (registros, dias seguidos, conclusão) só valem para hábitos a adquirir:
 		// em hábitos a abandonar cada registro é uma recaída, e o progresso é medido pela
@@ -208,7 +209,7 @@ export class GetHabitsAnalyticsUseCase {
 			}
 
 			// Meta simples: 1 entrada por hábito ativo
-			const target = habits.filter(h => h.status === "Em Andamento").length;
+			const target = habits.filter(h => isActiveHabitStatus(h.status)).length;
 			const completionRate = target > 0 ? Math.min((entriesCount / target) * 100, 100) : 0;
 
 			dailyProgress.push({
@@ -256,7 +257,7 @@ export class GetHabitsAnalyticsUseCase {
 				}
 			}
 
-			const activeHabits = habits.filter(h => h.status === "Em Andamento").length;
+			const activeHabits = habits.filter(h => isActiveHabitStatus(h.status)).length;
 			const target = activeHabits * 7; // Meta semanal
 			const completionRate = target > 0 ? Math.min((totalEntries / target) * 100, 100) : 0;
 

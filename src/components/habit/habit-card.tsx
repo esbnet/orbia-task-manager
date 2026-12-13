@@ -21,7 +21,7 @@ import { memo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
-import type { Habit } from "@/domain/entities/habit";
+import { type Habit, isActiveHabitStatus } from "@/domain/entities/habit";
 import { useArchiveHabit } from "@/hooks/use-archive-habit";
 import { useButtonLoading } from "@/hooks/use-button-loading";
 import {
@@ -97,8 +97,9 @@ export const HabitCard = memo(function HabitCard({
 	const registerLoading = useButtonLoading();
 	const editLoading = useButtonLoading();
 	const archiveHabit = useArchiveHabit();
+	const isActive = isActiveHabitStatus(habit.status);
 	const isOverdue =
-		habit.status === "Em Andamento" && habit.lastCompletedDate && habit.createdAt < new Date();
+		isActive && habit.lastCompletedDate && habit.createdAt < new Date();
 
 	// Em hábitos a abandonar cada registro é uma recaída: a sequência de dias seguidos
 	// não faz sentido e dá lugar aos dias sem ocorrência.
@@ -145,7 +146,7 @@ export const HabitCard = memo(function HabitCard({
 		>
 			{/* Barra de controles fixa no canto superior direito */}
 			<div className="top-2 right-2 z-10 absolute flex items-center gap-1">
-				{habit.status === "Em Andamento" && (
+				{isActive && (
 					<>
 						<Button
 							title={isAbandon ? "Registrar ocorrência (recaída)" : "Registrar execução"}
@@ -261,7 +262,7 @@ export const HabitCard = memo(function HabitCard({
 									variant="outline"
 									className={`${statusColors[habit.status]} flex items-center gap-1 min-w-0`}
 								>
-									{habit.status === "Em Andamento" && <TrendingUp className="flex-shrink-0 w-3 h-3" />}
+									{isActive && <TrendingUp className="flex-shrink-0 w-3 h-3" />}
 									{habit.status === "Completo" && <CheckCircle className="flex-shrink-0 w-3 h-3" />}
 									{habit.status === "Cancelado" && <AlertTriangle className="flex-shrink-0 w-3 h-3" />}
 									<span className="truncate">{habit.status}</span>

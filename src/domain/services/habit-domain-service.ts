@@ -1,6 +1,6 @@
 import { ConflictError, NotFoundError } from "../errors/domain-errors";
 
-import type { Habit } from "../entities/habit";
+import { type Habit, isActiveHabitStatus } from "../entities/habit";
 import { HabitFactory } from "../factories/habit-factory";
 import type { HabitRepository } from "../repositories/all-repository";
 import { logger } from "../../infra/logging/logger";
@@ -103,7 +103,7 @@ export class HabitDomainService {
 	 */
 	async getActiveHabitsByUser(userId: string): Promise<Habit[]> {
 		const habits = await this.habitRepository.findByUserId(userId);
-		return habits.filter(h => h.status === "Em Andamento");
+		return habits.filter(h => isActiveHabitStatus(h.status));
 	}
 
 	/**
@@ -121,7 +121,7 @@ export class HabitDomainService {
 
 		const stats = {
 			total: habits.length,
-			active: habits.filter(h => h.status === "Em Andamento").length,
+			active: habits.filter(h => isActiveHabitStatus(h.status)).length,
 			completed: habits.filter(h => h.status === "Completo").length,
 			cancelled: habits.filter(h => h.status === "Cancelado").length,
 			byCategory: {} as Record<string, number>,

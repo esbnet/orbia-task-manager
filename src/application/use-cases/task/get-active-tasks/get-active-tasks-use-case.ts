@@ -1,3 +1,4 @@
+import { isActiveHabitStatus } from "@/domain/entities/habit";
 import type { HabitRepository, TodoRepository } from "@/domain/repositories/all-repository";
 
 export interface ActiveTask {
@@ -28,7 +29,7 @@ export class GetActiveTasksUseCase {
 
     // Adicionar hábitos ativos
     habits.forEach((habit) => {
-      if (habit.status === "Em Andamento") {
+      if (isActiveHabitStatus(habit.status)) {
         activeTasks.push({
           id: habit.id,
           title: habit.title,

@@ -1,3 +1,4 @@
+import { isActiveHabitStatus } from "@/domain/entities/habit";
 import { HabitPeriodManager } from "@/domain/services/habit-period-manager";
 import { isHabitPeriodExpired } from "@/domain/services/habit-period-rollover";
 import { HabitProgressService } from "@/domain/services/habit-progress-service";
@@ -81,7 +82,7 @@ export async function getAvailableHabits(
     userId: string,
 ): Promise<GetAvailableHabitsOutput> {
     const allHabits = await repo.findByUserId(userId);
-    const availableHabits = allHabits.filter((habit) => habit.status === "Em Andamento");
+    const availableHabits = allHabits.filter((habit) => isActiveHabitStatus(habit.status));
 
     return {
         availableHabits,
