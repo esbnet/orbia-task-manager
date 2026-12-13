@@ -9,6 +9,7 @@ import type {
     HabitEntryRepo,
     HabitLogRepo,
     HabitPeriodRepo,
+    HabitPeriodWithEntries,
     HabitProgressItem,
     HabitRepository,
     HabitsProgressSummary,
@@ -282,6 +283,15 @@ export async function getHabitsProgressSummary(
             semDados: count((item) => item.trend === "sem-dados"),
         },
     };
+}
+
+/** Períodos do usuário com os registros recentes (a partir de `since`). */
+export async function listHabitPeriodsWithEntries(
+    periodRepo: HabitPeriodRepo,
+    userId: string,
+    since?: Date,
+): Promise<HabitPeriodWithEntries[]> {
+    return periodRepo.findWithEntriesByUser(userId, since);
 }
 
 export async function cleanupHabitPeriods(

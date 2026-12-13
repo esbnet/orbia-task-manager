@@ -26,6 +26,22 @@ export interface HabitPeriodRepo {
     incrementCount(id: string): Promise<HabitPeriod>;
     findPeriodsToFinalize(): Promise<HabitPeriod[]>;
     update(id: string, data: Partial<HabitPeriod>): Promise<HabitPeriod>;
+    /** Períodos do usuário com os registros feitos a partir de `since` (todos, sem `since`). */
+    findWithEntriesByUser(userId: string, since?: Date): Promise<HabitPeriodWithEntries[]>;
+}
+
+/** Período com o hábito resumido e os horários dos registros (gráfico de evolução semanal). */
+export interface HabitPeriodWithEntries {
+    id: string;
+    habitId: string;
+    periodType: string;
+    startDate: Date;
+    endDate?: Date;
+    count: number;
+    target?: number;
+    isActive: boolean;
+    habit: { title: string; difficulty: string; tags: string[] };
+    HabitEntry: Array<{ timestamp: Date }>;
 }
 
 export interface HabitEntryRepo {

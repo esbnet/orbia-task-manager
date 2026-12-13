@@ -184,7 +184,7 @@ PATCH  /api/habits/reorder                 # Reordenar
 GET    /api/habits/tags                    # Hábitos por tags
 GET    /api/habits/tags/stats              # Estatísticas por tag
 POST   /api/habits/cleanup-periods         # Limpar períodos
-GET    /api/habit-periods                  # Períodos de hábitos
+GET    /api/habit-periods?since=AAAA-MM-DD # Períodos de hábitos do usuário com os registros recentes
 ```
 
 ### 🎯 Metas

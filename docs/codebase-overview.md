@@ -141,7 +141,7 @@ Exemplo (listar tarefas):
 | Logs de todo | `/api/todo-logs`, `/api/todos/logs/count` | `PrismaTodoLogRepository` direto |
 | Subtarefas | `/api/todo-subtasks` | Use cases de `application/todo-subtask` + repositórios Prisma |
 | Hábitos | `/api/habits`, `/api/habits/[id]` e subrotas (`archive`, `complete`, `register`, `stats`), `available`, `reorder`, `register`, `tags`, `tags/stats`, `cleanup-periods` | `HabitModule` |
-| Logs/períodos de hábito | `/api/habit-logs` (módulo), `/api/habit-periods` (Prisma direto) | misto |
+| Logs/períodos de hábito | `/api/habit-logs`, `/api/habit-periods` (só do usuário; `since` limita os registros) | `HabitModule` |
 | Metas | `/api/goals`, `/api/goals/[id]`, `/api/goals/[id]/tasks`, `/api/goals/[id]/tasks/[taskId]`, `/api/goals/[id]/milestones`, `/api/goals/[id]/milestones/[milestoneId]`, `/api/goals/[id]/milestones/reorder` | `GoalModule` |
 | Tags | `/api/tags` (GET, POST, PATCH, DELETE) | `TagModule` |
 | Analytics | `/api/analytics/habits` (módulo; inclui o bloco `progress` com a tendência de cada hábito), `/api/analytics/performance` e `/api/analytics/advanced` (Prisma direto; ignoram registros de hábitos a abandonar) | misto |
@@ -216,7 +216,7 @@ Em `docs/`:
 
 ## Pontos de Atenção / Dívida Técnica
 
-- **Migração incompleta**: convivem facades de `modules/`, use cases de `application/`, `UseCaseFactory` e rotas que acessam o Prisma diretamente (`habit-periods`, `analytics/performance`, `analytics/advanced`, `todo-logs`).
+- **Migração incompleta**: convivem facades de `modules/`, use cases de `application/`, `UseCaseFactory` e rotas que acessam o Prisma diretamente (`analytics/performance`, `analytics/advanced`, `todo-logs`).
 - **Cobertura de testes baixa**: 11 arquivos; a maior parte dos módulos ainda não tem testes.
 - **Sem persistência de tempo**: `/api/time-tracking` não grava nada (o POST simula sucesso e o GET devolve um registro fixo). As telas de Tempo, Organizador, Modo Foco e Estimador usam tempos estimados pela dificuldade (`src/lib/todo-estimate.ts`), e as tarefas do Estimador ficam só na memória da página.
 - **Renomear tag não atualiza os vínculos**: todos, hábitos e metas guardam o *nome* da tag (arrays de string), não o id. Ao renomear ou excluir uma tag, os itens continuam com o nome antigo.
