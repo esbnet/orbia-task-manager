@@ -1,4 +1,5 @@
 import { HabitPeriodManager } from "@/domain/services/habit-period-manager";
+import { isHabitPeriodExpired } from "@/domain/services/habit-period-rollover";
 import { HabitStreakService } from "@/domain/services/habit-streak-service";
 import type {
     GetAvailableHabitsOutput,
@@ -127,28 +128,6 @@ function mapResetToPeriodType(
     }
 }
 
-function shouldCreateNewPeriod(period: { periodType: string; startDate: Date }): boolean {
-    const now = new Date();
-    const start = new Date(period.startDate);
-    switch (period.periodType) {
-        case "Diariamente":
-            return now.toDateString() !== start.toDateString();
-        case "Semanalmente": {
-            const weekDiff = Math.floor(
-                (now.getTime() - start.getTime()) / (7 * 24 * 60 * 60 * 1000),
-            );
-            return weekDiff >= 1;
-        }
-        case "Mensalmente":
-            return (
-                now.getMonth() !== start.getMonth() ||
-                now.getFullYear() !== start.getFullYear()
-            );
-        default:
-            return false;
-    }
-}
-
 /**
  * Registra uma execução do hábito: cria a entrada no período ativo e o log
  * usado pelos analytics. Retorna null se o hábito não existir ou for de outro usuário.
@@ -172,7 +151,7 @@ export async function registerHabitWithLog(
         });
     }
 
-    if (shouldCreateNewPeriod(activePeriod)) {
+    if (isHabitPeriodExpired(activePeriod)) {
         await periodRepo.finalizePeriod(activePeriod.id);
         activePeriod = await periodRepo.create({
             habitId: input.habitId,
