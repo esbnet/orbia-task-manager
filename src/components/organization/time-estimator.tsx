@@ -30,40 +30,7 @@ interface TaskEstimate {
 }
 
 export function TimeEstimator() {
-  const [tasks, setTasks] = useState<TaskEstimate[]>([
-    {
-      id: "1",
-      title: "Revisar código do projeto",
-      category: "Desenvolvimento",
-      estimatedTime: 45,
-      actualTime: 52,
-      complexity: 4,
-      confidence: 3,
-      factors: ["Revisão", "Testes"],
-      completed: true
-    },
-    {
-      id: "2",
-      title: "Fazer exercícios",
-      category: "Saúde",
-      estimatedTime: 30,
-      actualTime: 28,
-      complexity: 2,
-      confidence: 5,
-      factors: ["Rotina"],
-      completed: true
-    },
-    {
-      id: "3",
-      title: "Estudar React Hooks",
-      category: "Estudos",
-      estimatedTime: 60,
-      complexity: 3,
-      confidence: 4,
-      factors: ["Aprendizado", "Prática"],
-      completed: false
-    }
-  ]);
+  const [tasks, setTasks] = useState<TaskEstimate[]>([]);
 
   const [newTask, setNewTask] = useState({
     title: "",
@@ -338,6 +305,11 @@ export function TimeEstimator() {
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
+            {tasks.length === 0 && (
+              <p className="py-8 text-muted-foreground text-sm text-center">
+                Nenhuma tarefa estimada ainda. Adicione uma acima para começar.
+              </p>
+            )}
             {tasks.map((task) => (
               <div key={task.id} className="p-4 border rounded-lg">
                 <div className="flex items-center justify-between">

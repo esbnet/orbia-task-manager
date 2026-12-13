@@ -33,6 +33,7 @@ A arquitetura está em **transição**: os use cases granulares de `src/applicat
 - **Serviços de domínio**:
   - `habit-period-manager.ts`: abertura e fechamento de períodos de hábitos
   - `habit-streak-service.ts`: cálculo de sequências (streaks)
+  - `weekly-report-service.ts`: resumo semanal (conclusões, tempo estimado, melhor e pior dia) usado por `/api/analytics/advanced`
   - `habit-domain-service.ts`
   - `initial-dialog-manager.ts`
 - **Validação, erros e factories**: `src/domain/validation`, `src/domain/errors`, `src/domain/factories`
@@ -164,12 +165,13 @@ Apesar da pasta, esse arquivo não contém hooks React: são funções de servid
 
 ## Testes
 
-Hoje existem **4 arquivos de teste**:
+Hoje existem **5 arquivos de teste**:
 
 - `src/__tests__/use-cases/create-task/create-task.spec.ts`
 - `src/__tests__/use-cases/list-tasks/ListTasksUseCase.spec.ts`
 - `src/__tests__/use-cases/todo-recurrence/todo-recurrence.spec.ts`
 - `src/domain/services/__tests__/habit-streak-service.test.ts`
+- `src/domain/services/__tests__/weekly-report-service.test.ts`
 
 As pastas em `src/__tests__/` para outros use cases (habit, goal, todo, todo-subtask, integration, services, repositories) existem, mas estão vazias: os testes foram removidos junto com os use cases granulares e ainda não foram reescritos para `src/modules/`.
 
@@ -197,7 +199,8 @@ Em `docs/`:
 ## Pontos de Atenção / Dívida Técnica
 
 - **Migração incompleta**: convivem facades de `modules/`, use cases de `application/`, `UseCaseFactory` e rotas que acessam o Prisma diretamente (`habit-periods`, `analytics/performance`, `analytics/advanced`, `todo-logs`).
-- **Cobertura de testes baixa**: apenas 4 arquivos; os módulos novos não têm testes.
+- **Cobertura de testes baixa**: apenas 5 arquivos; os módulos novos não têm testes.
+- **Sem persistência de tempo**: `/api/time-tracking` não grava nada (o POST simula sucesso e o GET devolve um registro fixo). As telas de Tempo, Organizador, Modo Foco e Estimador usam tempos estimados pela dificuldade (`src/lib/todo-estimate.ts`), e as tarefas do Estimador ficam só na memória da página.
 - **Renomear tag não atualiza os vínculos**: todos, hábitos e metas guardam o *nome* da tag (arrays de string), não o id. Ao renomear ou excluir uma tag, os itens continuam com o nome antigo.
 - **Erros mascarados**: `GET /api/todos` devolve `{ todos: [] }` em caso de erro, em vez de um status de erro.
 - **Fallback de usuário em dev** (`temp-dev-user`) pode esconder problemas de autenticação.

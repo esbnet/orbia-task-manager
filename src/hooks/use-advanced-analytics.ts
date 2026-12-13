@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import type { WeeklyReport } from "@/domain/services/weekly-report-service";
 import { useAuthenticatedApi } from "./use-authenticated-api";
 
 export interface ProductiveHour {
@@ -17,16 +18,7 @@ export interface CategoryAnalysis {
   trend: "up" | "down" | "stable";
 }
 
-export interface WeeklyReport {
-  week: string;
-  totalTasks: number;
-  completedTasks: number;
-  totalTime: number;
-  averageDaily: number;
-  bestDay: string;
-  worstDay: string;
-  topCategories: string[];
-}
+export type { WeeklyReport };
 
 export interface AdvancedAnalyticsData {
   productiveHours: ProductiveHour[];

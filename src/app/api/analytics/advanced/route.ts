@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { auth } from "@/auth";
+import { buildWeeklyReports } from "@/domain/services/weekly-report-service";
 import { prisma } from "@/infra/database/prisma/prisma-client";
 
 export async function GET(request: NextRequest) {
@@ -42,7 +43,7 @@ async function generateAnalyticsData(userId: string, timeRange: string) {
     return {
         productiveHours: generateProductiveHours(habitLogs, todoLogs),
         categoryAnalysis: generateCategoryAnalysis(habitLogs, todoLogs, goals),
-        weeklyReports: generateWeeklyReports(timeRange),
+        weeklyReports: generateWeeklyReports(habitLogs, todoLogs, timeRange, now),
         monthlyTrends: generateMonthlyTrends(habitLogs, todoLogs),
         insights: generateInsights(habitLogs, todoLogs, goals),
     };
@@ -89,18 +90,14 @@ function generateCategoryAnalysis(habitLogs: any[], todoLogs: any[], goals: any[
     });
 }
 
-function generateWeeklyReports(timeRange: string) {
+function generateWeeklyReports(habitLogs: any[], todoLogs: any[], timeRange: string, now: Date) {
     const weeks = timeRange === "quarter" ? 12 : timeRange === "month" ? 4 : 1;
-    return Array.from({ length: weeks }, (_, i) => ({
-        week: `Semana ${weeks - i}`,
-        totalTasks: 30 + i * 2,
-        completedTasks: 24 + i,
-        totalTime: 200 + i * 10,
-        averageDaily: 5 + Math.floor(i / 2),
-        bestDay: ["Segunda", "Terça", "Quarta", "Quinta", "Sexta"][i % 5],
-        worstDay: ["Sábado", "Domingo"][i % 2],
-        topCategories: ["Hábitos", "Tarefas", "Metas"],
-    }));
+    // Mesmos tempos médios usados em generateCategoryAnalysis.
+    const events = [
+        ...habitLogs.map((log) => ({ completedAt: log.completedAt, category: "Hábitos", minutes: 15 })),
+        ...todoLogs.map((log) => ({ completedAt: log.completedAt, category: "Tarefas", minutes: 30 })),
+    ];
+    return buildWeeklyReports(events, weeks, now);
 }
 
 function generateMonthlyTrends(habitLogs: any[], todoLogs: any[]) {

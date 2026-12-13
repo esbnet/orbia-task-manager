@@ -219,19 +219,18 @@ export function WeeklyReportGenerator() {
 
   // Usar dados em tempo real se disponíveis, senão fallback para API
   const currentWeek = realTimeMetrics || (analytics?.weeklyReports[0] ? {
-    totalTasks: analytics.weeklyReports[0].totalTasks,
     completedTasks: analytics.weeklyReports[0].completedTasks,
     totalTime: analytics.weeklyReports[0].totalTime,
     estimatedTime: analytics.weeklyReports[0].totalTime, // Para compatibilidade
     averageDaily: analytics.weeklyReports[0].averageDaily,
-    bestDay: analytics.weeklyReports[0].bestDay,
-    worstDay: analytics.weeklyReports[0].worstDay,
+    bestDay: analytics.weeklyReports[0].bestDay ?? "—",
+    worstDay: analytics.weeklyReports[0].worstDay ?? "—",
     topCategories: analytics.weeklyReports[0].topCategories
   } : null) as any;
 
   if (!currentWeek) return null;
 
-  const completionRate = realTimeMetrics?.completionRate || Math.round((currentWeek.completedTasks / currentWeek.totalTasks) * 100);
+  const completionRate = realTimeMetrics?.completionRate || (currentWeek.totalTasks ? Math.round((currentWeek.completedTasks / currentWeek.totalTasks) * 100) : 0);
 
   return (
     <Card>

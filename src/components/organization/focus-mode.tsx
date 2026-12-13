@@ -16,8 +16,12 @@ import {
   Volume2,
   VolumeX
 } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Switch } from "@/components/ui/switch";
+import { useTodos } from "@/hooks/use-todos";
+import { getTodayDateInSaoPaulo } from "@/lib/date-utils";
+import { estimateTodoMinutes } from "@/lib/todo-estimate";
+import { isTodoPendingForToday } from "@/lib/todo-recurrence";
 
 interface FocusSession {
   taskId: string;
@@ -34,29 +38,27 @@ export function FocusMode() {
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [currentSession, setCurrentSession] = useState<FocusSession | null>(null);
 
-  const [tasks] = useState([
-    {
-      id: "1",
-      title: "Revisar código do projeto",
-      estimatedTime: 45,
-      priority: "high",
-      completed: false
-    },
-    {
-      id: "2", 
-      title: "Fazer exercícios",
-      estimatedTime: 30,
-      priority: "medium",
-      completed: false
-    },
-    {
-      id: "3",
-      title: "Estudar React",
-      estimatedTime: 60,
-      priority: "medium", 
-      completed: true
-    }
-  ]);
+  const { data: todos, isLoading } = useTodos();
+
+  // Todos pendentes hoje e os concluídos hoje (estes aparecem riscados).
+  const tasks = useMemo(() => {
+    const today = getTodayDateInSaoPaulo();
+    return (todos ?? [])
+      .map((todo) => {
+        const pending = isTodoPendingForToday(todo, today);
+        return {
+          id: todo.id,
+          title: todo.title,
+          difficulty: todo.difficulty,
+          estimatedTime: estimateTodoMinutes(todo.difficulty),
+          completed: !pending && todo.lastCompletedDate === today,
+          visible: pending || todo.lastCompletedDate === today,
+          order: todo.order ?? 0,
+        };
+      })
+      .filter((task) => task.visible)
+      .sort((a, b) => Number(a.completed) - Number(b.completed) || a.order - b.order);
+  }, [todos]);
 
   // Timer effect
   useEffect(() => {
@@ -241,10 +243,10 @@ export function FocusMode() {
                       {!focusEnabled && (
                         <div className="flex items-center gap-2 mt-1">
                           <Badge variant="outline" className="text-xs">
-                            {task.priority}
+                            {task.difficulty}
                           </Badge>
                           <span className="text-xs text-muted-foreground">
-                            {task.estimatedTime} min
+                            ~{task.estimatedTime} min
                           </span>
                         </div>
                       )}
@@ -283,10 +285,18 @@ export function FocusMode() {
               </div>
             ))}
             
-            {visibleTasks.length === 0 && (
+            {isLoading && (
+              <p className="py-8 text-muted-foreground text-sm text-center">Carregando tarefas...</p>
+            )}
+
+            {!isLoading && visibleTasks.length === 0 && (
               <div className="text-center py-8 text-muted-foreground">
                 <CheckCircle className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                <p>Todas as tarefas foram concluídas!</p>
+                <p>
+                  {tasks.length > 0
+                    ? "Todas as tarefas de hoje foram concluídas!"
+                    : "Nenhuma tarefa para hoje. Crie tarefas na tela Tarefas."}
+                </p>
               </div>
             )}
           </div>
