@@ -1,4 +1,5 @@
 import { IndicatorsDashboard } from "@/components/dashboard/indicators-dashboard";
+import { PageHeader } from "@/components/layout/page-header";
 import type { Metadata } from "next";
 
 // Força renderização dinâmica devido ao uso de funcionalidades dinâmicas como headers
@@ -11,8 +12,12 @@ export const metadata: Metadata = {
 
 export default function DashboardPage() {
     return (
-        <div className="mx-auto px-4 py-8">
-            <IndicatorsDashboard />
+        <div className="flex flex-col gap-6 mx-auto p-4 md:p-6 max-w-7xl">
+            <PageHeader
+                title="Dashboard de Indicadores"
+                description="Acompanhe seu progresso e conquistas diárias"
+            />
+            <IndicatorsDashboard showHeader={false} />
         </div>
     );
 }

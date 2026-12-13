@@ -1,20 +1,43 @@
 "use client";
 
 import * as TabsPrimitive from "@radix-ui/react-tabs";
-import type * as React from "react";
+import { motion } from "motion/react";
+import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
+/** Aba ativa e um id único por instância, para o indicador deslizar só dentro do próprio grupo. */
+const TabsContext = React.createContext<{
+	value?: string;
+	indicatorId: string;
+}>({
+	indicatorId: "tabs-indicator",
+});
+
 function Tabs({
 	className,
+	value: valueProp,
+	defaultValue,
+	onValueChange,
 	...props
 }: React.ComponentProps<typeof TabsPrimitive.Root>) {
+	const [uncontrolled, setUncontrolled] = React.useState(defaultValue);
+	const value = valueProp ?? uncontrolled;
+	const indicatorId = `tabs-indicator-${React.useId()}`;
+
 	return (
-		<TabsPrimitive.Root
-			data-slot="tabs"
-			className={cn("flex flex-col gap-2", className)}
-			{...props}
-		/>
+		<TabsContext.Provider value={{ value, indicatorId }}>
+			<TabsPrimitive.Root
+				data-slot="tabs"
+				className={cn("flex flex-col gap-2", className)}
+				value={value}
+				onValueChange={(next) => {
+					if (valueProp === undefined) setUncontrolled(next);
+					onValueChange?.(next);
+				}}
+				{...props}
+			/>
+		</TabsContext.Provider>
 	);
 }
 
@@ -26,7 +49,7 @@ function TabsList({
 		<TabsPrimitive.List
 			data-slot="tabs-list"
 			className={cn(
-				"bg-muted text-muted-foreground inline-flex h-9 w-fit items-center justify-center rounded-lg p-[3px]",
+				"inline-flex justify-center items-center bg-muted/60 p-1 border rounded-full w-fit h-10 text-muted-foreground",
 				className,
 			)}
 			{...props}
@@ -36,31 +59,56 @@ function TabsList({
 
 function TabsTrigger({
 	className,
+	children,
+	value,
 	...props
 }: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
+	const { value: active, indicatorId } = React.useContext(TabsContext);
+	const isActive = active === value;
+
 	return (
 		<TabsPrimitive.Trigger
 			data-slot="tabs-trigger"
+			value={value}
 			className={cn(
-				"data-[state=active]:bg-background dark:data-[state=active]:text-foreground focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:outline-ring dark:data-[state=active]:border-input dark:data-[state=active]:bg-input/30 text-foreground dark:text-muted-foreground inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-2 py-1 text-sm font-medium whitespace-nowrap transition-[color,box-shadow] focus-visible:ring-[3px] focus-visible:outline-1 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:shadow-sm [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+				"isolate relative inline-flex flex-1 justify-center items-center gap-1.5 px-3 py-1 rounded-full h-full font-medium text-sm whitespace-nowrap transition-colors",
+				"hover:text-foreground data-[state=active]:text-foreground",
+				"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+				"disabled:pointer-events-none disabled:opacity-50",
+				"[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
 				className,
 			)}
 			{...props}
-		/>
+		>
+			{isActive && (
+				<motion.span
+					layoutId={indicatorId}
+					className="-z-10 absolute inset-0 bg-background shadow-sm border rounded-full"
+					transition={{ type: "spring", stiffness: 420, damping: 34 }}
+				/>
+			)}
+			{children}
+		</TabsPrimitive.Trigger>
 	);
 }
 
 function TabsContent({
 	className,
+	children,
 	...props
 }: React.ComponentProps<typeof TabsPrimitive.Content>) {
 	return (
-		<TabsPrimitive.Content
-			data-slot="tabs-content"
-			className={cn("flex-1 outline-none", className)}
-			{...props}
-		/>
+		<TabsPrimitive.Content data-slot="tabs-content" asChild {...props}>
+			<motion.div
+				className={cn("flex-1 outline-none", className)}
+				initial={{ opacity: 0, y: 8 }}
+				animate={{ opacity: 1, y: 0 }}
+				transition={{ duration: 0.28, ease: "easeOut" }}
+			>
+				{children}
+			</motion.div>
+		</TabsPrimitive.Content>
 	);
 }
 
-export { Tabs, TabsList, TabsTrigger, TabsContent };
+export { Tabs, TabsContent, TabsList, TabsTrigger };

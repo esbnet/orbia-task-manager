@@ -1,4 +1,5 @@
 import { HabitPeriodManager } from "@/domain/services/habit-period-manager";
+import { isHabitPeriodExpired } from "@/domain/services/habit-period-rollover";
 import { HabitStreakService } from "@/domain/services/habit-streak-service";
 import type {
     GetAvailableHabitsOutput,
@@ -7,7 +8,6 @@ import type {
     HabitLogRepo,
     HabitPeriodRepo,
     HabitRepository,
-    RegisterHabitOutput,
     RegisterHabitWithLogOutput,
 } from "./repository";
 import type { CreateHabitInput, Habit, UpdateHabitInput } from "./types";
@@ -128,80 +128,19 @@ function mapResetToPeriodType(
     }
 }
 
-function shouldCreateNewPeriod(period: { periodType: string; startDate: Date }): boolean {
-    const now = new Date();
-    const start = new Date(period.startDate);
-    switch (period.periodType) {
-        case "Diariamente":
-            return now.toDateString() !== start.toDateString();
-        case "Semanalmente": {
-            const weekDiff = Math.floor(
-                (now.getTime() - start.getTime()) / (7 * 24 * 60 * 60 * 1000),
-            );
-            return weekDiff >= 1;
-        }
-        case "Mensalmente":
-            return (
-                now.getMonth() !== start.getMonth() ||
-                now.getFullYear() !== start.getFullYear()
-            );
-        default:
-            return false;
-    }
-}
-
-export async function registerHabit(
-    habitRepo: HabitRepository,
-    periodRepo: HabitPeriodRepo,
-    entryRepo: HabitEntryRepo,
-    input: { habitId: string; note?: string },
-): Promise<RegisterHabitOutput> {
-    const habit = await habitRepo.findById(input.habitId);
-    if (!habit) throw new Error("Hábito não encontrado");
-
-    let activePeriod = await periodRepo.findActiveByHabitId(input.habitId);
-    if (!activePeriod) {
-        activePeriod = await periodRepo.create({
-            habitId: input.habitId,
-            periodType: mapResetToPeriodType(habit.reset),
-            startDate: new Date(),
-        });
-    }
-
-    if (shouldCreateNewPeriod(activePeriod)) {
-        await periodRepo.finalizePeriod(activePeriod.id);
-        activePeriod = await periodRepo.create({
-            habitId: input.habitId,
-            periodType: mapResetToPeriodType(habit.reset),
-            startDate: new Date(),
-        });
-    }
-
-    const entry = await entryRepo.create({
-        habitId: input.habitId,
-        periodId: activePeriod.id,
-        note: input.note,
-    });
-
-    const updatedPeriod = await periodRepo.incrementCount(activePeriod.id);
-
-    return {
-        entry,
-        currentCount: updatedPeriod.count,
-        target: updatedPeriod.target,
-        periodType: updatedPeriod.periodType,
-    };
-}
-
+/**
+ * Registra uma execução do hábito: cria a entrada no período ativo e o log
+ * usado pelos analytics. Retorna null se o hábito não existir ou for de outro usuário.
+ */
 export async function registerHabitWithLog(
     habitRepo: HabitRepository,
     periodRepo: HabitPeriodRepo,
     entryRepo: HabitEntryRepo,
     logRepo: HabitLogRepo,
-    input: { habitId: string; note?: string },
-): Promise<RegisterHabitWithLogOutput> {
+    input: { userId: string; habitId: string; note?: string },
+): Promise<RegisterHabitWithLogOutput | null> {
     const habit = await habitRepo.findById(input.habitId);
-    if (!habit) throw new Error("Hábito não encontrado");
+    if (!habit || habit.userId !== input.userId) return null;
 
     let activePeriod = await periodRepo.findActiveByHabitId(input.habitId);
     if (!activePeriod) {
@@ -212,7 +151,7 @@ export async function registerHabitWithLog(
         });
     }
 
-    if (shouldCreateNewPeriod(activePeriod)) {
+    if (isHabitPeriodExpired(activePeriod)) {
         await periodRepo.finalizePeriod(activePeriod.id);
         activePeriod = await periodRepo.create({
             habitId: input.habitId,
@@ -241,6 +180,8 @@ export async function registerHabitWithLog(
     return {
         entry,
         currentCount: updatedPeriod.count,
+        target: updatedPeriod.target,
+        periodType: updatedPeriod.periodType,
         todayCount: todayEntries.length,
     };
 }

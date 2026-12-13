@@ -9,15 +9,31 @@ export async function createTag(repo: TagRepository, input: CreateTagInput): Pro
     return repo.create(input);
 }
 
+/**
+ * Atualiza uma tag do usuário. Retorna null se a tag não existir
+ * ou pertencer a outro usuário.
+ */
 export async function updateTag(
     repo: TagRepository,
-    input: UpdateTagInput & Pick<Tag, "name" | "color">,
-): Promise<Tag> {
+    userId: string,
+    input: UpdateTagInput,
+): Promise<Tag | null> {
     const existing = await repo.findById(input.id);
-    if (!existing) throw new Error(`Tag com ID ${input.id} não encontrada`);
-    return repo.update({ ...existing, ...input });
+    if (!existing || existing.userId !== userId) return null;
+    return repo.update({
+        id: existing.id,
+        name: input.name ?? existing.name,
+        color: input.color ?? existing.color,
+    });
 }
 
-export async function deleteTag(repo: TagRepository, id: string): Promise<void> {
-    return repo.delete(id);
+/**
+ * Remove uma tag do usuário. Retorna false se a tag não existir
+ * ou pertencer a outro usuário.
+ */
+export async function deleteTag(repo: TagRepository, userId: string, id: string): Promise<boolean> {
+    const existing = await repo.findById(id);
+    if (!existing || existing.userId !== userId) return false;
+    await repo.delete(id);
+    return true;
 }

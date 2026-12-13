@@ -146,7 +146,7 @@ export class GetHabitsAnalyticsUseCase {
 			// Calcular streak atual (dias consecutivos)
 			const sortedEntries = entries.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
 			let streakDays = 0;
-			let currentDate = new Date();
+			const currentDate = new Date();
 
 			for (const entry of sortedEntries) {
 				const entryDate = startOfDay(entry.timestamp);

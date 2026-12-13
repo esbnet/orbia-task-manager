@@ -264,7 +264,7 @@ export function AnalyticsDashboard() {
 			<div className="flex justify-center items-center h-64">
 				<div className="text-center">
 					<div className="mx-auto mb-4 border-purple-600 border-b-2 rounded-full w-8 h-8 animate-spin" />
-					<p className="text-gray-600">Carregando analytics...</p>
+					<p className="text-gray-600 dark:text-gray-400">Carregando analytics...</p>
 				</div>
 			</div>
 		);
@@ -450,7 +450,7 @@ export function AnalyticsDashboard() {
 						<AlertTriangle className="w-4 h-4 text-muted-foreground" />
 					</CardHeader>
 					<CardContent>
-						<div className="font-bold text-red-600 text-2xl">
+						<div className="font-bold text-red-600 text-2xl dark:text-red-400">
 							{analyticsData.overdueGoals}
 						</div>
 						<p className="text-muted-foreground text-xs">
@@ -947,7 +947,7 @@ export function AnalyticsDashboard() {
 						<div className="flex justify-center items-center h-64">
 							<div className="text-center">
 								<div className="mx-auto mb-4 border-purple-600 border-b-2 rounded-full w-8 h-8 animate-spin" />
-								<p className="text-gray-600">Carregando analytics de hábitos...</p>
+								<p className="text-gray-600 dark:text-gray-400">Carregando analytics de hábitos...</p>
 							</div>
 						</div>
 					)}

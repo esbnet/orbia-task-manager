@@ -1,109 +1,104 @@
 "use client";
 
-import { Eye, EyeOff, HeartCrackIcon, HeartPulse } from "lucide-react";
-
+import { Eye } from "@/components/animate-ui/icons/eye";
+import { EyeOff } from "@/components/animate-ui/icons/eye-off";
 import { Button } from "@/components/ui/button";
 import { useInitialDialog } from "@/hooks/use-initial-dialog";
 import { useTodayTasks } from "@/hooks/use-today-tasks";
 import { useTranslation } from "@/hooks/use-translation";
+import { AnimateIcon } from "@animate-ui/react/icons";
+import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
-import { WeeklyEvolutionChart } from '../dashboard/weekly-evolution-chart';
-import { ColumnFilter } from '../navigation/column-filter';
-import { QuickMenu } from '../navigation/quick-menu';
-import { ClientProviders } from '../providers/client-providers';
-import { TasksOverviewDialog } from './tasks-overview-dialog';
+import { WeeklyEvolutionChart } from "../dashboard/weekly-evolution-chart";
+import { ColumnFilter } from "../navigation/column-filter";
+import { ClientProviders } from "../providers/client-providers";
+import { HomeHero } from "./home-hero";
+import { TasksOverviewDialog } from "./tasks-overview-dialog";
+
+const fadeUp = {
+	initial: { opacity: 0, y: 16 },
+	animate: { opacity: 1, y: 0 },
+};
 
 export default function HomePage() {
-    const { t } = useTranslation();
-    const { shouldShowDialog, markDialogAsShown } = useInitialDialog();
-    const { totalCount, isLoading: tasksLoading } = useTodayTasks();
-    const [columnFilter, setColumnFilter] = useState<"all" | "habits" | "todos" | "goals">("all");
-    const [isChartVisible, setIsChartVisible] = useState(false);
+	const { t } = useTranslation();
+	const { shouldShowDialog, markDialogAsShown } = useInitialDialog();
+	const { totalCount, isLoading: tasksLoading } = useTodayTasks();
+	const [columnFilter, setColumnFilter] = useState<
+		"all" | "habits" | "todos" | "goals"
+	>("all");
+	const [isChartVisible, setIsChartVisible] = useState(false);
 
-    // Determinar qual ícone mostrar baseado na presença de atividades
-    const hasActivitiesToday = totalCount > 0;
+	const handleDialogClose = (open: boolean) => {
+		if (!open) {
+			markDialogAsShown();
+		}
+	};
 
-    const handleDialogClose = (open: boolean) => {
-        if (!open) {
-            markDialogAsShown();
-        }
-    };
+	const chartLabel = isChartVisible
+		? t("home.hideChart")
+		: t("home.showChart");
 
-    return (
-        <section className="relative flex flex-col mx-auto p-6 min-h-screen">
-            {/* Header Section */}
-            <div className="flex py-2 rounded-lg animate-[fadeIn_1s_ease-in-out_forwards]">
-                <div className="flex flex-1 justify-between items-center gap-4 font-bold text-4xl md:text-6xl">
-                    {t("home.title")}
-                    <div className="flex flex-col items-center gap-1">
+	return (
+		<section className="relative flex flex-col gap-6 mx-auto p-4 md:p-6 min-h-screen">
+			<HomeHero totalCount={totalCount} isLoading={tasksLoading} />
 
-                        {!tasksLoading && (<>
-                            {hasActivitiesToday ? (
-                                <HeartPulse className={`w-10 h-10 font-bold transition-all duration-300 ${hasActivitiesToday
-                                    ? "text-red-500 drop-shadow-lg scale-110 animate-caret-blink"
-                                    : "text-gray-400 opacity-50 grayscale scale-90"
-                                    }`} />
-                            ) : (<HeartCrackIcon className={`w-10 h-10 font-bold transition-all duration-300 ${hasActivitiesToday
-                                ? "text-red-500 drop-shadow-lg scale-110 animate-caret-blink"
-                                : "text-green-400 opacity-50  scale-90"
-                                }`} />)}
+			<motion.div
+				{...fadeUp}
+				transition={{ delay: 0.2, duration: 0.4, ease: "easeOut" }}
+				className="flex justify-end items-center gap-2"
+			>
+				<ColumnFilter onFilterChange={setColumnFilter} />
+				<AnimateIcon animateOnHover asChild>
+					<Button
+						variant="outline"
+						size="icon"
+						onClick={() => setIsChartVisible((visible) => !visible)}
+						title={chartLabel}
+						aria-label={chartLabel}
+						aria-expanded={isChartVisible}
+						className="rounded-full shrink-0"
+					>
+						{isChartVisible ? (
+							<EyeOff size={16} />
+						) : (
+							<Eye size={16} />
+						)}
+					</Button>
+				</AnimateIcon>
+			</motion.div>
 
+			<AnimatePresence initial={false}>
+				{isChartVisible && (
+					<motion.div
+						key="weekly-chart"
+						initial={{ height: 0, opacity: 0 }}
+						animate={{ height: "auto", opacity: 1 }}
+						exit={{ height: 0, opacity: 0 }}
+						transition={{
+							type: "spring",
+							stiffness: 220,
+							damping: 30,
+						}}
+						className="w-full overflow-hidden"
+					>
+						<WeeklyEvolutionChart />
+					</motion.div>
+				)}
+			</AnimatePresence>
 
-                            <span className={`text-xs font-medium px-2 py-1 rounded-full transition-colors ${hasActivitiesToday
-                                ? "text-red-700 bg-red-100"
-                                : "text-green-600 bg-green-100"
-                                }`}>
-                                {totalCount > 0 ? `${totalCount} hoje` : "Dia livre"}
-                            </span>
-                        </>
-                        )}
-                    </div>
-                </div>
-            </div>
+			<motion.div
+				{...fadeUp}
+				transition={{ delay: 0.3, duration: 0.5, ease: "easeOut" }}
+				className="flex-1 min-h-0"
+			>
+				<ClientProviders columnFilter={columnFilter} />
+			</motion.div>
 
-            {/* Main Content Section */}
-            <div className="flex flex-col flex-1 gap-6 animate-[fadeIn_1s_ease-in-out_forwards]">
-                {/* Navigation and Controls */}
-                <div className="flex flex-col">
-                    <QuickMenu />
-                    <div className="flex justify-between items-center">
-                        <div className="flex justify-end-safe items-center gap-4 w-full">
-                            <ColumnFilter onFilterChange={setColumnFilter} />
-                            <Button
-                                variant="outline"
-                                size="icon"
-                                onClick={() => setIsChartVisible(!isChartVisible)}
-                                title={isChartVisible ? "Ocultar gráfico de evolução semanal" : "Mostrar gráfico de evolução semanal"}
-                                className="flex-shrink-0 rounded-full"
-                            >
-                                {isChartVisible ? (
-                                    <EyeOff className="w-4 h-4" />
-                                ) : (
-                                    <Eye className="w-4 h-4" />
-                                )}
-                            </Button>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Chart Section */}
-                {isChartVisible && (
-                    <div className="w-full">
-                        <WeeklyEvolutionChart />
-                    </div>
-                )}
-
-                {/* Content Providers - Takes remaining space */}
-                <div className="flex-1 min-h-0">
-                    <ClientProviders columnFilter={columnFilter} />
-                </div>
-            </div>
-
-            {/* Dialog */}
-            <TasksOverviewDialog
-                open={shouldShowDialog}
-                onOpenChange={handleDialogClose}
-            />
-        </section>
-    )
+			<TasksOverviewDialog
+				open={shouldShowDialog}
+				onOpenChange={handleDialogClose}
+			/>
+		</section>
+	);
 }

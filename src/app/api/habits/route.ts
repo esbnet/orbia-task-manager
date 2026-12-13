@@ -47,10 +47,13 @@ export async function GET() {
  *                 type: string
  *               difficulty:
  *                 type: string
+ *                 enum: [Trivial, Fácil, Média, Difícil]
  *               priority:
  *                 type: string
- *               category:
+ *                 enum: [Baixa, Média, Alta, Urgente]
+ *               reset:
  *                 type: string
+ *                 enum: [Sempre disponível, Diariamente, Semanalmente, Mensalmente]
  *               tags:
  *                 type: array
  *                 items:
@@ -75,11 +78,11 @@ export async function POST(request: NextRequest) {
 		const habit = await HabitModule.create({
 			userId,
 			title: String(validated.title),
-			observations: String(validated.description || ""),
+			observations: validated.observations ?? validated.description,
 			difficulty: validated.difficulty,
-			priority: "Média" as const,
-			tags: Array.isArray(validated.tags) ? validated.tags.map(String) : [],
-			reset: "Sempre disponível" as const,
+			priority: validated.priority,
+			tags: validated.tags,
+			reset: validated.reset,
 		});
 
 		return Response.json({ habit }, { status: 201 });

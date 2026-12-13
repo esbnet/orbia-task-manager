@@ -140,54 +140,12 @@ export function WeeklyEvolutionChart() {
     // Usar hook useGoals para buscar metas completadas
     const { data: goals = [], isLoading: goalsLoading, error: goalsError } = useGoals("COMPLETED");
 
-    // Debug: verificar dados das metas
-    if (process.env.NODE_ENV === 'development') {
-
-        if (goals.length > 0) {
-        } else {
-        }
-    }
-
     const { data: habitPeriods = [], isLoading: habitPeriodsLoading, error: habitPeriodsError } = useHabitPeriods();
     const { data: todoLogs = [], isLoading: todoLogsLoading, error: todoLogsError } = useTodoLogs();
 
     const isLoading = todosLoading || habitsLoading || goalsLoading || habitPeriodsLoading || todoLogsLoading;
     const logsError = habitPeriodsError || todoLogsError || goalsError;
     const queryClient = useQueryClient();
-
-    // Mostrar erro se houver problema ao carregar logs
-    if (logsError && !isLoading) {
-        return (
-            <Card>
-                <CardHeader>
-                    <CardTitle>Evolução Semanal</CardTitle>
-                    <CardDescription>
-                        Atividades concluídas das categorias ativas ao longo da semana atual
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <div className="flex justify-center items-center h-[300px]">
-                        <div className="text-center">
-                            <div className="mx-auto mb-3 text-red-500">
-                                <svg className="mx-auto w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                </svg>
-                            </div>
-                            <p className="mb-3 text-red-600">Erro ao carregar dados da evolução semanal</p>
-                            <p className="mb-4 text-muted-foreground text-sm">{logsError?.message || 'Erro desconhecido'}</p>
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => window.location.reload()}
-                            >
-                                Tentar Novamente
-                            </Button>
-                        </div>
-                    </div>
-                </CardContent>
-            </Card>
-        );
-    }
 
     // Calcular a última atualização dos dados
     const lastUpdated = Math.max(
@@ -274,6 +232,40 @@ export function WeeklyEvolutionChart() {
     }, [todos, habits, goals, habitPeriods, todoLogs]);
 
 
+    // Mostrar erro se houver problema ao carregar logs
+    if (logsError && !isLoading) {
+        return (
+            <Card>
+                <CardHeader>
+                    <CardTitle>Evolução Semanal</CardTitle>
+                    <CardDescription>
+                        Atividades concluídas das categorias ativas ao longo da semana atual
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <div className="flex justify-center items-center h-[300px]">
+                        <div className="text-center">
+                            <div className="mx-auto mb-3 text-red-500">
+                                <svg className="mx-auto w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                            </div>
+                            <p className="mb-3 text-red-600 dark:text-red-400">Erro ao carregar dados da evolução semanal</p>
+                            <p className="mb-4 text-muted-foreground text-sm">{logsError?.message || 'Erro desconhecido'}</p>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => window.location.reload()}
+                            >
+                                Tentar Novamente
+                            </Button>
+                        </div>
+                    </div>
+                </CardContent>
+            </Card>
+        );
+    }
+
     // Garantir que sempre tenhamos dados válidos para o gráfico
     const hasData = chartData.some(day =>
         day.habits > 0 || day.todos > 0 || day.goals > 0
@@ -339,7 +331,7 @@ export function WeeklyEvolutionChart() {
                     <div className="flex justify-center items-center h-[300px]">
                         <div className="text-center">
                             <div className="mx-auto mb-3 border-4 border-blue-600 border-t-transparent rounded-full w-8 h-8 animate-spin"></div>
-                            <p className="text-blue-600">Carregando atividades da semana...</p>
+                            <p className="text-blue-600 dark:text-blue-400">Carregando atividades da semana...</p>
                         </div>
                     </div>
                 </CardContent>

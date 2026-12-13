@@ -50,16 +50,11 @@ export interface GetAvailableHabitsOutput {
     totalHabits: number;
 }
 
-export interface RegisterHabitOutput {
+export interface RegisterHabitWithLogOutput {
     entry: HabitEntry;
     currentCount: number;
     target?: number;
     periodType: string;
-}
-
-export interface RegisterHabitWithLogOutput {
-    entry: HabitEntry;
-    currentCount: number;
     todayCount: number;
 }
 
