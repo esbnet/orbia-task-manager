@@ -1,3 +1,5 @@
+> **Documento histórico.** Prompt original usado para criar o projeto. Descreve recursos que não existem mais (como Daily) e não reflete a arquitetura atual. Para o estado atual, veja `docs/codebase-overview.md`.
+
 # 🌟 Prompt para Criar Orbia - Task Manager com Clean Architecture
 
 ## 📋 Prompt Principal

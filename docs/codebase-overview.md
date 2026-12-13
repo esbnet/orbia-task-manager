@@ -183,6 +183,8 @@ Em `docs/`:
 - `HABIT_REQUIREMENTS_REVIEW.md`, `STREAK_FUNCTIONALITY.md`, `STATUS_FIELD_FIX.md`
 - `habit-update-flow.excalidraw`, `todo-lifecycle-flow.excalidraw`: diagramas de fluxo
 - `DAILY_REQUIREMENTS_REVIEW.md`: **histórico**, descreve o recurso Daily já removido
+- `ai-workflow.md`: onde ficam as regras e skills usadas pelo Claude Code e pelo GitHub Copilot
+- `history/PROMPT.md`: **histórico**, prompt original de criação do projeto
 
 ## Pontos Fortes
 
