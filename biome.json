@@ -9,7 +9,9 @@
 		"ignoreUnknown": false,
 		"ignore": [
 			".next",
-			"node_modules"
+			"node_modules",
+			"src/components/animate-ui",
+			"src/components/spaceui"
 		],
 		"include": [
 			"src/**/*.js",

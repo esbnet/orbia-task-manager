@@ -1,17 +1,25 @@
-import { Orbit } from 'lucide-react'
-import Link from 'next/link'
+import { Orbit } from "@/components/animate-ui/icons/orbit";
+import { cn } from "@/lib/utils";
+import { AnimateIcon } from "@animate-ui/react/icons";
+import Link from "next/link";
 
-export default function Logo() {
-    return (
-        <div className='flex flex-col justify-center items-center md:items-start w-full'>
-            <div className="items-center gap-4 bg-slate-950 dark:bg-slate-300 px-4 py-2 rounded-full w-fit text-slate-300 dark:text-slate-950 md:text-center"
-                title="Orbia – Rotina, foco e progresso em um só lugar"
-            >
-                <Link href="/" className="flex items-center gap-2">
-                    <Orbit className="w-6 h-6" />
-                    <span className="font-bold">Orbia</span>
-                </Link>
-            </div>
-        </div>
-    )
+/**
+ * Logo do Orbia. A órbita gira ao passar o mouse.
+ * `compact` esconde o nome em telas pequenas (usado no header).
+ */
+export default function Logo({ compact = false }: { compact?: boolean }) {
+	return (
+		<AnimateIcon animateOnHover asChild>
+			<Link
+				href="/"
+				title="Orbia – Rotina, foco e progresso em um só lugar"
+				className="inline-flex items-center gap-2 bg-foreground px-3 py-1.5 rounded-full w-fit font-bold text-background transition-transform active:scale-95"
+			>
+				<Orbit size={22} />
+				<span className={cn(compact && "sr-only sm:not-sr-only")}>
+					Orbia
+				</span>
+			</Link>
+		</AnimateIcon>
+	);
 }

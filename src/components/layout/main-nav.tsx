@@ -1,52 +1,81 @@
 "use client";
 
-import Link from "next/link";
-import { cn } from "@/lib/utils";
-import { usePathname } from "next/navigation";
+import { ChartColumn } from "@/components/animate-ui/icons/chart-column";
+import { Gauge } from "@/components/animate-ui/icons/gauge";
+import { House } from "@/components/animate-ui/icons/house";
+import { Kanban } from "@/components/animate-ui/icons/kanban";
+import { LayoutDashboard } from "@/components/animate-ui/icons/layout-dashboard";
 import { useTranslation } from "@/hooks/use-translation";
+import { cn } from "@/lib/utils";
+import { AnimateIcon } from "@animate-ui/react/icons";
+import { motion } from "motion/react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 
-export function MainNav({
-	className,
-	...props
-}: React.HTMLAttributes<HTMLElement>) {
+const NAV_ITEMS = [
+	{ href: "/", labelKey: "navigation.tasks", Icon: House },
+	{
+		href: "/dashboard",
+		labelKey: "navigation.dashboard",
+		Icon: LayoutDashboard,
+	},
+	{ href: "/analytics", labelKey: "navigation.analytics", Icon: ChartColumn },
+	{ href: "/metrics", labelKey: "navigation.metrics", Icon: Gauge },
+	{ href: "/organize", labelKey: "navigation.organize", Icon: Kanban },
+] as const;
+
+function isActive(pathname: string, href: string) {
+	return href === "/" ? pathname === "/" : pathname.startsWith(href);
+}
+
+/**
+ * Navegação principal: um trilho com um indicador que desliza até a página
+ * ativa. Em telas pequenas mostra só os ícones (o texto continua acessível).
+ */
+export function MainNav({ className }: { className?: string }) {
 	const pathname = usePathname();
 	const { t } = useTranslation();
 
 	return (
-		<nav
-			className={cn(
-				"flex items-center space-x-4 lg:space-x-6",
-				className,
-			)}
-			{...props}
-		>
-			<Link
-				href="/"
-				className={cn(
-					"font-medium text-muted-foreground hover:text-primary text-sm transition-colors",
-					pathname === "/" && "text-primary",
-				)}
-			>
-				{t("navigation.tasks")}
-			</Link>
-			<Link
-				href="/dashboard"
-				className={cn(
-					"font-medium text-muted-foreground hover:text-primary text-sm transition-colors",
-					pathname === "/analytics" && "text-primary",
-				)}
-			>
-				{t("navigation.performance")}
-			</Link>
-			<Link
-				href="/metrics"
-				className={cn(
-					"font-medium text-muted-foreground hover:text-primary text-sm transition-colors",
-					pathname === "/metrics" && "text-primary",
-				)}
-			>
-				{t("navigation.metrics")}
-			</Link>
+		<nav aria-label={t("navigation.mainMenu")} className={className}>
+			<ul className="flex items-center gap-0.5 bg-muted/60 p-1 border rounded-full">
+				{NAV_ITEMS.map(({ href, labelKey, Icon }) => {
+					const active = isActive(pathname, href);
+					return (
+						<li key={href}>
+							<AnimateIcon animateOnHover asChild>
+								<Link
+									href={href}
+									aria-current={active ? "page" : undefined}
+									className={cn(
+										"isolate relative flex items-center gap-2 px-3 py-1.5 rounded-full outline-none font-medium text-sm transition-colors",
+										"focus-visible:ring-2 focus-visible:ring-ring",
+										active
+											? "text-foreground"
+											: "text-muted-foreground hover:text-foreground",
+									)}
+								>
+									{active && (
+										<motion.span
+											layoutId="main-nav-active"
+											className="-z-10 absolute inset-0 bg-background shadow-sm border rounded-full"
+											transition={{
+												type: "spring",
+												stiffness: 420,
+												damping: 34,
+											}}
+										/>
+									)}
+									<Icon size={16} className="relative" />
+									<span className="relative sr-only lg:not-sr-only">
+										{t(labelKey)}
+									</span>
+								</Link>
+							</AnimateIcon>
+						</li>
+					);
+				})}
+			</ul>
 		</nav>
 	);
 }

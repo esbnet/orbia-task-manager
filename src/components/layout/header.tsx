@@ -1,47 +1,30 @@
 "use client";
 
-import { useSession } from "next-auth/react";
-import Logo from "../logo";
+import Logo from "@/components/logo";
+import { motion } from "motion/react";
+import { MainNav } from "./main-nav";
+import { ThemeSwitch } from "./theme-switch";
+import { UserMenu } from "./user-menu";
 
+/** Header fixo da área logada: logo, navegação principal, tema e menu do usuário. */
 export function Header() {
-    const { data: session, status } = useSession();
-    const user = session?.user;
-
-    // Não renderizar nada se estiver carregando ou sem sessão
-    // if (status === "loading") {
-    //     return (
-    //         <header className="top-0 z-50 sticky bg-background/95 supports-[backdrop-filter]:bg-background/60 backdrop-blur px-2 py-4 border-b w-full">
-    //             <div className="flex md:flex-row flex-col justify-between items-center m-auto h-fit">
-    //                 <Logo />
-    //                 <div className="flex items-center gap-4">
-    //                     <div className="flex justify-center items-center px-4 py-2 border-1 rounded-full">
-    //                         <MainNav />
-    //                     </div>
-    //                     <div className="flex justify-center items-center px-1 border-1 rounded-full">
-    //                         {user && <UserAvatar user={user} />}
-    //                         <ThemeToggle />
-    //                     </div>
-    //                 </div>
-    //             </div>
-    //         </header>
-    //     );
-    // }
-
-    return (
-        <header className="top-0 z-40 sticky bg-background/95 supports-[backdrop-filter]:bg-background/60 backdrop-blur px-2 py-4 border-b w-full">
-            <div className="flex md:flex-row flex-col justify-between items-center gap-4 m-auto h-fit">
-                <Logo />
-                {/* <div className="flex items-center gap-4">
-                    <div className="flex justify-center items-center px-4 py-2.5 border-1 rounded-full">
-                        <MainNav />
-                    </div>
-                    <div className="flex justify-center items-center gap-1 p-1 border-1 rounded-full">
-                        {user && <UserAvatar user={user} />}
-                        <LanguageSelector />
-                        <ThemeToggle />
-                    </div>
-                </div> */}
-            </div>
-        </header>
-    );
+	return (
+		<motion.header
+			initial={{ opacity: 0, y: -12 }}
+			animate={{ opacity: 1, y: 0 }}
+			transition={{ duration: 0.4, ease: "easeOut" }}
+			className="top-0 z-40 sticky bg-background/80 supports-[backdrop-filter]:bg-background/60 backdrop-blur-md border-b w-full"
+		>
+			<div className="flex justify-between items-center gap-3 px-4 md:px-6 h-16">
+				<Logo compact />
+				<MainNav />
+				<div className="flex items-center gap-2">
+					<div className="hidden sm:block">
+						<ThemeSwitch />
+					</div>
+					<UserMenu />
+				</div>
+			</div>
+		</motion.header>
+	);
 }

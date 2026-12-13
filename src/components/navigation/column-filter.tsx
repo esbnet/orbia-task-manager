@@ -1,104 +1,126 @@
 "use client";
 
-import {
-  Dumbbell,
-  Grid3X3,
-  ListChecks,
-  Target
-} from "lucide-react";
-
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { CheckCheck } from "@/components/animate-ui/icons/check-check";
+import { Layers } from "@/components/animate-ui/icons/layers";
+import { Repeat } from "@/components/animate-ui/icons/repeat";
+import { Trophy } from "@/components/animate-ui/icons/trophy";
+import { RollingNumber } from "@/components/motion/rolling-number";
 import { useTaskCounts } from "@/hooks/use-task-counts";
+import { useTranslation } from "@/hooks/use-translation";
+import { cn } from "@/lib/utils";
+import { AnimateIcon } from "@animate-ui/react/icons";
+import { motion } from "motion/react";
 import { useState } from "react";
 
 type ColumnType = "all" | "habits" | "todos" | "goals";
 
 interface ColumnFilterProps {
-  onFilterChange: (filter: ColumnType) => void;
+	onFilterChange: (filter: ColumnType) => void;
 }
 
+const FILTERS = [
+	{
+		id: "all",
+		labelKey: "home.filterAll",
+		Icon: Layers,
+		tone: "text-foreground",
+	},
+	{
+		id: "habits",
+		labelKey: "home.filterHabits",
+		Icon: Repeat,
+		tone: "text-emerald-600 dark:text-emerald-400",
+	},
+	{
+		id: "todos",
+		labelKey: "home.filterTodos",
+		Icon: CheckCheck,
+		tone: "text-blue-600 dark:text-blue-400",
+	},
+	{
+		id: "goals",
+		labelKey: "home.filterGoals",
+		Icon: Trophy,
+		tone: "text-violet-600 dark:text-violet-400",
+	},
+] as const;
+
+/**
+ * Filtro das colunas da home como controle segmentado: um indicador desliza
+ * até a opção ativa e cada opção mostra a contagem de itens.
+ */
 export function ColumnFilter({ onFilterChange }: ColumnFilterProps) {
-  const [activeFilter, setActiveFilter] = useState<ColumnType>("all");
-  const { data: taskCounts, isLoading } = useTaskCounts();
+	const [activeFilter, setActiveFilter] = useState<ColumnType>("all");
+	const { data: taskCounts, isLoading } = useTaskCounts();
+	const { t } = useTranslation();
 
-  const getCountForFilter = (filterId: ColumnType): number => {
-    if (!taskCounts || isLoading) return 0;
+	const countFor = (id: ColumnType): number => {
+		if (!taskCounts || isLoading) return 0;
+		return id === "all" ? taskCounts.total : taskCounts[id];
+	};
 
-    switch (filterId) {
-      case "all":
-        return taskCounts.total;
-      case "habits":
-        return taskCounts.habits;
-      case "todos":
-        return taskCounts.todos;
-      case "goals":
-        return taskCounts.goals;
-      default:
-        return 0;
-    }
-  };
+	const select = (id: ColumnType) => {
+		setActiveFilter(id);
+		onFilterChange(id);
+	};
 
-  const filters = [
-    {
-      id: "all",
-      label: "Todas",
-      icon: Grid3X3,
-      color: "text-gray-600 bg-gray-50 hover:bg-gray-100"
-    },
-    {
-      id: "habits",
-      label: "Hábitos",
-      icon: Dumbbell,
-      color: "text-green-600 bg-green-50 hover:bg-green-100"
-    },
-    {
-      id: "todos",
-      label: "Tarefa",
-      icon: ListChecks,
-      color: "text-blue-600 bg-blue-50 hover:bg-blue-100"
-    },
-    {
-      id: "goals",
-      label: "Metas",
-      icon: Target,
-      color: "text-purple-600 bg-purple-50 hover:bg-purple-100"
-    }
-  ];
-
-  const handleFilterClick = (filterId: ColumnType) => {
-    setActiveFilter(filterId);
-    onFilterChange(filterId);
-  };
-
-  return (
-    <div className="flex justify-center items-center self-end gap-2 bg-gray-50 dark:bg-gray-800 p-2 rounded-full w-fit">
-
-      {filters.map((filter) => {
-        const Icon = filter.icon;
-        const count = getCountForFilter(filter.id as ColumnType);
-        return (
-          <div key={filter.id} className="relative">
-            <Button
-              variant={activeFilter === filter.id ? "default" : "ghost"}
-              size="sm"
-              onClick={() => handleFilterClick(filter.id as ColumnType)}
-              className={`flex xl:flex-1 p-1 rounded-full items-center gap-1 h-6 text-xs ${filter.color} ${activeFilter === filter.id ? "w-auto px-2" : "w-6"}`}
-            >
-              <Icon className="w-3 h-3" />
-              {/* <span className="hidden xl:inline">{filter.label}</span> */}
-            </Button>
-            {count > 0 && (
-              <Badge
-                variant="secondary"
-                className="-top-1 -right-1 absolute flex justify-center items-center bg-orange-500 hover:bg-orange-600 px-1 border-0 rounded-full min-w-4 h-4 text-[10px] text-white"
-              >
-                {count > 99 ? '99+' : count}
-              </Badge>
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
+	return (
+		// biome-ignore lint/a11y/useSemanticElements: fieldset traz estilos e layout próprios; role="group" dá a mesma semântica.
+		<div
+			role="group"
+			aria-label={t("home.filterLabel")}
+			className="flex items-center gap-0.5 bg-muted/60 p-1 border rounded-full w-fit"
+		>
+			{FILTERS.map(({ id, labelKey, Icon, tone }) => {
+				const active = activeFilter === id;
+				const count = countFor(id);
+				return (
+					<AnimateIcon key={id} animateOnHover asChild>
+						<button
+							type="button"
+							aria-pressed={active}
+							onClick={() => select(id)}
+							className={cn(
+								"isolate relative flex items-center gap-1.5 px-3 py-1.5 rounded-full outline-none font-medium text-xs transition-colors",
+								"focus-visible:ring-2 focus-visible:ring-ring",
+								active
+									? tone
+									: "text-muted-foreground hover:text-foreground",
+							)}
+						>
+							{active && (
+								<motion.span
+									layoutId="column-filter-active"
+									className="-z-10 absolute inset-0 bg-background shadow-sm border rounded-full"
+									transition={{
+										type: "spring",
+										stiffness: 420,
+										damping: 34,
+									}}
+								/>
+							)}
+							<Icon size={14} className="relative" />
+							<span className="relative sr-only sm:not-sr-only">
+								{t(labelKey)}
+							</span>
+							{count > 0 && (
+								<span
+									className={cn(
+										"relative px-1.5 py-0.5 rounded-full text-[10px]",
+										active
+											? "bg-muted"
+											: "bg-background/80",
+									)}
+								>
+									<RollingNumber
+										value={count > 99 ? 99 : count}
+									/>
+								</span>
+							)}
+						</button>
+					</AnimateIcon>
+				);
+			})}
+		</div>
+	);
 }
