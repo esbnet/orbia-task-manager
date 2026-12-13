@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { useState } from "react";
 import { toast } from "sonner";
+import { EndedTodosDialog } from "./ended-todos-dialog";
 import { TodoCard } from "./todo-card";
 import { TodoForm } from "./todo-form";
 
@@ -107,6 +108,7 @@ export const TodoColumn = () => {
 							</CardTitle>
 						</div>
 						<div className="flex items-center gap-2">
+							<EndedTodosDialog />
 							<Button
 								onClick={() => setIsFormOpen(true)}
 								size="sm"

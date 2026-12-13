@@ -198,3 +198,22 @@ export function isTodoPendingForToday(
 
     return todayIso >= nextDueIso;
 }
+
+/** Rótulo da recorrência para a interface: "Diária", "Semanal", "Mensal" ou "A cada N dias". */
+export function describeTodoRecurrence(
+    recurrence: string,
+    recurrenceInterval?: number | null,
+): string {
+    switch (recurrence) {
+        case "daily":
+            return "Diária";
+        case "weekly":
+            return "Semanal";
+        case "monthly":
+            return "Mensal";
+        case "custom":
+            return `A cada ${recurrenceInterval} dia${recurrenceInterval !== 1 ? "s" : ""}`;
+        default:
+            return recurrence;
+    }
+}

@@ -132,7 +132,7 @@ Exemplo (listar tarefas):
 
 | Área | Rotas | Implementação |
 |---|---|---|
-| Todos | `/api/todos`, `/api/todos/[id]/complete`, `/api/todos/[id]/complete-pontual`, `/api/todos/[id]/end-recurrence` (tarefas com `endedAt` saem das listas) | `TodoModule` |
+| Todos | `/api/todos`, `/api/todos/[id]/complete`, `/api/todos/[id]/complete-pontual`, `/api/todos/[id]/end-recurrence` e `resume-recurrence`, `/api/todos/ended` (tarefas com `endedAt` saem das listas e podem ser retomadas) | `TodoModule` |
 | Logs de todo | `/api/todo-logs`, `/api/todos/logs/count` | `PrismaTodoLogRepository` direto |
 | Subtarefas | `/api/todo-subtasks` | Use cases de `application/todo-subtask` + repositórios Prisma |
 | Hábitos | `/api/habits`, `/api/habits/[id]` e subrotas (`archive`, `complete`, `register`, `stats`), `available`, `reorder`, `register`, `tags`, `tags/stats`, `cleanup-periods` | `HabitModule` |

@@ -19,6 +19,8 @@ export interface TodoLog {
 
 export interface TodoRepository {
     list(): Promise<Todo[]>;
+    /** Tarefas com recorrência interrompida (`endedAt` preenchido). */
+    listEnded(): Promise<Todo[]>;
     findById(id: string): Promise<Todo | null>;
     findByUserId(userId: string): Promise<Todo[]>;
     create(data: Omit<Todo, "id" | "createdAt" | "subtasks">): Promise<Todo>;

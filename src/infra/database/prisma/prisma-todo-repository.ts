@@ -18,6 +18,22 @@ export class PrismaTodoRepository implements TodoRepository {
 		});
 		return todos.map(this.toDomain);
 	}
+	/** Tarefas com recorrência interrompida, da mais recente para a mais antiga. */
+	async listEnded(): Promise<Todo[]> {
+		const userId = await getCurrentUserId();
+		if (!userId) return [];
+
+		const todos = await prisma.todo.findMany({
+			where: { userId, endedAt: { not: null } },
+			include: {
+				subtasks: {
+					orderBy: { order: "asc" },
+				},
+			},
+			orderBy: { endedAt: "desc" },
+		});
+		return todos.map(this.toDomain);
+	}
 	async deleteByUserId(userId: string): Promise<void> {
 		await prisma.todo.deleteMany({ where: { userId } });
 	}

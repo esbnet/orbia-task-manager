@@ -24,7 +24,9 @@ import {
     createTodo,
     deleteTodo,
     endTodoRecurrence,
+    listEndedTodos,
     listTodos,
+    resumeTodoRecurrence,
     toggleTodo,
     updateTodo,
 } from "./use-cases";
@@ -41,6 +43,9 @@ const _todoLogRepo = new PrismaTodoLogRepository();
 const todoRepo: TodoRepository = {
     async list() {
         return (await _todoRepo.list()).map(fromDomain);
+    },
+    async listEnded() {
+        return (await _todoRepo.listEnded()).map(fromDomain);
     },
     async findById(id) {
         const d = await _todoRepo.findById(id);
@@ -109,6 +114,16 @@ export const TodoModule = {
     /** Interrompe a recorrência: a tarefa sai das listas sem contar como concluída. */
     endRecurrence(id: string): Promise<Todo> {
         return endTodoRecurrence(todoRepo, id);
+    },
+
+    /** Desfaz a interrupção: a tarefa volta às listas com a mesma recorrência. */
+    resumeRecurrence(id: string): Promise<Todo> {
+        return resumeTodoRecurrence(todoRepo, id);
+    },
+
+    /** Tarefas com recorrência interrompida, da mais recente para a mais antiga. */
+    listEnded(): Promise<Todo[]> {
+        return listEndedTodos(todoRepo);
     },
 
     /**

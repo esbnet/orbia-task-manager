@@ -19,7 +19,7 @@
 
 #### 📝 **Tarefas (Todos)**
 - ✅ Criar tarefas pontuais ou recorrentes (diária, semanal, mensal ou a cada N dias)
-- ✅ Interromper a recorrência (com confirmação): a tarefa sai da lista e o histórico é mantido
+- ✅ Interromper a recorrência (com confirmação): a tarefa sai da lista e o histórico é mantido; dá para desfazer pelo aviso ou em "Interrompidas"
 - ✅ Gerenciar subtarefas
 - ✅ Marcar como concluída com log de histórico
 - ✅ Sistema de prioridades
@@ -151,6 +151,8 @@ DELETE /api/todos?id={id}                  # Deletar tarefa
 POST   /api/todos/{id}/complete            # Concluir tarefa (com log)
 POST   /api/todos/{id}/complete-pontual    # Concluir tarefa pontual
 POST   /api/todos/{id}/end-recurrence      # Interromper recorrência (tarefa sai das listas)
+POST   /api/todos/{id}/resume-recurrence   # Desfazer a interrupção
+GET    /api/todos/ended                    # Tarefas com recorrência interrompida
 GET    /api/todos/logs/count               # Contagem de conclusões
 ```
 

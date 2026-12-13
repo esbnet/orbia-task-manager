@@ -9,6 +9,8 @@ export const todoKeys = {
   all: ["todos"] as const,
   lists: () => [...todoKeys.all, "list"] as const,
   list: (filters: Record<string, unknown>) => [...todoKeys.lists(), filters] as const,
+  /** Recorrências interrompidas. Fica sob `all` para recarregar junto com as listas. */
+  ended: () => [...todoKeys.all, "ended"] as const,
   details: () => [...todoKeys.all, "detail"] as const,
   detail: (id: string) => [...todoKeys.details(), id] as const,
 };
@@ -30,6 +32,34 @@ export function useTodos() {
     gcTime: 5 * 60 * 1000, // 5 minutos
     enabled: isAuthenticated,
     refetchOnWindowFocus: true,
+  });
+}
+
+/** Tarefa com recorrência interrompida, como devolvida por GET /api/todos/ended. */
+export interface EndedTodo {
+  id: string;
+  title: string;
+  recurrence: Todo["recurrence"];
+  recurrenceInterval?: number;
+  /** ISO 8601. */
+  endedAt: string;
+}
+
+export function useEndedTodos() {
+  const { isAuthenticated } = useAuthenticatedApi();
+
+  return useQuery({
+    queryKey: todoKeys.ended(),
+    queryFn: async (): Promise<EndedTodo[]> => {
+      const response = await fetch("/api/todos/ended");
+      if (!response.ok) {
+        throw new Error("Erro ao buscar tarefas encerradas");
+      }
+      const data = await response.json();
+      return data.todos;
+    },
+    staleTime: 30 * 1000,
+    enabled: isAuthenticated,
   });
 }
 
