@@ -48,7 +48,8 @@ Página/componente → hook (src/hooks) → API Route (src/app/api)
 
 - `pnpm test`: Vitest. Rode sempre que alterar regra de negócio e adicione testes em `src/__tests__/` para use cases novos ou alterados.
 - `npx tsc --noEmit`: já existem erros antigos; garanta que a mudança não adiciona nenhum.
-- `pnpm lint`: já falha com erros antigos; não introduza novos.
+- `pnpm lint`: deve passar sem erros nem avisos.
+- `npx biome check <arquivos alterados>`: o código antigo ainda não segue o formatador e tem avisos de lint; não introduza problemas novos nos arquivos que tocar.
 - Não rode `pnpm build` para validar: ele aplica migrations e seed no banco de produção.
 
 ## Estilo de mudança
