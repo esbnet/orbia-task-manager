@@ -91,6 +91,7 @@ export async function POST(
 			}
 		}
 
+		console.error("Erro ao concluir tarefa pontual:", error);
 		return Response.json(
 			{ error: "Erro interno do servidor" },
 			{ status: 500 }

@@ -59,15 +59,18 @@ export function TodoCard({
 
 	if (!shouldShow) return null;
 
+	const isLoading = completeTodo.isPending || incompleteTodo.isPending;
+
+	// Evita um segundo envio enquanto a gravação anterior não terminou.
 	const handleComplete = () => {
+		if (isLoading) return;
 		completeTodo.mutate(todo);
 	};
 
 	const handleIncomplete = () => {
+		if (isLoading) return;
 		incompleteTodo.mutate(todo.id);
 	};
-
-	const isLoading = completeTodo.isPending || incompleteTodo.isPending;
 
 	return (
 		<Card className={`hover:shadow-md gap-0 transition-shadow duration-200 relative overflow-hidden border border-gray-200/50 dark:border-gray-700/50 ${isLoading ? "opacity-50 pointer-events-none" : ""}`}>
