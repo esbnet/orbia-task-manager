@@ -202,11 +202,13 @@ export function WeeklyEvolutionChart() {
 
             // Filtrar metas concluídas por dia
             const dayGoals = goals.filter((goal: Goal) => {
-                if (goal.status !== 'COMPLETED' || !goal.updatedAt) {
+                // Data de encerramento; metas antigas sem ela usam a última alteração.
+                const finishedAt = goal.finishedAt ?? goal.updatedAt;
+                if (goal.status !== 'COMPLETED' || !finishedAt) {
                     return false;
                 }
 
-                const goalDate = new Date(goal.updatedAt);
+                const goalDate = new Date(finishedAt);
                 const normalizedGoalDate = new Date(goalDate.getFullYear(), goalDate.getMonth(), goalDate.getDate());
                 const normalizedDayStart = new Date(dayStart.getFullYear(), dayStart.getMonth(), dayStart.getDate());
                 const normalizedDayEnd = new Date(dayEnd.getFullYear(), dayEnd.getMonth(), dayEnd.getDate());

@@ -1434,6 +1434,7 @@ export function MetricsDashboard() {
                                     <BarChart data={[
                                         { name: "Em Andamento", value: goals.filter(g => g.status === "IN_PROGRESS").length, color: "#FFBB28" },
                                         { name: "Concluídas", value: goals.filter(g => g.status === "COMPLETED").length, color: "#00C49F" },
+                                        { name: "Não alcançadas", value: goals.filter(g => g.status === "NOT_ACHIEVED").length, color: "#F97316" },
                                         { name: "Canceladas", value: goals.filter(g => g.status === "CANCELLED").length, color: "#FF8042" },
                                         { name: "Atrasadas", value: goals.filter(g => g.status === "IN_PROGRESS" && new Date(g.targetDate) < new Date()).length, color: "#FF4444" },
                                     ]}>
@@ -1460,7 +1461,8 @@ export function MetricsDashboard() {
                                             data={[
                                                 { name: "Em Andamento", value: goals.filter(g => g.status === "IN_PROGRESS").length, color: "#FFBB28" },
                                                 { name: "Concluídas", value: goals.filter(g => g.status === "COMPLETED").length, color: "#00C49F" },
-                                                { name: "Canceladas", value: goals.filter(g => g.status === "CANCELLED").length, color: "#FF8042" },
+                                                { name: "Não alcançadas", value: goals.filter(g => g.status === "NOT_ACHIEVED").length, color: "#F97316" },
+                                        { name: "Canceladas", value: goals.filter(g => g.status === "CANCELLED").length, color: "#FF8042" },
                                             ].filter(item => item.value > 0)}
                                             cx="50%"
                                             cy="50%"
@@ -1473,7 +1475,8 @@ export function MetricsDashboard() {
                                             {[
                                                 { name: "Em Andamento", value: goals.filter(g => g.status === "IN_PROGRESS").length, color: "#FFBB28" },
                                                 { name: "Concluídas", value: goals.filter(g => g.status === "COMPLETED").length, color: "#00C49F" },
-                                                { name: "Canceladas", value: goals.filter(g => g.status === "CANCELLED").length, color: "#FF8042" },
+                                                { name: "Não alcançadas", value: goals.filter(g => g.status === "NOT_ACHIEVED").length, color: "#F97316" },
+                                        { name: "Canceladas", value: goals.filter(g => g.status === "CANCELLED").length, color: "#FF8042" },
                                             ].filter(item => item.value > 0).map((entry, index) => (
                                                 <Cell key={`cell-${index}`} fill={entry.color} />
                                             ))}

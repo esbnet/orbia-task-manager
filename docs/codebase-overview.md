@@ -97,6 +97,7 @@ Restam apenas os use cases que ainda não foram migrados:
   - `GET /api/goals` devolve cada meta com `milestones` e `progress`; concluir a meta continua sendo ação do usuário
   - plano de ação opcional em `obstacle` e `actionPlan` (até 500 caracteres cada), editado no formulário da meta; o card fechado mostra o plano só quando a meta está atrasada
   - `PUT /api/goals/{id}` valida o corpo com `updateGoalSchema` e ignora campos desconhecidos
+  - status: `IN_PROGRESS`, `COMPLETED`, `NOT_ACHIEVED` (encerrada sem ser alcançada) e `CANCELLED` (desistência). `POST /api/goals/{id}/finish` encerra a meta em andamento como concluída ou não alcançada, com `closingNote` opcional; `finishedAt` guarda a data de encerramento, também ao cancelar, e é limpo se a meta voltar a ficar em andamento
 - **Organização**: `Tag`
 - **Usuário e auth**: `User`, `Account`, `Session`, `VerificationToken` (NextAuth) e `UserConfig` (tema, idioma, `homeLayout`, notificações, timezone)
 
@@ -142,7 +143,7 @@ Exemplo (listar tarefas):
 | Subtarefas | `/api/todo-subtasks` | Use cases de `application/todo-subtask` + repositórios Prisma |
 | Hábitos | `/api/habits`, `/api/habits/[id]` e subrotas (`archive`, `complete`, `register`, `stats`), `available`, `reorder`, `register`, `tags`, `tags/stats`, `cleanup-periods` | `HabitModule` |
 | Logs/períodos de hábito | `/api/habit-logs`, `/api/habit-periods` (só do usuário; `since` limita os registros) | `HabitModule` |
-| Metas | `/api/goals`, `/api/goals/[id]`, `/api/goals/[id]/tasks`, `/api/goals/[id]/tasks/[taskId]`, `/api/goals/[id]/milestones`, `/api/goals/[id]/milestones/[milestoneId]`, `/api/goals/[id]/milestones/reorder` | `GoalModule` |
+| Metas | `/api/goals`, `/api/goals/[id]`, `/api/goals/[id]/finish`, `/api/goals/[id]/tasks`, `/api/goals/[id]/tasks/[taskId]`, `/api/goals/[id]/milestones`, `/api/goals/[id]/milestones/[milestoneId]`, `/api/goals/[id]/milestones/reorder` | `GoalModule` |
 | Tags | `/api/tags` (GET, POST, PATCH, DELETE) | `TagModule` |
 | Analytics | `/api/analytics/habits` (módulo; inclui o bloco `progress` com a tendência de cada hábito), `/api/analytics/performance` e `/api/analytics/advanced` (Prisma direto; ignoram registros de hábitos a abandonar) | misto |
 | Outros | `/api/active-tasks` (`UseCaseFactory`), `/api/time-tracking`, `/api/user/config`, `/api/docs` | variado |
@@ -186,6 +187,7 @@ Hoje existem **11 arquivos de teste**:
 - `src/__tests__/services/habit-progress-service.spec.ts`
 - `src/__tests__/use-cases/goal/goal-milestones.spec.ts`
 - `src/__tests__/use-cases/goal/update-goal.spec.ts`
+- `src/__tests__/use-cases/goal/finish-goal.spec.ts`
 - `src/__tests__/services/goal-progress-service.spec.ts`
 - `src/domain/services/__tests__/habit-streak-service.test.ts`
 - `src/domain/services/__tests__/weekly-report-service.test.ts`

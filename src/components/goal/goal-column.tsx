@@ -18,7 +18,7 @@ import { GoalCard } from "./goal-card";
 import { GoalForm } from "./goal-form";
 
 export function GoalColumn() {
-	const { goals, loading, error, createGoal, updateGoal, deleteGoal } = useGoals();
+	const { goals, loading, error, createGoal, updateGoal, deleteGoal, finishGoal } = useGoals();
 	const [isFormOpen, setIsFormOpen] = useState(false);
 	const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
 	const [isSaving, setIsSaving] = useState(false);
@@ -210,6 +210,7 @@ export function GoalColumn() {
 										onEdit={openEditForm}
 										onDelete={handleDeleteGoal}
 										onStatusChange={handleStatusChange}
+										onFinish={finishGoal}
 									/>
 								))}
 							</div>
@@ -236,6 +237,7 @@ export function GoalColumn() {
 											goal={goal}
 											onEdit={openEditForm}
 											onStatusChange={handleStatusChange}
+										onFinish={finishGoal}
 										/>
 									))}
 							</div>

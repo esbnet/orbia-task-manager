@@ -19,6 +19,7 @@ import {
     deleteGoal,
     deleteMilestone,
     detachTask,
+    finishGoal,
     getAttachedTasks,
     getGoalById,
     listGoalsWithProgress,
@@ -77,6 +78,10 @@ export const GoalModule = {
     delete(id: string): Promise<void> {
         return deleteGoal(goalRepo, id);
     },
+    /** Encerra a meta (alcançada ou não), com data e comentário de encerramento. */
+    finish(input: { id: string; achieved: boolean; note?: string }): Promise<Goal> {
+        return finishGoal(goalRepo, input);
+    },
     findById(id: string): Promise<Goal | null> {
         return getGoalById(goalRepo, id);
     },
@@ -110,6 +115,7 @@ export type {
 
 
 export {
+    GoalAlreadyFinishedError,
     GoalMilestoneNotFoundError,
     GoalNotFoundError,
     InvalidMilestoneOrderError,

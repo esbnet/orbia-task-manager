@@ -19,7 +19,7 @@ import { NextResponse } from "next/server";
  *         name: status
  *         schema:
  *           type: string
- *           enum: [IN_PROGRESS, COMPLETED, CANCELLED]
+ *           enum: [IN_PROGRESS, COMPLETED, NOT_ACHIEVED, CANCELLED]
  *       - in: query
  *         name: priority
  *         schema:
@@ -78,7 +78,7 @@ export async function GET(request: NextRequest) {
 
 		// Validação de status
 		const statusParam = searchParams.get("status");
-		const validStatuses: Goal["status"][] = ["IN_PROGRESS", "COMPLETED", "CANCELLED"];
+		const validStatuses: Goal["status"][] = ["IN_PROGRESS", "COMPLETED", "NOT_ACHIEVED", "CANCELLED"];
 		const status = statusParam && validStatuses.includes(statusParam as Goal["status"])
 			? statusParam as Goal["status"]
 			: undefined;
