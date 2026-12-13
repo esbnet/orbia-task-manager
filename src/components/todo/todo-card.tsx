@@ -1,10 +1,12 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { useCompleteTodo, useIncompleteTodo } from "@/hooks/use-complete-todo";
+import { useCompleteTodo, useEndTodoRecurrence, useIncompleteTodo } from "@/hooks/use-complete-todo";
 import { getTodoOverdueOccurrences, isTodoPendingForToday } from "@/lib/todo-recurrence";
 import {
     AlertTriangle,
     Calendar,
+    CalendarX,
     CheckCircle,
     ChevronDown,
     Edit,
@@ -47,7 +49,9 @@ export function TodoCard({
 }: TodoCardProps) {
 	const completeTodo = useCompleteTodo();
 	const incompleteTodo = useIncompleteTodo();
+	const endRecurrence = useEndTodoRecurrence();
 	const [isExpanded, setIsExpanded] = useState(false);
+	const [isEndRecurrenceDialogOpen, setIsEndRecurrenceDialogOpen] = useState(false);
 	const difficulty = difficultyConfig[todo.difficulty as keyof typeof difficultyConfig] || difficultyConfig["Fácil"];
 
 	const isPending = isTodoPendingForToday(todo);
@@ -59,7 +63,10 @@ export function TodoCard({
 
 	if (!shouldShow) return null;
 
-	const isLoading = completeTodo.isPending || incompleteTodo.isPending;
+	const isLoading =
+		completeTodo.isPending || incompleteTodo.isPending || endRecurrence.isPending;
+	// O cálculo de períodos prioriza `recurrence` sobre `todoType` (ver todo-recurrence).
+	const isRecurring = todo.recurrence !== "none";
 
 	// Evita um segundo envio enquanto a gravação anterior não terminou.
 	const handleComplete = () => {
@@ -70,6 +77,11 @@ export function TodoCard({
 	const handleIncomplete = () => {
 		if (isLoading) return;
 		incompleteTodo.mutate(todo.id);
+	};
+
+	const handleEndRecurrence = () => {
+		if (isLoading) return;
+		endRecurrence.mutate(todo.id);
 	};
 
 	return (
@@ -119,6 +131,24 @@ export function TodoCard({
 					</Button>
 				)}
 
+				{isRecurring && (
+					<Button
+						title="Interromper recorrência"
+						aria-label="Interromper recorrência"
+						variant="ghost"
+						size="icon"
+						onClick={() => setIsEndRecurrenceDialogOpen(true)}
+						disabled={isLoading}
+						className="hover:bg-red-100 dark:hover:bg-red-900/30 p-2 border border-red-200/50 dark:border-red-700/50 rounded-full w-7 h-7 text-red-600"
+					>
+						{endRecurrence.isPending ? (
+							<LoaderCircle className="w-3 h-3 animate-spin" />
+						) : (
+							<CalendarX className="w-3 h-3" />
+						)}
+					</Button>
+				)}
+
 				<Button
 					size="sm"
 					variant="ghost"
@@ -129,7 +159,7 @@ export function TodoCard({
 				</Button>
 			</div>
 			<CardHeader className="pb-0">
-				<div className="pr-20">
+				<div className={isRecurring ? "pr-28" : "pr-20"}>
 					<div className="flex items-center gap-2">
 						<CardTitle className="font-semibold text-gray-900 dark:text-gray-100 text-sm sm:text-base break-words leading-snug">
 							{todo.title}
@@ -246,6 +276,17 @@ export function TodoCard({
 					</div>
 				)}
 			</CardContent>
+
+			<ConfirmationDialog
+				open={isEndRecurrenceDialogOpen}
+				onOpenChange={setIsEndRecurrenceDialogOpen}
+				title="Interromper recorrência?"
+				description={`"${todo.title}" deixará de se repetir e sairá da lista agora, sem contar como concluída. O histórico de conclusões anteriores é mantido. Esta ação não pode ser desfeita pela tela.`}
+				confirmText="Interromper"
+				cancelText="Cancelar"
+				onConfirm={handleEndRecurrence}
+				variant="destructive"
+			/>
 		</Card>
 	);
 }

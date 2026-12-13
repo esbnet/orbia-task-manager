@@ -94,6 +94,7 @@ model Todo {
     recurrence         String    @default("none") // "none", "daily", "weekly", "monthly", "custom"
     recurrenceInterval Int? // Para recorrência customizada (ex: a cada 3 dias)
     todoType           String    @default("pontual") // "pontual", "recorrente"
+    endedAt            DateTime? // Recorrência interrompida: a tarefa sai das listas, o histórico fica
     userId             String
     createdAt          DateTime  @default(now())
 

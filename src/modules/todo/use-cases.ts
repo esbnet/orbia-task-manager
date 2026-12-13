@@ -13,6 +13,27 @@ import {
 import type { TodoLog, TodoLogRepository, TodoRepository } from "./repository";
 import type { CreateTodoInput, Todo, UpdateTodoInput } from "./types";
 
+/** Tarefa inexistente ou de outro usuário. */
+export class TodoNotFoundError extends Error {
+    constructor(id: string) {
+        super(`Tarefa ${id} não encontrada`);
+        this.name = "TodoNotFoundError";
+    }
+}
+
+/** Operação que só vale para tarefas recorrentes. */
+export class TodoNotRecurringError extends Error {
+    constructor() {
+        super("A tarefa não é recorrente");
+        this.name = "TodoNotRecurringError";
+    }
+}
+
+/** Recorrente de fato: o cálculo de períodos (todo-recurrence) prioriza `recurrence` sobre `todoType`. */
+export function isRecurringTodo(todo: Pick<Todo, "recurrence">): boolean {
+    return todo.recurrence !== "none";
+}
+
 function resolveTodoType(
     recurrence: CreateTodoInput["recurrence"] | UpdateTodoInput["recurrence"],
     todoType?: CreateTodoInput["todoType"] | UpdateTodoInput["todoType"],
@@ -77,6 +98,24 @@ export async function createTodo(
 }
 
 // ---- Update ----
+
+/**
+ * Interrompe a recorrência: a tarefa deixa de se repetir e sai das listas na hora,
+ * sem contar como concluída. Nada é apagado: os logs de conclusões anteriores ficam.
+ * Repetir a operação numa tarefa já encerrada não muda nada.
+ */
+export async function endTodoRecurrence(
+    repo: TodoRepository,
+    id: string,
+    now: Date = new Date(),
+): Promise<Todo> {
+    const todo = await repo.findById(id);
+    if (!todo) throw new TodoNotFoundError(id);
+    if (todo.endedAt) return todo;
+    if (!isRecurringTodo(todo)) throw new TodoNotRecurringError();
+
+    return repo.update({ ...todo, endedAt: now });
+}
 
 export async function updateTodo(
     repo: TodoRepository,

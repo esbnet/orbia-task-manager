@@ -8,7 +8,7 @@ import { prisma } from "@/infra/database/prisma/prisma-client";
 export class PrismaTodoRepository implements TodoRepository {
 	async findByUserId(userId: string): Promise<Todo[]> {
 		const todos = await prisma.todo.findMany({
-			where: { userId },
+			where: { userId, endedAt: null },
 			include: {
 				subtasks: {
 					orderBy: { order: "asc" },
@@ -82,6 +82,7 @@ export class PrismaTodoRepository implements TodoRepository {
 		const todos = await prisma.todo.findMany({
 			where: {
 				userId,
+				endedAt: null,
 				tags: {
 					hasSome: tags,
 				},
@@ -125,7 +126,7 @@ export class PrismaTodoRepository implements TodoRepository {
 		}
 
 		const todos = await prisma.todo.findMany({
-			where: { userId },
+			where: { userId, endedAt: null },
 			include: {
 				subtasks: {
 					orderBy: { order: "asc" },
@@ -179,6 +180,7 @@ export class PrismaTodoRepository implements TodoRepository {
 				recurrence: todo.recurrence,
 				recurrenceInterval: todo.recurrenceInterval,
 				todoType: todo.todoType.getValue(),
+				endedAt: todo.endedAt ?? null,
 			},
 		});
 		return this.toDomain(updated);
@@ -224,6 +226,7 @@ export class PrismaTodoRepository implements TodoRepository {
 		recurrence: string;
 		recurrenceInterval: number | null;
 		todoType?: string;
+		endedAt?: Date | null;
 		subtasks?: Array<{
 			id: string;
 			title: string;
@@ -249,6 +252,7 @@ export class PrismaTodoRepository implements TodoRepository {
 			recurrence: todo.recurrence as Todo["recurrence"],
 			recurrenceInterval: todo.recurrenceInterval || undefined,
 			todoType: TodoTypeValueObject.create(((todo.todoType as string) || "pontual") as "pontual" | "recorrente"),
+			endedAt: todo.endedAt || undefined,
 			subtasks:
 				todo.subtasks?.map((s) => ({
 					id: s.id,
