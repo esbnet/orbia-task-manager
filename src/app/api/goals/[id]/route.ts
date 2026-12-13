@@ -70,7 +70,7 @@ export async function GET(
  *                 type: string
  *                 description: AAAA-MM-DD ou data-hora ISO 8601
  *               priority: { type: string, enum: [LOW, MEDIUM, HIGH, URGENT] }
- *               status: { type: string, enum: [IN_PROGRESS, COMPLETED, CANCELLED] }
+ *               status: { type: string, enum: [IN_PROGRESS, COMPLETED, NOT_ACHIEVED, CANCELLED] }
  *               tags: { type: array, items: { type: string } }
  *               obstacle: { type: string, maxLength: 500, description: "Obstáculo provável (WOOP)" }
  *               actionPlan: { type: string, maxLength: 500, description: "Quando [obstáculo], eu vou [ação]" }

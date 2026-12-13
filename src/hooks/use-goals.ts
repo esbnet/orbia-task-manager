@@ -203,3 +203,46 @@ export function useDeleteGoal() {
 		},
 	});
 }
+
+// Hook para encerrar uma meta (alcançada ou não), com comentário opcional
+export function useFinishGoal() {
+	const queryClient = useQueryClient();
+	const { playComplete } = useSound();
+	const { assertAuthenticated } = useAuthenticatedApi();
+
+	return useMutation({
+		// Encerrar não é idempotente: a segunda tentativa recebe 409.
+		retry: false,
+		mutationFn: async ({
+			id,
+			achieved,
+			note,
+		}: {
+			id: string;
+			achieved: boolean;
+			note?: string;
+		}): Promise<Goal> => {
+			assertAuthenticated();
+			const response = await fetch(`/api/goals/${encodeURIComponent(id)}/finish`, {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ achieved, note }),
+			});
+			if (!response.ok) {
+				const data = await response.json().catch(() => null);
+				throw new Error(typeof data?.error === "string" ? data.error : "Erro ao finalizar meta");
+			}
+			const result = await response.json();
+			return result.goal;
+		},
+		onSuccess: async (_goal, { achieved }) => {
+			if (achieved) playComplete();
+			await Promise.all([
+				queryClient.invalidateQueries({ queryKey: goalKeys.all }),
+				queryClient.invalidateQueries({ queryKey: taskCountKeys.counts() }),
+				queryClient.invalidateQueries({ queryKey: ["today-tasks"] }),
+				queryClient.invalidateQueries({ queryKey: ["weekly-evolution"] }),
+			]);
+		},
+	});
+}

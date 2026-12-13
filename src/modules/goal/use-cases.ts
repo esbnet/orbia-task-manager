@@ -28,6 +28,14 @@ export class GoalMilestoneNotFoundError extends Error {
     }
 }
 
+/** Só metas em andamento podem ser encerradas. */
+export class GoalAlreadyFinishedError extends Error {
+    constructor() {
+        super("A meta já foi encerrada");
+        this.name = "GoalAlreadyFinishedError";
+    }
+}
+
 /** A nova ordem precisa conter exatamente as etapas da meta. */
 export class InvalidMilestoneOrderError extends Error {
     constructor() {
@@ -122,9 +130,20 @@ export async function createGoal(
     return goal;
 }
 
+/**
+ * Data de encerramento conforme a mudança de status: ao sair de "em andamento" grava o momento;
+ * ao voltar para "em andamento" limpa. Sem mudança de status, mantém a data atual.
+ */
+function finishedAtFor(current: Goal, nextStatus: Goal["status"] | undefined, now: Date): Date | undefined {
+    if (nextStatus === undefined || nextStatus === current.status) return current.finishedAt;
+    if (nextStatus === "IN_PROGRESS") return undefined;
+    return current.status === "IN_PROGRESS" ? now : (current.finishedAt ?? now);
+}
+
 export async function updateGoal(
     repo: GoalRepository,
     input: UpdateGoalInput,
+    now: Date = new Date(),
 ): Promise<Goal> {
     const current = await repo.findById(input.id);
     if (!current) throw new GoalNotFoundError(input.id);
@@ -136,6 +155,8 @@ export async function updateGoal(
         ...(input.targetDate !== undefined && { targetDate: input.targetDate }),
         ...(input.priority !== undefined && { priority: input.priority }),
         ...(input.status !== undefined && { status: input.status }),
+        finishedAt: finishedAtFor(current, input.status, now),
+        ...(input.status === "IN_PROGRESS" && current.status !== "IN_PROGRESS" && { closingNote: "" }),
         ...(input.tags !== undefined && { tags: input.tags }),
         ...(input.obstacle !== undefined && { obstacle: input.obstacle.trim() }),
         ...(input.actionPlan !== undefined && { actionPlan: input.actionPlan.trim() }),
@@ -147,6 +168,28 @@ export async function updateGoal(
     }
 
     return updated;
+}
+
+/**
+ * Encerra a meta: alcançada vira COMPLETED; não alcançada, NOT_ACHIEVED.
+ * Grava a data de encerramento e o comentário (opcional). Só vale para metas em andamento.
+ */
+export async function finishGoal(
+    repo: GoalRepository,
+    input: { id: string; achieved: boolean; note?: string },
+    now: Date = new Date(),
+): Promise<Goal> {
+    const goal = await repo.findById(input.id);
+    if (!goal) throw new GoalNotFoundError(input.id);
+    if (goal.status !== "IN_PROGRESS") throw new GoalAlreadyFinishedError();
+
+    return repo.update({
+        ...goal,
+        status: input.achieved ? "COMPLETED" : "NOT_ACHIEVED",
+        finishedAt: now,
+        closingNote: input.note?.trim() ?? "",
+        updatedAt: now,
+    });
 }
 
 export async function deleteGoal(

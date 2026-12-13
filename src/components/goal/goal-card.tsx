@@ -21,6 +21,7 @@ import { describeMilestoneProgress, paceDisplay } from "@/lib/goal-progress-disp
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { useState } from "react";
+import { FinishGoalDialog } from "./finish-goal-dialog";
 import { GoalActionPlanSummary } from "./goal-action-plan";
 import { GoalMilestoneList } from "./goal-milestone-list";
 
@@ -32,6 +33,11 @@ interface GoalCardProps {
 		goalId: string,
 		status: Goal["status"],
 	) => void | Promise<void>;
+	/** Encerra a meta após a confirmação: alcançada ou não, com comentário opcional. */
+	onFinish?: (
+		goalId: string,
+		result: { achieved: boolean; note?: string },
+	) => Promise<void>;
 }
 
 const priorityColors: Record<Goal["priority"], string> = {
@@ -44,6 +50,7 @@ const priorityColors: Record<Goal["priority"], string> = {
 const statusColors: Record<Goal["status"], string> = {
 	IN_PROGRESS: "bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-200 border border-blue-200 dark:border-blue-700",
 	COMPLETED: "bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-200 border border-green-200 dark:border-green-700",
+	NOT_ACHIEVED: "bg-orange-50 dark:bg-orange-900/30 text-orange-700 dark:text-orange-200 border border-orange-200 dark:border-orange-700",
 	CANCELLED: "bg-gray-50 dark:bg-gray-900/30 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700",
 };
 
@@ -57,11 +64,13 @@ const priorityLabels: Record<Goal["priority"], string> = {
 const statusLabels: Record<Goal["status"], string> = {
 	IN_PROGRESS: "Em andamento",
 	COMPLETED: "Concluído",
+	NOT_ACHIEVED: "Não alcançada",
 	CANCELLED: "Cancelado",
 };
 
-export function GoalCard({ goal, onEdit, onStatusChange }: GoalCardProps) {
+export function GoalCard({ goal, onEdit, onStatusChange, onFinish }: GoalCardProps) {
 	const [isExpanded, setIsExpanded] = useState(false);
+	const [isFinishDialogOpen, setIsFinishDialogOpen] = useState(false);
 	const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
 	const [isCompleting, setIsCompleting] = useState(false);
 	const [isCanceling, setIsCanceling] = useState(false);
@@ -76,6 +85,16 @@ export function GoalCard({ goal, onEdit, onStatusChange }: GoalCardProps) {
 	const pace = progress ? paceDisplay[progress.pace] : null;
 	const hasActionPlan = Boolean(goal.obstacle?.trim() || goal.actionPlan?.trim());
 	const isBehind = goal.status === "IN_PROGRESS" && progress?.pace === "atrasada";
+
+	const handleFinish = async (result: { achieved: boolean; note?: string }) => {
+		if (!onFinish) return;
+		setIsCompleting(true);
+		try {
+			await onFinish(goal.id, result);
+		} finally {
+			setIsCompleting(false);
+		}
+	};
 
 	const handleStatusChange = async (newStatus: Goal["status"]) => {
 		// Definir qual estado de loading usar baseado na ação
@@ -101,10 +120,11 @@ export function GoalCard({ goal, onEdit, onStatusChange }: GoalCardProps) {
 				{goal.status === "IN_PROGRESS" && (
 					<>
 						<Button
-							title="Concluído"
+							title="Finalizar meta"
+							aria-label="Finalizar meta"
 							size="icon"
 							variant="ghost"
-							onClick={() => handleStatusChange("COMPLETED")}
+							onClick={() => setIsFinishDialogOpen(true)}
 							className="hover:bg-green-100 dark:hover:bg-green-900/30 border border-green-200/50 dark:border-green-700/50 p-2 rounded-full w-7 h-7 text-green-600"
 							disabled={isCompleting}
 						>
@@ -211,7 +231,7 @@ export function GoalCard({ goal, onEdit, onStatusChange }: GoalCardProps) {
 									size="sm"
 									variant="outline"
 									className="h-6 text-xs"
-									onClick={() => handleStatusChange("COMPLETED")}
+									onClick={() => setIsFinishDialogOpen(true)}
 									disabled={isCompleting}
 								>
 									Concluir
@@ -352,6 +372,23 @@ export function GoalCard({ goal, onEdit, onStatusChange }: GoalCardProps) {
 							</div>
 						)}
 
+						{/* Encerramento */}
+						{goal.status !== "IN_PROGRESS" && goal.finishedAt && (
+							<div className="space-y-1 text-gray-600 dark:text-gray-400 text-sm">
+								<div>
+									<strong>Encerrada em:</strong>{" "}
+									{format(new Date(goal.finishedAt), "dd/MM/yyyy", { locale: ptBR })}
+									{" · "}
+									{statusLabels[goal.status]}
+								</div>
+								{goal.closingNote && (
+									<p className="break-words whitespace-pre-line">
+										<strong>O que aprendi / o que faltou:</strong> {goal.closingNote}
+									</p>
+								)}
+							</div>
+						)}
+
 						{/* Última atualização */}
 						<div className="pt-2 border-gray-100 dark:border-gray-700 border-t text-gray-600 dark:text-gray-400 text-sm">
 							<strong>Última atualização:</strong>{" "}
@@ -362,6 +399,13 @@ export function GoalCard({ goal, onEdit, onStatusChange }: GoalCardProps) {
 					</div>
 				)}
 			</CardContent>
+			<FinishGoalDialog
+				open={isFinishDialogOpen}
+				onOpenChange={setIsFinishDialogOpen}
+				goalTitle={goal.title}
+				defaultAchieved={progress?.readyToComplete}
+				onConfirm={handleFinish}
+			/>
 			<ConfirmationDialog
 				open={isCancelDialogOpen}
 				onOpenChange={setIsCancelDialogOpen}

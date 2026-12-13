@@ -50,6 +50,13 @@ export const paceDisplay: Record<GoalPace, PaceDisplay> = {
 			"bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-200 border border-green-200 dark:border-green-700",
 		barClassName: "bg-green-500",
 	},
+	"nao-alcancada": {
+		label: "Não alcançada",
+		description: "Meta encerrada sem ser alcançada.",
+		badgeClassName:
+			"bg-orange-50 dark:bg-orange-900/30 text-orange-700 dark:text-orange-200 border border-orange-200 dark:border-orange-700",
+		barClassName: "bg-orange-400",
+	},
 	cancelada: {
 		label: "Cancelada",
 		description: "Meta cancelada.",
@@ -66,7 +73,8 @@ export const paceSortOrder: Record<GoalPace, number> = {
 	"sem-medida": 2,
 	adiantada: 3,
 	concluida: 4,
-	cancelada: 5,
+	"nao-alcancada": 5,
+	cancelada: 6,
 };
 
 /** "2 de 5 etapas" ou a orientação para criar etapas. */

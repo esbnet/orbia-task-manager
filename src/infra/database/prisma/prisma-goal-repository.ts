@@ -174,6 +174,9 @@ export class PrismaGoalRepository implements GoalRepository {
 				// undefined mantém o valor gravado
 				obstacle: goal.obstacle,
 				actionPlan: goal.actionPlan,
+				closingNote: goal.closingNote,
+				// a meta reaberta perde a data de encerramento
+				finishedAt: goal.finishedAt ?? null,
 			},
 		});
 
@@ -474,6 +477,8 @@ export class PrismaGoalRepository implements GoalRepository {
 		tags: string[];
 		obstacle: string;
 		actionPlan: string;
+		finishedAt: Date | null;
+		closingNote: string;
 		userId: string;
 		createdAt: Date;
 		updatedAt: Date;
@@ -488,6 +493,8 @@ export class PrismaGoalRepository implements GoalRepository {
 			tags: goal.tags,
 			obstacle: goal.obstacle,
 			actionPlan: goal.actionPlan,
+			finishedAt: goal.finishedAt ?? undefined,
+			closingNote: goal.closingNote,
 			userId: goal.userId,
 			createdAt: goal.createdAt,
 			updatedAt: goal.updatedAt,

@@ -6,7 +6,7 @@ import { getDateInSaoPaulo } from "@/lib/date-utils";
  * - no-ritmo: exatamente as previstas até hoje.
  * - atrasada: menos que as previstas, ou prazo da meta vencido com etapas pendentes.
  * - sem-medida: meta sem etapas; não há como medir o avanço.
- * - concluida / cancelada: meta encerrada.
+ * - concluida / nao-alcancada / cancelada: meta encerrada.
  */
 export type GoalPace =
 	| "adiantada"
@@ -14,6 +14,7 @@ export type GoalPace =
 	| "atrasada"
 	| "sem-medida"
 	| "concluida"
+	| "nao-alcancada"
 	| "cancelada";
 
 export interface GoalProgress {
@@ -33,7 +34,7 @@ export interface GoalProgress {
 }
 
 export interface GoalProgressInput {
-	status: "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
+	status: "IN_PROGRESS" | "COMPLETED" | "NOT_ACHIEVED" | "CANCELLED";
 	createdAt: Date;
 	targetDate: Date;
 	milestones: Array<{ targetDate: Date; completed: boolean }>;
@@ -103,6 +104,7 @@ function classify(params: {
 	} = params;
 
 	if (status === "COMPLETED") return "concluida";
+	if (status === "NOT_ACHIEVED") return "nao-alcancada";
 	if (status === "CANCELLED") return "cancelada";
 	if (totalMilestones === 0) return "sem-medida";
 	if (targetPassed && completedMilestones < totalMilestones)

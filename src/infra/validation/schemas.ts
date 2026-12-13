@@ -119,7 +119,7 @@ export const updateGoalSchema = z.object({
 	description: z.string().max(5000).optional(),
 	targetDate: goalDateSchema.optional(),
 	priority: z.enum(["LOW", "MEDIUM", "HIGH", "URGENT"]).optional(),
-	status: z.enum(["IN_PROGRESS", "COMPLETED", "CANCELLED"]).optional(),
+	status: z.enum(["IN_PROGRESS", "COMPLETED", "NOT_ACHIEVED", "CANCELLED"]).optional(),
 	tags: z.array(z.string().max(100)).max(50).optional(),
 	obstacle: actionPlanTextSchema.optional(),
 	actionPlan: actionPlanTextSchema.optional(),
@@ -132,4 +132,10 @@ export const updateGoalSchema = z.object({
 		)
 		.max(100)
 		.optional(),
+});
+
+/** Corpo do POST /api/goals/{id}/finish. */
+export const finishGoalSchema = z.object({
+	achieved: z.boolean(),
+	note: z.string().trim().max(1000).optional(),
 });

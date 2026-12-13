@@ -39,6 +39,7 @@
 
 #### 🎯 **Metas (Goals)**
 - ✅ Metas com data-alvo, prioridade e status
+- ✅ Finalizar meta com confirmação: registra a data de encerramento, se foi alcançada ou não e um comentário opcional (o que aprendi / o que faltou)
 - ✅ Etapas (milestones) com data: o progresso da meta é a fração de etapas concluídas
 - ✅ Ritmo da meta (adiantada, no ritmo, atrasada) comparando as etapas concluídas com as previstas até hoje
 - ✅ Plano de ação (WOOP / "se… então…"): obstáculo provável e reação planejada, lembrados no card quando a meta atrasa
@@ -194,6 +195,7 @@ POST   /api/goals                          # Criar meta
 GET    /api/goals/{id}                     # Detalhar meta
 PUT    /api/goals/{id}                     # Atualizar meta
 DELETE /api/goals/{id}                     # Deletar meta
+POST   /api/goals/{id}/finish              # Finalizar meta (alcançada ou não, com comentário)
 GET    /api/goals/{id}/tasks               # Tarefas vinculadas
 POST   /api/goals/{id}/tasks               # Vincular tarefa
 PUT    /api/goals/{id}/tasks               # Substituir vínculos

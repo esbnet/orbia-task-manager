@@ -227,12 +227,15 @@ model Goal {
     title       String
     description String   @default("")
     targetDate  DateTime
-    status      String   @default("IN_PROGRESS") // IN_PROGRESS, COMPLETED, CANCELLED
+    status      String   @default("IN_PROGRESS") // IN_PROGRESS, COMPLETED, NOT_ACHIEVED, CANCELLED
     priority    String   @default("MEDIUM") // LOW, MEDIUM, HIGH, URGENT
     tags        String[]
     /// Plano de ação (WOOP): obstáculo provável e reação "se… então…"
     obstacle    String   @default("")
     actionPlan  String   @default("")
+    /// Encerramento: quando a meta deixou de estar em andamento e o comentário de quem a encerrou
+    finishedAt  DateTime?
+    closingNote String   @default("")
     userId      String
     createdAt   DateTime @default(now())
     updatedAt   DateTime @updatedAt
