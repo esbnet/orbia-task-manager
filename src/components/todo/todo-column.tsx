@@ -100,14 +100,14 @@ export const TodoColumn = () => {
 		<div className="flex flex-col gap-4 bg-gradient-to-br from-blue-50/30 dark:from-blue-950/20 to-sky-50/30 dark:to-sky-950/20 p-4 border border-blue-100/50 dark:border-blue-800/30 rounded-xl">
 			<Card className="bg-gradient-to-r from-blue-50 dark:from-blue-900/50 to-sky-50 dark:to-sky-900/50 border-blue-200 dark:border-blue-700">
 				<CardHeader className="pb-3">
-					<div className="flex justify-between items-center">
+					<div className="flex flex-wrap justify-between items-center gap-2">
 						<div className="flex items-center gap-2">
 							<ListChecks className="w-6 h-6 text-blue-600 dark:text-blue-400" />
 							<CardTitle className="font-bold text-blue-900 dark:text-blue-100 text-xl">
 								Tarefa
 							</CardTitle>
 						</div>
-						<div className="flex items-center gap-2">
+						<div className="flex flex-wrap justify-end items-center gap-2 ml-auto">
 							<EndedTodosDialog />
 							<Button
 								onClick={() => setIsFormOpen(true)}

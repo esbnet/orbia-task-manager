@@ -16,6 +16,8 @@ interface GoalFormData {
 	priority: Goal["priority"];
 	tags: string[];
 	attachedTasks?: Array<{ taskId: string; taskType: "habit" | "todo" }>;
+	obstacle?: string;
+	actionPlan?: string;
 	/** Etapas iniciais, só na criação. Data em AAAA-MM-DD; sem data vale o prazo da meta. */
 	milestones?: Array<{ title: string; targetDate?: string }>;
 }
@@ -59,6 +61,8 @@ export function GoalProvider({ children }: { children: React.ReactNode }) {
 				priority: data.priority,
 				tags: data.tags,
 				milestones: data.milestones,
+				obstacle: data.obstacle,
+				actionPlan: data.actionPlan,
 				status: "IN_PROGRESS" as const,
 				userId: "", // Será preenchido pelo servidor
 				category: "PERSONAL" as const, // Valor padrão

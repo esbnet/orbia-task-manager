@@ -79,3 +79,42 @@ export const reorderMilestonesSchema = z.object({
 
 /** Etapas iniciais na criação da meta. */
 export const initialMilestonesSchema = z.array(createMilestoneSchema).max(50).optional();
+
+/** Data da meta: AAAA-MM-DD (dia de São Paulo) ou instante ISO 8601, como o cliente envia um Date. */
+const goalDateSchema = z.union([
+	calendarDateSchema,
+	z
+		.string()
+		.datetime({ offset: true })
+		.transform((date) => new Date(date)),
+]);
+
+/** Plano de ação da meta (WOOP): textos curtos e opcionais. */
+const actionPlanTextSchema = z.string().trim().max(500);
+
+/** Plano de ação aceito na criação da meta. */
+export const goalActionPlanSchema = z.object({
+	obstacle: actionPlanTextSchema.optional(),
+	actionPlan: actionPlanTextSchema.optional(),
+});
+
+/** Corpo do PUT /api/goals/{id}. Campos desconhecidos são descartados. */
+export const updateGoalSchema = z.object({
+	title: z.string().trim().min(1, "Título é obrigatório").max(500).optional(),
+	description: z.string().max(5000).optional(),
+	targetDate: goalDateSchema.optional(),
+	priority: z.enum(["LOW", "MEDIUM", "HIGH", "URGENT"]).optional(),
+	status: z.enum(["IN_PROGRESS", "COMPLETED", "CANCELLED"]).optional(),
+	tags: z.array(z.string().max(100)).max(50).optional(),
+	obstacle: actionPlanTextSchema.optional(),
+	actionPlan: actionPlanTextSchema.optional(),
+	attachedTasks: z
+		.array(
+			z.object({
+				taskId: idSchema,
+				taskType: z.enum(["habit", "todo"]),
+			}),
+		)
+		.max(100)
+		.optional(),
+});

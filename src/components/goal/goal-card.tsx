@@ -21,6 +21,7 @@ import { describeMilestoneProgress, paceDisplay } from "@/lib/goal-progress-disp
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { useState } from "react";
+import { GoalActionPlanSummary } from "./goal-action-plan";
 import { GoalMilestoneList } from "./goal-milestone-list";
 
 interface GoalCardProps {
@@ -73,6 +74,8 @@ export function GoalCard({ goal, onEdit, onStatusChange }: GoalCardProps) {
 
 	const progress = goal.progress;
 	const pace = progress ? paceDisplay[progress.pace] : null;
+	const hasActionPlan = Boolean(goal.obstacle?.trim() || goal.actionPlan?.trim());
+	const isBehind = goal.status === "IN_PROGRESS" && progress?.pace === "atrasada";
 
 	const handleStatusChange = async (newStatus: Goal["status"]) => {
 		// Definir qual estado de loading usar baseado na ação
@@ -186,6 +189,25 @@ export function GoalCard({ goal, onEdit, onStatusChange }: GoalCardProps) {
 								/>
 							</div>
 						)}
+						{isBehind &&
+							(hasActionPlan ? (
+								<GoalActionPlanSummary
+									obstacle={goal.obstacle}
+									actionPlan={goal.actionPlan}
+									highlight
+								/>
+							) : (
+								onEdit && (
+									<Button
+										size="sm"
+										variant="link"
+										className="px-0 h-auto text-amber-700 dark:text-amber-400 text-xs"
+										onClick={() => onEdit(goal)}
+									>
+										Definir plano de ação
+									</Button>
+								)
+							))}
 						{progress.readyToComplete && (
 							<div className="flex justify-between items-center gap-2 bg-green-50 dark:bg-green-900/20 px-2 py-1.5 border border-green-200 dark:border-green-800 rounded-md text-green-800 dark:text-green-200 text-xs">
 								<span>Todas as etapas concluídas. Concluir a meta?</span>
@@ -248,6 +270,14 @@ export function GoalCard({ goal, onEdit, onStatusChange }: GoalCardProps) {
 									{goal.description}
 								</p>
 							</div>
+						)}
+
+						{/* Plano de ação: no card fechado só aparece quando a meta está atrasada */}
+						{!isBehind && (
+							<GoalActionPlanSummary
+								obstacle={goal.obstacle}
+								actionPlan={goal.actionPlan}
+							/>
 						)}
 
 						{/* Data da meta */}

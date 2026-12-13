@@ -39,6 +39,8 @@ export function GoalColumn() {
 		priority: Goal["priority"];
 		tags: string[];
 		attachedTasks?: Array<{ taskId: string; taskType: "habit" | "todo" }>;
+		obstacle?: string;
+		actionPlan?: string;
 		milestones?: Array<{ title: string; targetDate?: string }>;
 	}) => {
 		setIsSaving(true);
@@ -59,6 +61,8 @@ export function GoalColumn() {
 		priority: Goal["priority"];
 		tags: string[];
 		attachedTasks?: Array<{ taskId: string; taskType: "habit" | "todo" }>;
+		obstacle?: string;
+		actionPlan?: string;
 	}) => {
 		if (editingGoal) {
 			setIsSaving(true);
@@ -70,6 +74,8 @@ export function GoalColumn() {
 					targetDate: goalData.targetDate,
 					priority: goalData.priority,
 					tags: goalData.tags,
+					obstacle: goalData.obstacle,
+					actionPlan: goalData.actionPlan,
 				};
 
 				await updateGoal(editingGoal.id, updateData);

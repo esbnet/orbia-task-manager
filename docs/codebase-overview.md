@@ -94,6 +94,8 @@ Restam apenas os use cases que ainda não foram migrados:
 - **Metas**: `Goal`, `GoalMilestone`, `GoalTask` (vincula um `habit` ou `todo` a uma meta)
   - o progresso vem das etapas (`GoalMilestone`), calculado em `src/domain/services/goal-progress-service.ts`: % de etapas concluídas e ritmo (`adiantada`, `no-ritmo`, `atrasada`, `sem-medida`) comparando as concluídas com as que têm data até hoje
   - `GET /api/goals` devolve cada meta com `milestones` e `progress`; concluir a meta continua sendo ação do usuário
+  - plano de ação opcional em `obstacle` e `actionPlan` (até 500 caracteres cada), editado no formulário da meta; o card fechado mostra o plano só quando a meta está atrasada
+  - `PUT /api/goals/{id}` valida o corpo com `updateGoalSchema` e ignora campos desconhecidos
 - **Organização**: `Tag`
 - **Usuário e auth**: `User`, `Account`, `Session`, `VerificationToken` (NextAuth) e `UserConfig` (tema, idioma, `homeLayout`, notificações, timezone)
 
@@ -180,6 +182,7 @@ Hoje existem **11 arquivos de teste**:
 - `src/__tests__/use-cases/todo/end-todo-recurrence.spec.ts`
 - `src/__tests__/services/habit-progress-service.spec.ts`
 - `src/__tests__/use-cases/goal/goal-milestones.spec.ts`
+- `src/__tests__/use-cases/goal/update-goal.spec.ts`
 - `src/__tests__/services/goal-progress-service.spec.ts`
 - `src/domain/services/__tests__/habit-streak-service.test.ts`
 - `src/domain/services/__tests__/weekly-report-service.test.ts`

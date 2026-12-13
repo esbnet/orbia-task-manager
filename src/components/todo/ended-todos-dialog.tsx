@@ -32,9 +32,11 @@ export function EndedTodosDialog() {
 					variant="outline"
 					className="border-blue-200 dark:border-blue-700 text-blue-700 dark:text-blue-300"
 					title="Tarefas com recorrência interrompida"
+					aria-label={`Recorrências interrompidas: ${endedTodos.length}`}
 				>
-					<CalendarX className="mr-1 w-4 h-4" aria-hidden="true" />
-					Interrompidas ({endedTodos.length})
+					<CalendarX className="w-4 h-4" aria-hidden="true" />
+					<span className="hidden sm:inline">Interrompidas</span>
+					<span>({endedTodos.length})</span>
 				</Button>
 			</DialogTrigger>
 			<DialogContent className="max-w-lg">

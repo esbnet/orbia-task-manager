@@ -11,6 +11,10 @@ export interface Goal {
     status: GoalStatus;
     priority: GoalPriority;
     tags: string[];
+    /** Obstáculo provável (WOOP). Vazio quando não definido. */
+    obstacle?: string;
+    /** Reação planejada: "Quando [obstáculo], eu vou [ação]". Vazio quando não definido. */
+    actionPlan?: string;
     userId: string;
     createdAt: Date;
     updatedAt: Date;
@@ -66,6 +70,8 @@ export interface CreateGoalInput {
     targetDate: Date;
     priority?: GoalPriority;
     tags?: string[];
+    obstacle?: string;
+    actionPlan?: string;
     userId: string;
     attachedTasks?: Array<{ taskId: string; taskType: "habit" | "todo" }>;
     /** Etapas iniciais, na ordem informada. */
@@ -78,7 +84,10 @@ export interface UpdateGoalInput {
     description?: string;
     targetDate?: Date;
     priority?: GoalPriority;
+    status?: GoalStatus;
     tags?: string[];
+    obstacle?: string;
+    actionPlan?: string;
     attachedTasks?: Array<{ taskId: string; taskType: "habit" | "todo" }>;
 }
 

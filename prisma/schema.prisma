@@ -226,6 +226,9 @@ model Goal {
     status      String   @default("IN_PROGRESS") // IN_PROGRESS, COMPLETED, CANCELLED
     priority    String   @default("MEDIUM") // LOW, MEDIUM, HIGH, URGENT
     tags        String[]
+    /// Plano de ação (WOOP): obstáculo provável e reação "se… então…"
+    obstacle    String   @default("")
+    actionPlan  String   @default("")
     userId      String
     createdAt   DateTime @default(now())
     updatedAt   DateTime @updatedAt
