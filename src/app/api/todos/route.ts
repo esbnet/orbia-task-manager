@@ -26,8 +26,9 @@ export async function GET() {
 		const todos = await TodoModule.list();
 		return Response.json({ todos });
 	} catch (error) {
-		// Retorna dados vazios em caso de erro para não quebrar o frontend
-		return Response.json({ todos: [] });
+		// Não mascara a falha com lista vazia: o cliente precisa saber que deve tentar de novo.
+		console.error("Erro ao listar tarefas:", error);
+		return Response.json({ error: "Erro interno do servidor" }, { status: 500 });
 	}
 }
 
