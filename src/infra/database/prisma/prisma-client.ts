@@ -16,10 +16,12 @@ function createPrismaClient() {
 		}).$extends(withAccelerate());
 	}
 
-	// Pool padrão para conexão direta; usa DIRECT_DATABASE_URL/DIRECT_URL se disponível.
+	// Em runtime usa DATABASE_URL (pooler de transação do Supabase, porta 6543).
+	// DIRECT_URL fica para o Prisma CLI (migrations); só é usada aqui como fallback.
+	// Pool pequeno por instância serverless para não esgotar as conexões do banco.
 	const pool = new Pool({
-		connectionString: directConnectionString || connectionString,
-		max: 10,
+		connectionString: connectionString || directConnectionString,
+		max: process.env.NODE_ENV === "production" ? 2 : 10,
 		idleTimeoutMillis: 30000,
 		connectionTimeoutMillis: 5000,
 	});
