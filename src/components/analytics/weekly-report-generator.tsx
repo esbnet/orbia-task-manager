@@ -208,7 +208,7 @@ export function WeeklyReportGenerator() {
     return (
       <Card>
         <CardContent className="py-8">
-          <div className="flex justify-center items-center gap-2 text-red-600">
+          <div className="flex justify-center items-center gap-2 text-red-600 dark:text-red-400">
             <AlertCircle className="w-5 h-5" />
             <span>Erro ao carregar dados do relatório</span>
           </div>
@@ -267,27 +267,27 @@ export function WeeklyReportGenerator() {
           {/* Summary Cards */}
           <div className="gap-4 grid grid-cols-2 md:grid-cols-4">
             <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg text-center">
-              <Target className="mx-auto mb-2 w-6 h-6 text-blue-600" />
-              <p className="font-bold text-blue-600 text-2xl">{completionRate}%</p>
-              <p className="text-blue-700 text-sm">Taxa de Conclusão</p>
+              <Target className="mx-auto mb-2 w-6 h-6 text-blue-600 dark:text-blue-400" />
+              <p className="font-bold text-blue-600 text-2xl dark:text-blue-400">{completionRate}%</p>
+              <p className="text-blue-700 text-sm dark:text-blue-300">Taxa de Conclusão</p>
             </div>
 
             <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg text-center">
-              <TrendingUp className="mx-auto mb-2 w-6 h-6 text-green-600" />
-              <p className="font-bold text-green-600 text-2xl">{currentWeek.completedTasks}</p>
-              <p className="text-green-700 text-sm">Tarefas Concluídas</p>
+              <TrendingUp className="mx-auto mb-2 w-6 h-6 text-green-600 dark:text-green-400" />
+              <p className="font-bold text-green-600 text-2xl dark:text-green-400">{currentWeek.completedTasks}</p>
+              <p className="text-green-700 text-sm dark:text-green-300">Tarefas Concluídas</p>
             </div>
 
             <div className="bg-purple-50 dark:bg-purple-900/20 p-4 rounded-lg text-center">
-              <Clock className="mx-auto mb-2 w-6 h-6 text-purple-600" />
-              <p className="font-bold text-purple-600 text-2xl">{currentWeek.estimatedTime || currentWeek.totalTime}min</p>
-              <p className="text-purple-700 text-sm">Tempo Total</p>
+              <Clock className="mx-auto mb-2 w-6 h-6 text-purple-600 dark:text-purple-400" />
+              <p className="font-bold text-purple-600 text-2xl dark:text-purple-400">{currentWeek.estimatedTime || currentWeek.totalTime}min</p>
+              <p className="text-purple-700 text-sm dark:text-purple-300">Tempo Total</p>
             </div>
 
             <div className="bg-orange-50 dark:bg-orange-900/20 p-4 rounded-lg text-center">
-              <Award className="mx-auto mb-2 w-6 h-6 text-orange-600" />
-              <p className="font-bold text-orange-600 text-2xl">{currentWeek.averageDaily}</p>
-              <p className="text-orange-700 text-sm">Média Diária</p>
+              <Award className="mx-auto mb-2 w-6 h-6 text-orange-600 dark:text-orange-400" />
+              <p className="font-bold text-orange-600 text-2xl dark:text-orange-400">{currentWeek.averageDaily}</p>
+              <p className="text-orange-700 text-sm dark:text-orange-300">Média Diária</p>
             </div>
           </div>
 
@@ -300,13 +300,13 @@ export function WeeklyReportGenerator() {
               </h4>
               <div className="space-y-2">
                 <div className="flex items-center gap-2 bg-green-50 dark:bg-green-900/20 p-2 rounded">
-                  <Badge variant="secondary" className="bg-green-100 text-green-800">
+                  <Badge variant="secondary" className="bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-100">
                     {currentWeek.bestDay}
                   </Badge>
                   <span className="text-sm">foi seu melhor dia</span>
                 </div>
                 <div className="flex items-center gap-2 bg-blue-50 dark:bg-blue-900/20 p-2 rounded">
-                  <Badge variant="secondary" className="bg-blue-100 text-blue-800">
+                  <Badge variant="secondary" className="bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-100">
                     {currentWeek.topCategories[0]}
                   </Badge>
                   <span className="text-sm">categoria mais produtiva</span>
@@ -321,14 +321,14 @@ export function WeeklyReportGenerator() {
               </h4>
               <div className="space-y-2">
                 <div className="flex items-center gap-2 bg-orange-50 dark:bg-orange-900/20 p-2 rounded">
-                  <Badge variant="secondary" className="bg-orange-100 text-orange-800">
+                  <Badge variant="secondary" className="bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-100">
                     {currentWeek.worstDay}
                   </Badge>
                   <span className="text-sm">precisa de mais atenção</span>
                 </div>
                 {completionRate < 80 && (
                   <div className="flex items-center gap-2 bg-red-50 dark:bg-red-900/20 p-2 rounded">
-                    <Badge variant="secondary" className="bg-red-100 text-red-800">
+                    <Badge variant="secondary" className="bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-100">
                       Meta
                     </Badge>
                     <span className="text-sm">aumentar taxa de conclusão</span>

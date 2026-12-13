@@ -131,7 +131,7 @@ export function FocusMode() {
   return (
     <div className="space-y-6">
       {/* Focus Controls */}
-      <Card className={focusEnabled ? "bg-blue-50 dark:bg-blue-900/20 border-blue-200" : ""}>
+      <Card className={focusEnabled ? "bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800" : ""}>
         <CardHeader>
           <div className="flex justify-between items-center">
             <CardTitle className="flex items-center gap-2">
@@ -159,7 +159,7 @@ export function FocusMode() {
         
         {focusEnabled && (
           <CardContent>
-            <div className="p-4 bg-white dark:bg-gray-800 rounded-lg border-2 border-dashed border-blue-300">
+            <div className="p-4 bg-white dark:bg-gray-800 rounded-lg border-2 border-dashed border-blue-300 dark:border-blue-700">
               <div className="text-center">
                 <Focus className="w-12 h-12 mx-auto mb-4 text-blue-500" />
                 <h3 className="font-medium text-lg mb-2">Modo Foco Ativado</h3>
@@ -171,7 +171,7 @@ export function FocusMode() {
                   <div className="space-y-4">
                     <div>
                       <h4 className="font-medium">{currentSession.taskTitle}</h4>
-                      <div className="text-3xl font-mono font-bold text-blue-600 my-2">
+                      <div className="text-3xl font-mono font-bold text-blue-600 my-2 dark:text-blue-400">
                         {formatTime(currentSession.elapsedTime)}
                       </div>
                       <div className="text-sm text-muted-foreground">

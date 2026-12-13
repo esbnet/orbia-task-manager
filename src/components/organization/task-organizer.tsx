@@ -125,10 +125,10 @@ export function TaskOrganizer() {
 
   const getPriorityColor = (priority: string) => {
     switch (priority) {
-      case "urgent": return "bg-red-100 text-red-800";
-      case "high": return "bg-orange-100 text-orange-800";
-      case "medium": return "bg-yellow-100 text-yellow-800";
-      default: return "bg-green-100 text-green-800";
+      case "urgent": return "bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-100";
+      case "high": return "bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-100";
+      case "medium": return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-100";
+      default: return "bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-100";
     }
   };
 

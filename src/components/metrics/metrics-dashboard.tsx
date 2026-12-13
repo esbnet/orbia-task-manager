@@ -193,7 +193,7 @@ function RecommendationsDialog({
                     {/* Ações Imediatas */}
                     {recommendations.immediate.length > 0 && (
                         <div>
-                            <h3 className="flex items-center gap-2 mb-3 font-semibold text-orange-600">
+                            <h3 className="flex items-center gap-2 mb-3 font-semibold text-orange-600 dark:text-orange-400">
                                 <Zap className="w-4 h-4" />
                                 Ações Imediatas
                             </h3>
@@ -201,7 +201,7 @@ function RecommendationsDialog({
                                 {recommendations.immediate.map((rec, index) => {
                                     const links = getTaskLinks(rec);
                                     return (
-                                        <div key={index} className="flex items-start gap-2 bg-orange-50 p-3 rounded-lg">
+                                        <div key={index} className="flex items-start gap-2 bg-orange-50 p-3 rounded-lg dark:bg-orange-950/40">
                                             <span className="mt-0.5 text-orange-500">⚡</span>
                                             <div className="flex-1">
                                                 <p className="text-sm">{rec}</p>
@@ -234,7 +234,7 @@ function RecommendationsDialog({
                     {/* Curto Prazo */}
                     {recommendations.shortTerm.length > 0 && (
                         <div>
-                            <h3 className="flex items-center gap-2 mb-3 font-semibold text-blue-600">
+                            <h3 className="flex items-center gap-2 mb-3 font-semibold text-blue-600 dark:text-blue-400">
                                 <Clock className="w-4 h-4" />
                                 Curto Prazo
                             </h3>
@@ -242,7 +242,7 @@ function RecommendationsDialog({
                                 {recommendations.shortTerm.map((rec, index) => {
                                     const links = getTaskLinks(rec);
                                     return (
-                                        <div key={index} className="flex items-start gap-2 bg-blue-50 p-3 rounded-lg">
+                                        <div key={index} className="flex items-start gap-2 bg-blue-50 p-3 rounded-lg dark:bg-blue-950/40">
                                             <span className="mt-0.5 text-blue-500">📅</span>
                                             <div className="flex-1">
                                                 <p className="text-sm">{rec}</p>
@@ -274,7 +274,7 @@ function RecommendationsDialog({
                     {/* Longo Prazo */}
                     {recommendations.longTerm.length > 0 && (
                         <div>
-                            <h3 className="flex items-center gap-2 mb-3 font-semibold text-green-600">
+                            <h3 className="flex items-center gap-2 mb-3 font-semibold text-green-600 dark:text-green-400">
                                 <Target className="w-4 h-4" />
                                 Longo Prazo
                             </h3>
@@ -282,7 +282,7 @@ function RecommendationsDialog({
                                 {recommendations.longTerm.map((rec, index) => {
                                     const links = getTaskLinks(rec);
                                     return (
-                                        <div key={index} className="flex items-start gap-2 bg-green-50 p-3 rounded-lg">
+                                        <div key={index} className="flex items-start gap-2 bg-green-50 p-3 rounded-lg dark:bg-green-950/40">
                                             <span className="mt-0.5 text-green-500">🎯</span>
                                             <div className="flex-1">
                                                 <p className="text-sm">{rec}</p>
@@ -702,7 +702,7 @@ export function MetricsDashboard() {
             <div className="flex justify-center items-center h-64">
                 <div className="text-center">
                     <div className="mx-auto mb-4 border-purple-600 border-b-2 rounded-full w-8 h-8 animate-spin" />
-                    <p className="text-gray-600">Carregando métricas...</p>
+                    <p className="text-gray-600 dark:text-gray-400">Carregando métricas...</p>
                 </div>
             </div>
         );
@@ -710,16 +710,9 @@ export function MetricsDashboard() {
 
     return (
         <div className="space-y-6">
-            {/* Header */}
-            <div className="flex justify-between items-center">
-                <div>
-                    <h2 className="font-bold text-gray-900 dark:text-gray-100 text-2xl">
-                        Dashboard de Métricas
-                    </h2>
-                    <p className="text-gray-600 dark:text-gray-400">
-                        Insights práticos para melhorar seu desempenho
-                    </p>
-                </div>
+            {/* Período (o título fica no PageHeader da página) */}
+            <div className="flex justify-end items-center gap-2">
+                <span className="text-muted-foreground text-sm">Período</span>
                 <Select
                     value={timeRange}
                     onValueChange={(value) => setTimeRange(value as "week" | "month" | "quarter" | "year")}
@@ -746,7 +739,7 @@ export function MetricsDashboard() {
                         ) : metricsData.productivityTrend === "down" ? (
                             <TrendingDown className="w-4 h-4 text-red-500" />
                         ) : (
-                            <BarChart3 className="w-4 h-4 text-gray-500" />
+                            <BarChart3 className="w-4 h-4 text-gray-500 dark:text-gray-400" />
                         )}
                     </CardHeader>
                     <CardContent>
@@ -813,7 +806,7 @@ export function MetricsDashboard() {
                                     {/* Hábitos */}
                                     {metricsData.habitsInsights.strongPoints.length > 0 && (
                                         <div>
-                                            <p className="font-medium text-green-700 text-sm">🏃 Hábitos:</p>
+                                            <p className="font-medium text-green-700 text-sm dark:text-green-300">🏃 Hábitos:</p>
                                             <ul className="space-y-1 mt-1 text-muted-foreground text-sm">
                                                 {metricsData.habitsInsights.strongPoints.map((point, index) => (
                                                     <li key={index} className="flex items-start gap-2">
@@ -828,7 +821,7 @@ export function MetricsDashboard() {
                                     {/* Todos */}
                                     {metricsData.todosInsights.strongPoints.length > 0 && (
                                         <div>
-                                            <p className="font-medium text-green-700 text-sm">📝 Tarefa:</p>
+                                            <p className="font-medium text-green-700 text-sm dark:text-green-300">📝 Tarefa:</p>
                                             <ul className="space-y-1 mt-1 text-muted-foreground text-sm">
                                                 {metricsData.todosInsights.strongPoints.map((point, index) => (
                                                     <li key={index} className="flex items-start gap-2">
@@ -843,7 +836,7 @@ export function MetricsDashboard() {
                                     {/* Recorrentes */}
                                     {metricsData.recurringTodosInsights.strongPoints.length > 0 && (
                                         <div>
-                                            <p className="font-medium text-green-700 text-sm">🔁 Recorrentes:</p>
+                                            <p className="font-medium text-green-700 text-sm dark:text-green-300">🔁 Recorrentes:</p>
                                             <ul className="space-y-1 mt-1 text-muted-foreground text-sm">
                                                 {metricsData.recurringTodosInsights.strongPoints.map((point, index) => (
                                                     <li key={index} className="flex items-start gap-2">
@@ -858,7 +851,7 @@ export function MetricsDashboard() {
                                     {/* Goals */}
                                     {metricsData.goalsInsights.strongPoints.length > 0 && (
                                         <div>
-                                            <p className="font-medium text-green-700 text-sm">🎯 Metas:</p>
+                                            <p className="font-medium text-green-700 text-sm dark:text-green-300">🎯 Metas:</p>
                                             <ul className="space-y-1 mt-1 text-muted-foreground text-sm">
                                                 {metricsData.goalsInsights.strongPoints.map((point, index) => (
                                                     <li key={index} className="flex items-start gap-2">
@@ -885,7 +878,7 @@ export function MetricsDashboard() {
                                     {/* Hábitos */}
                                     {metricsData.habitsInsights.attentionAreas.length > 0 && (
                                         <div>
-                                            <p className="font-medium text-orange-700 text-sm">🏃 Hábitos:</p>
+                                            <p className="font-medium text-orange-700 text-sm dark:text-orange-300">🏃 Hábitos:</p>
                                             <ul className="space-y-1 mt-1 text-muted-foreground text-sm">
                                                 {metricsData.habitsInsights.attentionAreas.map((area, index) => (
                                                     <li key={index} className="flex items-start gap-2">
@@ -900,7 +893,7 @@ export function MetricsDashboard() {
                                     {/* Todos */}
                                     {metricsData.todosInsights.attentionAreas.length > 0 && (
                                         <div>
-                                            <p className="font-medium text-orange-700 text-sm">📝 Tarefa:</p>
+                                            <p className="font-medium text-orange-700 text-sm dark:text-orange-300">📝 Tarefa:</p>
                                             <ul className="space-y-1 mt-1 text-muted-foreground text-sm">
                                                 {metricsData.todosInsights.attentionAreas.map((area, index) => (
                                                     <li key={index} className="flex items-start gap-2">
@@ -915,7 +908,7 @@ export function MetricsDashboard() {
                                     {/* Recorrentes */}
                                     {metricsData.recurringTodosInsights.attentionAreas.length > 0 && (
                                         <div>
-                                            <p className="font-medium text-orange-700 text-sm">🔁 Recorrentes:</p>
+                                            <p className="font-medium text-orange-700 text-sm dark:text-orange-300">🔁 Recorrentes:</p>
                                             <ul className="space-y-1 mt-1 text-muted-foreground text-sm">
                                                 {metricsData.recurringTodosInsights.attentionAreas.map((area, index) => (
                                                     <li key={index} className="flex items-start gap-2">
@@ -930,7 +923,7 @@ export function MetricsDashboard() {
                                     {/* Goals */}
                                     {metricsData.goalsInsights.attentionAreas.length > 0 && (
                                         <div>
-                                            <p className="font-medium text-orange-700 text-sm">🎯 Metas:</p>
+                                            <p className="font-medium text-orange-700 text-sm dark:text-orange-300">🎯 Metas:</p>
                                             <ul className="space-y-1 mt-1 text-muted-foreground text-sm">
                                                 {metricsData.goalsInsights.attentionAreas.map((area, index) => (
                                                     <li key={index} className="flex items-start gap-2">

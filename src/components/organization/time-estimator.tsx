@@ -195,7 +195,7 @@ export function TimeEstimator() {
           <Card>
             <CardContent className="p-4 text-center">
               <Target className="w-6 h-6 mx-auto mb-2 text-blue-500" />
-              <p className="text-2xl font-bold text-blue-600">
+              <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">
                 {estimationAccuracy.average}%
               </p>
               <p className="text-sm text-muted-foreground">Precisão Média</p>
@@ -205,7 +205,7 @@ export function TimeEstimator() {
           <Card>
             <CardContent className="p-4 text-center">
               <BarChart3 className="w-6 h-6 mx-auto mb-2 text-green-500" />
-              <p className="text-2xl font-bold text-green-600">
+              <p className="text-2xl font-bold text-green-600 dark:text-green-400">
                 {estimationAccuracy.tasks.length}
               </p>
               <p className="text-sm text-muted-foreground">Tarefas Analisadas</p>
@@ -215,7 +215,7 @@ export function TimeEstimator() {
           <Card>
             <CardContent className="p-4 text-center">
               <TrendingUp className="w-6 h-6 mx-auto mb-2 text-purple-500" />
-              <p className="text-2xl font-bold text-purple-600">
+              <p className="text-2xl font-bold text-purple-600 dark:text-purple-400">
                 {estimationAccuracy.trend === "good" ? "Boa" : 
                  estimationAccuracy.trend === "fair" ? "Regular" : "Ruim"}
               </p>
@@ -303,7 +303,7 @@ export function TimeEstimator() {
             {(() => {
               const suggestion = getTimeEstimateSuggestion(newTask.category, newTask.complexity);
               return suggestion && suggestion !== newTask.estimatedTime ? (
-                <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200">
+                <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
                   <div className="flex items-center gap-2">
                     <AlertCircle className="w-4 h-4 text-blue-500" />
                     <span className="text-sm font-medium">Sugestão baseada no histórico:</span>

@@ -298,7 +298,7 @@ export function TimeTrackingDashboard() {
         <CardContent>
           <div className="space-y-4">
             <div className="text-center">
-              <div className="mb-2 font-mono font-bold text-blue-600 text-4xl">
+              <div className="mb-2 font-mono font-bold text-blue-600 text-4xl dark:text-blue-400">
                 {formatTime(elapsedTime)}
               </div>
               <p className="text-muted-foreground text-sm">
@@ -308,7 +308,7 @@ export function TimeTrackingDashboard() {
 
             <div className="flex justify-center gap-2">
               {!isTracking ? (
-                <Button onClick={startTracking} className="bg-green-600 hover:bg-green-700">
+                <Button onClick={startTracking} className="bg-green-600 hover:bg-green-700 text-white">
                   <Play className="mr-2 w-4 h-4" />
                   Iniciar
                 </Button>

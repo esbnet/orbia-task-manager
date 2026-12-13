@@ -140,6 +140,13 @@
 	}
 }
 
+/* Gráficos do Recharts: a grade e os eixos usam cinza fixo (#ccc), forte demais no tema escuro. */
+.dark .recharts-cartesian-grid line,
+.dark .recharts-cartesian-axis-line,
+.dark .recharts-cartesian-axis-tick-line {
+	stroke: var(--border);
+}
+
 /* src/index.css ou src/App.css */
 
 @keyframes fadeIn {

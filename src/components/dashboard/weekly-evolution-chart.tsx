@@ -250,7 +250,7 @@ export function WeeklyEvolutionChart() {
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                                 </svg>
                             </div>
-                            <p className="mb-3 text-red-600">Erro ao carregar dados da evolução semanal</p>
+                            <p className="mb-3 text-red-600 dark:text-red-400">Erro ao carregar dados da evolução semanal</p>
                             <p className="mb-4 text-muted-foreground text-sm">{logsError?.message || 'Erro desconhecido'}</p>
                             <Button
                                 variant="outline"
@@ -331,7 +331,7 @@ export function WeeklyEvolutionChart() {
                     <div className="flex justify-center items-center h-[300px]">
                         <div className="text-center">
                             <div className="mx-auto mb-3 border-4 border-blue-600 border-t-transparent rounded-full w-8 h-8 animate-spin"></div>
-                            <p className="text-blue-600">Carregando atividades da semana...</p>
+                            <p className="text-blue-600 dark:text-blue-400">Carregando atividades da semana...</p>
                         </div>
                     </div>
                 </CardContent>

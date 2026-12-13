@@ -56,9 +56,9 @@ export function GoalProgressTracker() {
 
   const getUrgencyColor = (urgency: string) => {
     switch (urgency) {
-      case "high": return "bg-red-50 border-red-200 text-red-800";
-      case "medium": return "bg-yellow-50 border-yellow-200 text-yellow-800";
-      default: return "bg-green-50 border-green-200 text-green-800";
+      case "high": return "bg-red-50 border-red-200 text-red-800 dark:bg-red-950/40 dark:border-red-800 dark:text-red-100";
+      case "medium": return "bg-yellow-50 border-yellow-200 text-yellow-800 dark:bg-yellow-950/40 dark:border-yellow-800 dark:text-yellow-100";
+      default: return "bg-green-50 border-green-200 text-green-800 dark:bg-green-950/40 dark:border-green-800 dark:text-green-100";
     }
   };
 
@@ -91,7 +91,7 @@ export function GoalProgressTracker() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Ativas</p>
-                <p className="text-2xl font-bold text-blue-600">{goalAnalytics.active}</p>
+                <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">{goalAnalytics.active}</p>
               </div>
               <Clock className="w-8 h-8 text-blue-500" />
             </div>
@@ -103,7 +103,7 @@ export function GoalProgressTracker() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Concluídas</p>
-                <p className="text-2xl font-bold text-green-600">{goalAnalytics.completed}</p>
+                <p className="text-2xl font-bold text-green-600 dark:text-green-400">{goalAnalytics.completed}</p>
               </div>
               <CheckCircle2 className="w-8 h-8 text-green-500" />
             </div>
@@ -115,7 +115,7 @@ export function GoalProgressTracker() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Taxa de Sucesso</p>
-                <p className="text-2xl font-bold text-purple-600">
+                <p className="text-2xl font-bold text-purple-600 dark:text-purple-400">
                   {goalAnalytics.completionRate.toFixed(0)}%
                 </p>
               </div>
@@ -208,15 +208,15 @@ export function GoalProgressTracker() {
 
       {/* Quick Stats */}
       {goalAnalytics.overdue > 0 && (
-        <Card className="border-red-200 bg-red-50">
+        <Card className="border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-950/40">
           <CardContent className="p-6">
             <div className="flex items-center gap-3">
-              <AlertTriangle className="w-6 h-6 text-red-600" />
+              <AlertTriangle className="w-6 h-6 text-red-600 dark:text-red-400" />
               <div>
-                <h4 className="font-medium text-red-800">
+                <h4 className="font-medium text-red-800 dark:text-red-100">
                   Atenção: {goalAnalytics.overdue} meta(s) atrasada(s)
                 </h4>
-                <p className="text-sm text-red-600">
+                <p className="text-sm text-red-600 dark:text-red-400">
                   Revise suas metas e ajuste os prazos se necessário
                 </p>
               </div>

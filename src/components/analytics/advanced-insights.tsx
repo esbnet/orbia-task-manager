@@ -54,9 +54,9 @@ export function AdvancedInsights() {
 
   const getImpactColor = (impact: string) => {
     switch (impact) {
-      case "high": return "bg-red-50 text-red-700 border-red-200";
-      case "medium": return "bg-yellow-50 text-yellow-700 border-yellow-200";
-      default: return "bg-blue-50 text-blue-700 border-blue-200";
+      case "high": return "bg-red-50 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-800";
+      case "medium": return "bg-yellow-50 text-yellow-700 border-yellow-200 dark:bg-yellow-950/40 dark:text-yellow-300 dark:border-yellow-800";
+      default: return "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800";
     }
   };
 
