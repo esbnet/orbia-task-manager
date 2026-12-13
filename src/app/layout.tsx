@@ -18,15 +18,22 @@ export const metadata: Metadata = {
 	},
 	description: "Rotina, foco e progresso em um só lugar",
 	manifest: "/manifest.json",
+	icons: {
+		icon: [
+			{ url: "/favicon.ico", sizes: "any" },
+			{ url: "/icon-192x192.png", sizes: "192x192", type: "image/png" },
+		],
+		apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
+	},
 	appleWebApp: {
 		capable: true,
-		statusBarStyle: "default",
+		statusBarStyle: "black",
 		title: "Orbia",
 	},
 };
 
 export const viewport: Viewport = {
-	themeColor: "#000000",
+	themeColor: "#09090b",
 	width: "device-width",
 	initialScale: 1,
 	maximumScale: 1,
