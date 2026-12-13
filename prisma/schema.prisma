@@ -95,6 +95,9 @@ model Todo {
     recurrenceInterval Int? // Para recorrência customizada (ex: a cada 3 dias)
     todoType           String    @default("pontual") // "pontual", "recorrente"
     endedAt            DateTime? // Recorrência interrompida: a tarefa sai das listas, o histórico fica
+    dueDate            String? // Prazo (AAAA-MM-DD), só em tarefas pontuais
+    estimatedMinutes   Int? // Duração estimada, em minutos
+    focusDate          String? // Dia (AAAA-MM-DD) em que a tarefa é foco; vale só para aquele dia
     userId             String
     createdAt          DateTime  @default(now())
 
@@ -201,6 +204,7 @@ model UserConfig {
     homeLayout    String   @default("default") // "default", "openclaw"
     notifications Boolean  @default(true) // notificações habilitadas
     timezone      String   @default("America/Sao_Paulo")
+    dailyAvailableMinutes Int @default(240) // Tempo livre por dia para tarefas (plano do dia)
     createdAt     DateTime @default(now())
     updatedAt     DateTime @updatedAt
 

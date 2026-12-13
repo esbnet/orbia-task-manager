@@ -12,6 +12,7 @@ import { useState } from "react";
 import { WeeklyEvolutionChart } from "../dashboard/weekly-evolution-chart";
 import { ColumnFilter } from "../navigation/column-filter";
 import { ClientProviders } from "../providers/client-providers";
+import { DayPlanCard } from "./day-plan-card";
 import { HomeHero } from "./home-hero";
 import { TasksOverviewDialog } from "./tasks-overview-dialog";
 
@@ -86,6 +87,13 @@ export default function HomePage() {
 					</motion.div>
 				)}
 			</AnimatePresence>
+
+			<motion.div
+				{...fadeUp}
+				transition={{ delay: 0.25, duration: 0.4, ease: "easeOut" }}
+			>
+				<DayPlanCard />
+			</motion.div>
 
 			<motion.div
 				{...fadeUp}

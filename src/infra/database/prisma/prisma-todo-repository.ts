@@ -197,6 +197,9 @@ export class PrismaTodoRepository implements TodoRepository {
 				recurrenceInterval: todo.recurrenceInterval,
 				todoType: todo.todoType.getValue(),
 				endedAt: todo.endedAt ?? null,
+				dueDate: todo.dueDate ?? null,
+				estimatedMinutes: todo.estimatedMinutes ?? null,
+				focusDate: todo.focusDate ?? null,
 			},
 		});
 		return this.toDomain(updated);
@@ -243,6 +246,9 @@ export class PrismaTodoRepository implements TodoRepository {
 		recurrenceInterval: number | null;
 		todoType?: string;
 		endedAt?: Date | null;
+		dueDate?: string | null;
+		estimatedMinutes?: number | null;
+		focusDate?: string | null;
 		subtasks?: Array<{
 			id: string;
 			title: string;
@@ -269,6 +275,9 @@ export class PrismaTodoRepository implements TodoRepository {
 			recurrenceInterval: todo.recurrenceInterval || undefined,
 			todoType: TodoTypeValueObject.create(((todo.todoType as string) || "pontual") as "pontual" | "recorrente"),
 			endedAt: todo.endedAt || undefined,
+			dueDate: todo.dueDate ?? undefined,
+			estimatedMinutes: todo.estimatedMinutes ?? undefined,
+			focusDate: todo.focusDate ?? undefined,
 			subtasks:
 				todo.subtasks?.map((s) => ({
 					id: s.id,

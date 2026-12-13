@@ -21,6 +21,8 @@
 - ✅ Criar tarefas pontuais ou recorrentes (diária, semanal, mensal ou a cada N dias)
 - ✅ Interromper a recorrência (com confirmação): a tarefa sai da lista e o histórico é mantido; dá para desfazer pelo aviso ou em "Interrompidas"
 - ✅ Gerenciar subtarefas
+- ✅ Prazo (tarefas pontuais) e duração estimada
+- ✅ Plano do dia: até 3 tarefas de foco, carga de hoje comparada ao tempo livre, prazos vencidos ou próximos e revisão do foco que ficou pendente
 - ✅ Marcar como concluída com log de histórico
 - ✅ Sistema de prioridades
 - ✅ Controle de conclusão
@@ -155,6 +157,9 @@ POST   /api/todos/{id}/complete-pontual    # Concluir tarefa pontual
 POST   /api/todos/{id}/end-recurrence      # Interromper recorrência (tarefa sai das listas)
 POST   /api/todos/{id}/resume-recurrence   # Desfazer a interrupção
 GET    /api/todos/ended                    # Tarefas com recorrência interrompida
+GET    /api/todos/day-plan                 # Plano do dia (foco, carga, prazos, pendências do foco anterior)
+POST   /api/todos/{id}/focus               # Pôr no foco de hoje (máx. 3; 409 quando cheio)
+DELETE /api/todos/{id}/focus               # Tirar do foco
 GET    /api/todos/logs/count               # Contagem de conclusões
 ```
 

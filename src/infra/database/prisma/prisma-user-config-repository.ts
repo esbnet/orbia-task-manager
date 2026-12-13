@@ -14,6 +14,7 @@ export class PrismaUserConfigRepository implements UserConfigRepository {
 				homeLayout: true,
 				notifications: true,
 				timezone: true,
+				dailyAvailableMinutes: true,
 				createdAt: true,
 				updatedAt: true,
 			},
@@ -30,6 +31,7 @@ export class PrismaUserConfigRepository implements UserConfigRepository {
 				homeLayout: data.homeLayout,
 				notifications: data.notifications,
 				timezone: data.timezone,
+				dailyAvailableMinutes: data.dailyAvailableMinutes,
 			},
 		});
 		return this.toDomain(config);
@@ -44,6 +46,7 @@ export class PrismaUserConfigRepository implements UserConfigRepository {
 				homeLayout: config.homeLayout,
 				notifications: config.notifications,
 				timezone: config.timezone,
+				dailyAvailableMinutes: config.dailyAvailableMinutes,
 			},
 		});
 		return this.toDomain(updated);
@@ -76,6 +79,7 @@ export class PrismaUserConfigRepository implements UserConfigRepository {
 				homeLayout: configData.homeLayout,
 				notifications: configData.notifications,
 				timezone: configData.timezone,
+				dailyAvailableMinutes: configData.dailyAvailableMinutes,
 			},
 			create: {
 				userId,
@@ -84,6 +88,7 @@ export class PrismaUserConfigRepository implements UserConfigRepository {
 				homeLayout: configData.homeLayout || "default",
 				notifications: configData.notifications ?? true,
 				timezone: configData.timezone || "America/Sao_Paulo",
+				dailyAvailableMinutes: configData.dailyAvailableMinutes,
 			},
 		});
 		return this.toDomain(config);
@@ -101,6 +106,7 @@ export class PrismaUserConfigRepository implements UserConfigRepository {
 		homeLayout: string;
 		notifications: boolean;
 		timezone: string;
+		dailyAvailableMinutes: number;
 		createdAt: Date;
 		updatedAt: Date;
 	}): UserConfig {
@@ -112,6 +118,7 @@ export class PrismaUserConfigRepository implements UserConfigRepository {
 			homeLayout: config.homeLayout as UserConfig["homeLayout"],
 			notifications: config.notifications,
 			timezone: config.timezone,
+			dailyAvailableMinutes: config.dailyAvailableMinutes,
 			createdAt: config.createdAt,
 			updatedAt: config.updatedAt,
 		};

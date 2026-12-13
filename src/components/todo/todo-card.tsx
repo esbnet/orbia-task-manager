@@ -2,6 +2,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useCompleteTodo, useEndTodoRecurrence, useIncompleteTodo } from "@/hooks/use-complete-todo";
+import { useDayPlan, useToggleTodoFocus } from "@/hooks/use-day-plan";
+import { diffDaysBetweenIsoDates, getTodayDateInSaoPaulo } from "@/lib/date-utils";
+import { describeDueDate, formatMinutes } from "@/lib/day-plan-display";
 import {
 	describeTodoRecurrence,
 	getTodoOverdueOccurrences,
@@ -13,8 +16,10 @@ import {
     CalendarX,
     CheckCircle,
     ChevronDown,
+    Clock,
     Edit,
     LoaderCircle,
+    Star,
     Tag
 } from "lucide-react";
 
@@ -36,6 +41,12 @@ const difficultyConfig = {
 	"Difícil": { color: "bg-red-50/80 dark:bg-red-900/30 text-red-700 dark:text-red-200 border border-red-200/80 dark:border-red-700", stars: "⭐⭐⭐⭐" },
 };
 
+const dueToneClass = {
+	late: "bg-red-50/80 dark:bg-red-900/30 text-red-700 dark:text-red-200 border border-red-200/80 dark:border-red-700",
+	soon: "bg-amber-50/80 dark:bg-amber-900/30 text-amber-800 dark:text-amber-200 border border-amber-200/80 dark:border-amber-700",
+	normal: "bg-slate-50/80 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-600",
+};
+
 const statusConfig = {
 	completed: "bg-green-50/80 dark:bg-green-900/30 text-green-700 dark:text-green-200 border border-green-200/80 dark:border-green-700",
 	pending: "bg-blue-50/80 dark:bg-blue-900/30 text-blue-700 dark:text-blue-200 border border-blue-200/80 dark:border-blue-700",
@@ -54,6 +65,8 @@ export function TodoCard({
 	const completeTodo = useCompleteTodo();
 	const incompleteTodo = useIncompleteTodo();
 	const endRecurrence = useEndTodoRecurrence();
+	const toggleFocus = useToggleTodoFocus();
+	const { data: dayPlan } = useDayPlan();
 	const [isExpanded, setIsExpanded] = useState(false);
 	const [isEndRecurrenceDialogOpen, setIsEndRecurrenceDialogOpen] = useState(false);
 	const difficulty = difficultyConfig[todo.difficulty as keyof typeof difficultyConfig] || difficultyConfig["Fácil"];
@@ -67,8 +80,19 @@ export function TodoCard({
 
 	if (!shouldShow) return null;
 
+	const today = getTodayDateInSaoPaulo();
+	const isFocused = todo.focusDate === today;
+	const isFocusFull = !isFocused && dayPlan !== undefined && dayPlan.slotsLeft === 0;
+	const dueBadge =
+		todo.recurrence === "none"
+			? describeDueDate(todo.dueDate, today, diffDaysBetweenIsoDates)
+			: null;
+
 	const isLoading =
-		completeTodo.isPending || incompleteTodo.isPending || endRecurrence.isPending;
+		completeTodo.isPending ||
+		incompleteTodo.isPending ||
+		endRecurrence.isPending ||
+		toggleFocus.isPending;
 	// O cálculo de períodos prioriza `recurrence` sobre `todoType` (ver todo-recurrence).
 	const isRecurring = todo.recurrence !== "none";
 
@@ -82,6 +106,17 @@ export function TodoCard({
 		if (isLoading) return;
 		incompleteTodo.mutate(todo.id);
 	};
+
+	const handleToggleFocus = () => {
+		if (isLoading || isFocusFull) return;
+		toggleFocus.mutate({ id: todo.id, focus: !isFocused });
+	};
+
+	const focusTitle = isFocused
+		? "Tirar do foco de hoje"
+		: isFocusFull
+			? "O foco de hoje já tem 3 tarefas"
+			: "Pôr no foco de hoje";
 
 	const handleEndRecurrence = () => {
 		if (isLoading) return;
@@ -124,6 +159,23 @@ export function TodoCard({
 					</Button>
 				)}
 
+				<Button
+					title={focusTitle}
+					aria-label={focusTitle}
+					aria-pressed={isFocused}
+					variant="ghost"
+					size="icon"
+					onClick={handleToggleFocus}
+					disabled={isLoading || isFocusFull}
+					className={`p-2 border rounded-full w-7 h-7 ${isFocused ? "border-amber-300 bg-amber-50 dark:bg-amber-900/30 text-amber-500" : "border-amber-200/50 dark:border-amber-700/50 text-amber-600 hover:bg-amber-100 dark:hover:bg-amber-900/30"}`}
+				>
+					{toggleFocus.isPending ? (
+						<LoaderCircle className="w-3 h-3 animate-spin" />
+					) : (
+						<Star className={`w-3 h-3 ${isFocused ? "fill-current" : ""}`} />
+					)}
+				</Button>
+
 				{onEdit && (
 					<Button
 						onClick={() => onEdit(todo)}
@@ -163,7 +215,7 @@ export function TodoCard({
 				</Button>
 			</div>
 			<CardHeader className="pb-0">
-				<div className={isRecurring ? "pr-28" : "pr-20"}>
+				<div className={isRecurring ? "pr-36" : "pr-28"}>
 					<div className="flex items-center gap-2">
 						<CardTitle className="font-semibold text-gray-900 dark:text-gray-100 text-sm sm:text-base break-words leading-snug">
 							{todo.title}
@@ -181,6 +233,26 @@ export function TodoCard({
 							</Tooltip>
 						)}
 					</div>
+					{(dueBadge || todo.estimatedMinutes) && (
+						<div className="flex flex-wrap items-center gap-1 mt-1">
+							{dueBadge && (
+								<Badge variant="outline" className={`text-xs ${dueToneClass[dueBadge.tone]}`}>
+									<Calendar className="w-3 h-3" aria-hidden="true" />
+									{dueBadge.label}
+								</Badge>
+							)}
+							{todo.estimatedMinutes ? (
+								<Badge
+									variant="outline"
+									className={`text-xs ${dueToneClass.normal}`}
+									title="Duração estimada"
+								>
+									<Clock className="w-3 h-3" aria-hidden="true" />
+									{formatMinutes(todo.estimatedMinutes)}
+								</Badge>
+							) : null}
+						</div>
+					)}
 				</div>
 			</CardHeader>
 

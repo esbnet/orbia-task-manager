@@ -40,6 +40,12 @@ export interface Todo {
     todoType: TodoType;
     /** Quando a recorrência foi interrompida. Tarefas encerradas saem das listas; os logs ficam. */
     endedAt?: Date;
+    /** Prazo (AAAA-MM-DD). Só em tarefas pontuais. */
+    dueDate?: string;
+    /** Duração estimada, em minutos. */
+    estimatedMinutes?: number;
+    /** Dia (AAAA-MM-DD) em que a tarefa é foco. Vale só para aquele dia. */
+    focusDate?: string;
     subtasks?: TodoSubtask[];
 }
 
@@ -56,6 +62,9 @@ export interface CreateTodoInput {
     recurrence?: TodoRecurrence;
     todoType?: TodoType;
     recurrenceInterval?: number;
+    /** AAAA-MM-DD. Ignorado em tarefas recorrentes. */
+    dueDate?: string;
+    estimatedMinutes?: number;
 }
 
 export interface UpdateTodoInput {
@@ -71,4 +80,8 @@ export interface UpdateTodoInput {
     recurrence: TodoRecurrence;
     recurrenceInterval?: number;
     todoType: TodoType;
+    /** undefined mantém o valor; null limpa. Ignorado em tarefas recorrentes. */
+    dueDate?: string | null;
+    /** undefined mantém o valor; null limpa. */
+    estimatedMinutes?: number | null;
 }

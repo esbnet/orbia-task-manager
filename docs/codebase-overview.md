@@ -87,6 +87,7 @@ Restam apenas os use cases que ainda não foram migrados:
   - `todoType`: `pontual` ou `recorrente`
   - `recurrence`: `none`, `daily`, `weekly`, `monthly`, `custom` (com `recurrenceInterval` em dias)
   - `startDate` e `lastCompletedDate` controlam se a tarefa já foi feita no período atual
+  - plano do dia: `dueDate` (AAAA-MM-DD, só pontuais), `estimatedMinutes` e `focusDate` (dia em que a tarefa é foco; máx. 3 por dia). As regras ficam em `src/domain/services/day-plan-service.ts`; a carga soma só as estimativas informadas e compara com `UserConfig.dailyAvailableMinutes` (padrão 240). Pontuais sem prazo e fora do foco não pesam no dia
 - **Hábitos**: `Habit`, `HabitLog`, `HabitPeriod`, `HabitEntry`
   - `reset` define o ciclo (`Diariamente`, `Semanalmente`, `Mensalmente`)
   - cada ciclo é um `HabitPeriod` com contador e meta opcional; cada registro é um `HabitEntry`
@@ -136,7 +137,7 @@ Exemplo (listar tarefas):
 
 | Área | Rotas | Implementação |
 |---|---|---|
-| Todos | `/api/todos`, `/api/todos/[id]/complete`, `/api/todos/[id]/complete-pontual`, `/api/todos/[id]/end-recurrence` e `resume-recurrence`, `/api/todos/ended` (tarefas com `endedAt` saem das listas e podem ser retomadas) | `TodoModule` |
+| Todos | `/api/todos`, `/api/todos/[id]/complete`, `/api/todos/[id]/complete-pontual`, `/api/todos/[id]/end-recurrence` e `resume-recurrence`, `/api/todos/ended` (tarefas com `endedAt` saem das listas e podem ser retomadas), `/api/todos/day-plan`, `/api/todos/[id]/focus` | `TodoModule` |
 | Logs de todo | `/api/todo-logs`, `/api/todos/logs/count` | `PrismaTodoLogRepository` direto |
 | Subtarefas | `/api/todo-subtasks` | Use cases de `application/todo-subtask` + repositórios Prisma |
 | Hábitos | `/api/habits`, `/api/habits/[id]` e subrotas (`archive`, `complete`, `register`, `stats`), `available`, `reorder`, `register`, `tags`, `tags/stats`, `cleanup-periods` | `HabitModule` |
@@ -180,6 +181,8 @@ Hoje existem **11 arquivos de teste**:
 - `src/__tests__/use-cases/habit/habit-progress.spec.ts`
 - `src/__tests__/use-cases/habit/habit-status.spec.ts`
 - `src/__tests__/use-cases/todo/end-todo-recurrence.spec.ts`
+- `src/__tests__/use-cases/todo/day-plan.spec.ts`
+- `src/__tests__/services/day-plan-service.spec.ts`
 - `src/__tests__/services/habit-progress-service.spec.ts`
 - `src/__tests__/use-cases/goal/goal-milestones.spec.ts`
 - `src/__tests__/use-cases/goal/update-goal.spec.ts`

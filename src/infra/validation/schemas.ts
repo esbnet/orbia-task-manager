@@ -3,6 +3,18 @@ import { z } from "zod";
 // Common schemas
 export const idSchema = z.string().min(1).regex(/^[a-zA-Z0-9_-]+$/);
 
+/** Data de calendário guardada como texto (AAAA-MM-DD), sem fuso. */
+export const isoDateStringSchema = z
+	.string()
+	.regex(/^\d{4}-\d{2}-\d{2}$/, "Use o formato AAAA-MM-DD")
+	.refine((date) => {
+		const parsed = new Date(`${date}T12:00:00Z`);
+		return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(date);
+	}, "Data inválida");
+
+/** Duração estimada de uma tarefa, em minutos. */
+export const estimatedMinutesSchema = z.number().int().min(5).max(1440);
+
 // Todo schemas
 export const createTodoSchema = z.object({
 	userId: z.string().min(1),
@@ -14,6 +26,9 @@ export const createTodoSchema = z.object({
 	recurrence: z.enum(["none", "daily", "weekly", "monthly", "custom"]).optional().default("none"),
 	recurrenceInterval: z.number().optional(),
 	tags: z.array(z.string()).optional().default([]),
+	/** Prazo, só em tarefas pontuais. null limpa na edição. */
+	dueDate: isoDateStringSchema.nullable().optional(),
+	estimatedMinutes: estimatedMinutesSchema.nullable().optional(),
 });
 
 // Habit schemas

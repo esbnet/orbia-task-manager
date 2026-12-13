@@ -1,6 +1,10 @@
 import { GetUserConfigUseCase } from "@/application/use-cases/user-config/get-user-config/get-user-config-use-case";
 import { UpdateUserConfigUseCase } from "@/application/use-cases/user-config/update-user-config/update-user-config-use-case";
 import { auth } from "@/auth";
+import {
+	MAX_DAILY_AVAILABLE_MINUTES,
+	MIN_DAILY_AVAILABLE_MINUTES,
+} from "@/domain/services/day-plan-service";
 import { LOCALE_COOKIE } from "@/i18n/shared";
 import { PrismaUserConfigRepository } from "@/infra/database/prisma/prisma-user-config-repository";
 import { InputSanitizer } from "@/infra/validation/input-sanitizer";
@@ -79,6 +83,11 @@ export async function GET() {
  *                 type: boolean
  *               timezone:
  *                 type: string
+ *               dailyAvailableMinutes:
+ *                 type: integer
+ *                 minimum: 30
+ *                 maximum: 960
+ *                 description: Tempo livre por dia para tarefas, em minutos (plano do dia)
  *     responses:
  *       200:
  *         description: Configurações atualizadas
@@ -111,7 +120,7 @@ export async function PUT(request: NextRequest) {
 			);
 		}
 
-		const { theme, language, homeLayout, notifications, timezone } = body;
+		const { theme, language, homeLayout, notifications, timezone, dailyAvailableMinutes } = body;
 
 		/**
 		 * Validação de entrada - idiomas suportados limitados a pt-BR, en-US e es-ES
@@ -142,6 +151,20 @@ export async function PUT(request: NextRequest) {
 			);
 		}
 
+		if (
+			dailyAvailableMinutes !== undefined &&
+			(!Number.isInteger(dailyAvailableMinutes) ||
+				dailyAvailableMinutes < MIN_DAILY_AVAILABLE_MINUTES ||
+				dailyAvailableMinutes > MAX_DAILY_AVAILABLE_MINUTES)
+		) {
+			return NextResponse.json(
+				{
+					error: `Tempo livre por dia deve ser um número inteiro de minutos entre ${MIN_DAILY_AVAILABLE_MINUTES} e ${MAX_DAILY_AVAILABLE_MINUTES}`,
+				},
+				{ status: 400 },
+			);
+		}
+
 		// Sanitizar userId e dados de entrada
 		const sanitizedUserId = InputSanitizer.sanitizeId(session.user.id);
 		const sanitizedInput = {
@@ -151,6 +174,7 @@ export async function PUT(request: NextRequest) {
 			...(homeLayout && { homeLayout: String(homeLayout) }),
 			...(typeof notifications === "boolean" && { notifications }),
 			...(timezone && { timezone: String(timezone) }),
+			...(dailyAvailableMinutes !== undefined && { dailyAvailableMinutes }),
 		};
 
 		// Executar use case
