@@ -177,11 +177,7 @@ export function GoalCard({ goal, onEdit, onStatusChange }: GoalCardProps) {
 						{progress.percent !== null && (
 							<div
 								className="bg-gray-200 dark:bg-gray-700 rounded-full w-full h-2 overflow-hidden"
-								role="progressbar"
-								aria-label="Etapas concluídas"
-								aria-valuemin={0}
-								aria-valuemax={100}
-								aria-valuenow={progress.percent}
+								aria-hidden="true"
 							>
 								<div
 									className={`h-full rounded-full transition-all duration-300 ${pace.barClassName}`}
