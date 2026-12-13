@@ -128,8 +128,8 @@ export function HabitColumn() {
 				<CardHeader className="pb-3">
 					<div className="flex justify-between items-center">
 						<div className="flex items-center gap-2">
-							<Dumbbell className="w-6 h-6 text-green-600" />
-							<CardTitle className="font-bold text-green-900 text-xl">
+							<Dumbbell className="w-6 h-6 text-green-600 dark:text-green-400" />
+							<CardTitle className="font-bold text-green-900 dark:text-green-100 text-xl">
 								Hábitos
 							</CardTitle>
 						</div>
@@ -146,14 +146,14 @@ export function HabitColumn() {
 					</div>
 				</CardHeader>
 				<CardContent className="pt-0">
-					<div className="flex justify-between items-center gap-4 text-green-700 text-sm">
+					<div className="flex justify-between items-center gap-4 text-green-700 dark:text-green-300 text-sm">
 						<div className="flex items-center gap-1">
 							<TrendingUp className="w-4 h-4" />
 							<span>{availableHabits.length} hábitos ativos</span>
 						</div>
 						<Tooltip>
 							<TooltipTrigger asChild>
-								<Info className="w-4 h-4 text-green-500 hover:text-green-700 transition-colors cursor-help" />
+								<Info className="w-4 h-4 text-green-500 hover:text-green-700 dark:text-green-400 dark:hover:text-green-200 transition-colors cursor-help" />
 							</TooltipTrigger>
 							<TooltipContent side="bottom" align="end" className="max-w-xs">
 								<h1><RefreshCcw className="inline-block mr-1 w-3 h-3" />Foco: consistência</h1>
@@ -167,10 +167,10 @@ export function HabitColumn() {
 
 			{/* Loading State */}
 			{isLoading && (
-				<Card className="bg-blue-50 border-blue-200">
+				<Card className="bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-900">
 					<CardContent className="py-8 text-center">
-						<div className="mx-auto mb-3 border-4 border-blue-600 border-t-transparent rounded-full w-8 h-8 animate-spin"></div>
-						<p className="text-blue-600">Carregando hábitos...</p>
+						<div className="mx-auto mb-3 border-4 border-blue-600 dark:border-blue-400 border-t-transparent dark:border-t-transparent rounded-full w-8 h-8 animate-spin"></div>
+						<p className="text-blue-600 dark:text-blue-300">Carregando hábitos...</p>
 					</CardContent>
 				</Card>
 			)}
@@ -200,19 +200,19 @@ export function HabitColumn() {
 				)}
 
 				{!isLoading && totalHabits === 0 && (
-					<Card className="bg-gray-50 border-gray-300 border-dashed">
+					<Card className="bg-muted/40 border-border border-dashed">
 						<CardContent className="py-8 text-center">
-							<Dumbbell className="mx-auto mb-3 w-12 h-12 text-gray-400" />
-							<h3 className="mb-2 font-medium text-gray-600 text-lg">
+							<Dumbbell className="mx-auto mb-3 w-12 h-12 text-muted-foreground/60" />
+							<h3 className="mb-2 font-medium text-foreground/80 text-lg">
 								Nenhum hábito definido
 							</h3>
-							<p className="mb-4 text-gray-500">
+							<p className="mb-4 text-muted-foreground">
 								Comece criando seu primeiro hábito para organizar
 								sua rotina
 							</p>
 							<Button
 								onClick={() => setIsFormOpen(true)}
-								className="bg-green-600 hover:bg-green-700"
+								className="bg-green-600 hover:bg-green-700 text-white"
 							>
 								<Plus className="mr-2 w-4 h-4" />
 								Criar Primeiro Hábito

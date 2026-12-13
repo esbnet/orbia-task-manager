@@ -121,8 +121,8 @@ export function GoalColumn() {
 				<CardHeader className="pb-3">
 					<div className="flex justify-between items-center">
 						<div className="flex items-center gap-2">
-							<Target className="w-6 h-6 text-purple-600" />
-							<CardTitle className="font-bold text-purple-900 text-xl">
+							<Target className="w-6 h-6 text-purple-600 dark:text-purple-400" />
+							<CardTitle className="font-bold text-purple-900 dark:text-purple-100 text-xl">
 								Metas
 							</CardTitle>
 						</div>
@@ -142,7 +142,7 @@ export function GoalColumn() {
 					</div>
 				</CardHeader>
 				<CardContent className="pt-0">
-					<div className="flex justify-between items-center gap-4 text-purple-700 text-sm">
+					<div className="flex justify-between items-center gap-4 text-purple-700 dark:text-purple-300 text-sm">
 						<div className="flex items-center gap-1">
 							<TrendingUp className="w-4 h-4" />
 							<span>{inProgressGoals.length} em andamento</span>
@@ -153,7 +153,7 @@ export function GoalColumn() {
 						</div>
 						<Tooltip>
 							<TooltipTrigger asChild>
-								<Info className="w-4 h-4 text-purple-500 hover:text-purple-700 transition-colors cursor-help" />
+								<Info className="w-4 h-4 text-purple-500 hover:text-purple-700 dark:text-purple-400 dark:hover:text-purple-200 transition-colors cursor-help" />
 							</TooltipTrigger>
 							<TooltipContent side="bottom" align="end" className="max-w-xs">
 								<h1><TargetIcon className="inline-block mr-1 w-3 h-3" />Foco: objetivo</h1>
@@ -167,20 +167,20 @@ export function GoalColumn() {
 
 			{/* Loading State */}
 			{loading && (
-				<Card className="bg-blue-50 border-blue-200">
+				<Card className="bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-900">
 					<CardContent className="py-8 text-center">
-						<div className="mx-auto mb-3 border-4 border-blue-600 border-t-transparent rounded-full w-8 h-8 animate-spin"></div>
-						<p className="text-blue-600">Carregando metas...</p>
+						<div className="mx-auto mb-3 border-4 border-blue-600 dark:border-blue-400 border-t-transparent dark:border-t-transparent rounded-full w-8 h-8 animate-spin"></div>
+						<p className="text-blue-600 dark:text-blue-300">Carregando metas...</p>
 					</CardContent>
 				</Card>
 			)}
 
 			{/* Error State */}
 			{error && (
-				<Card className="bg-red-50 border-red-200">
+				<Card className="bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-900">
 					<CardContent className="py-8 text-center">
-						<AlertTriangle className="mx-auto mb-3 w-8 h-8 text-red-500" />
-						<p className="text-red-600">Erro ao carregar metas: {error}</p>
+						<AlertTriangle className="mx-auto mb-3 w-8 h-8 text-red-500 dark:text-red-400" />
+						<p className="text-red-600 dark:text-red-400">Erro ao carregar metas: {error}</p>
 					</CardContent>
 				</Card>
 			)}
@@ -190,7 +190,7 @@ export function GoalColumn() {
 				<div className="space-y-4">
 					{overdueGoals.length > 0 && (
 						<div>
-							<h3 className="flex items-center gap-1 mb-2 font-semibold text-red-600 text-sm">
+							<h3 className="flex items-center gap-1 mb-2 font-semibold text-red-600 dark:text-red-400 text-sm">
 								<AlertTriangle className="w-4 h-4" />
 								Metas Atrasadas
 							</h3>
@@ -210,7 +210,7 @@ export function GoalColumn() {
 
 					{inProgressGoals.length > 0 && (
 						<div>
-							{/* <h3 className="flex items-center gap-1 mb-2 font-semibold text-blue-600 text-sm">
+							{/* <h3 className="flex items-center gap-1 mb-2 font-semibold text-blue-600 dark:text-blue-400 text-sm">
 								<Target className="w-4 h-4" />
 								Em Andamento
 							</h3> */}
@@ -231,13 +231,13 @@ export function GoalColumn() {
 
 					{/* Mostrar card de "nenhuma meta" quando não há metas ativas (em andamento ou atrasadas) */}
 					{(inProgressGoals.length === 0 && overdueGoals.length === 0) && (
-						<Card className="bg-gray-50 border-gray-300 border-dashed">
+						<Card className="bg-muted/40 border-border border-dashed">
 							<CardContent className="py-8 text-center">
-								<Target className="mx-auto mb-3 w-12 h-12 text-gray-400" />
-								<h3 className="mb-2 font-medium text-gray-600 text-lg">
+								<Target className="mx-auto mb-3 w-12 h-12 text-muted-foreground/60" />
+								<h3 className="mb-2 font-medium text-foreground/80 text-lg">
 									Nenhuma meta definida
 								</h3>
-								<p className="mb-4 text-gray-500">
+								<p className="mb-4 text-muted-foreground">
 									Comece criando sua primeira meta para organizar
 									seus objetivos
 								</p>
@@ -246,7 +246,7 @@ export function GoalColumn() {
 										setEditingGoal(null);
 										setIsFormOpen(true);
 									}}
-									className="bg-purple-600 hover:bg-purple-700"
+									className="bg-purple-600 hover:bg-purple-700 text-white"
 								>
 									<Plus className="mr-2 w-4 h-4" />
 									Criar Primeira Meta

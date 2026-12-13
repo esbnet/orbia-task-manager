@@ -231,7 +231,7 @@ export const HabitCard = memo(function HabitCard({
 								<div className="font-medium text-gray-700 dark:text-gray-300 text-sm">
 									Atividade Atual
 								</div>
-								<div className="flex flex-wrap gap-3 text-gray-600 text-sm">
+								<div className="flex flex-wrap gap-3 text-gray-600 dark:text-gray-400 text-sm">
 									{currentCount > 0 && (
 										<div className="flex items-center gap-1 min-w-0">
 											<TrendingUp className="flex-shrink-0 w-4 h-4" />
