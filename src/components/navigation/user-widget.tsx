@@ -70,7 +70,7 @@ export function UserWidget() {
         <DropdownMenuTrigger asChild>
           <Button variant="outline" className="flex items-center gap-2 bg-white dark:bg-gray-800 shadow-lg">
             <Avatar className="w-6 h-6">
-              <AvatarImage src={user?.image || ""} />
+              <AvatarImage src={user?.image || ""} alt={user?.name || ""} />
               <AvatarFallback className="text-xs">{initials}</AvatarFallback>
             </Avatar>
             <span className="hidden md:block text-sm">{user?.name || "Usuário"}</span>

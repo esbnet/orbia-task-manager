@@ -136,7 +136,7 @@ export function IndicatorsDashboard() {
 
         // Calcular o streak
         let activeStreak = 0;
-        let currentDate = new Date(today);
+        const currentDate = new Date(today);
 
         for (const activityDate of activityDates) {
             if (activityDate.getTime() === currentDate.getTime()) {

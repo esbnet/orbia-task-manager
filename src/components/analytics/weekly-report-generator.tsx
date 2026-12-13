@@ -348,7 +348,7 @@ export function WeeklyReportGenerator() {
               </li>
               <li className="flex items-start gap-2">
                 <span className="text-green-500">•</span>
-                <span>Continue priorizando a categoria "{currentWeek.topCategories[0]}"</span>
+                <span>Continue priorizando a categoria &ldquo;{currentWeek.topCategories[0]}&rdquo;</span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="text-orange-500">•</span>
