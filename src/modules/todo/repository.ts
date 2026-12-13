@@ -34,4 +34,6 @@ export interface TodoRepository {
 
 export interface TodoLogRepository {
     create(data: TodoLogCreateData): Promise<TodoLog>;
+    /** Conclusões das tarefas do usuário, a partir de `since` (todas, sem `since`), mais recentes primeiro. */
+    findByUser(userId: string, since?: Date): Promise<TodoLog[]>;
 }

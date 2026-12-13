@@ -138,7 +138,7 @@ Exemplo (listar tarefas):
 | Área | Rotas | Implementação |
 |---|---|---|
 | Todos | `/api/todos`, `/api/todos/[id]/complete`, `/api/todos/[id]/complete-pontual`, `/api/todos/[id]/end-recurrence` e `resume-recurrence`, `/api/todos/ended` (tarefas com `endedAt` saem das listas e podem ser retomadas), `/api/todos/day-plan`, `/api/todos/[id]/focus` | `TodoModule` |
-| Logs de todo | `/api/todo-logs`, `/api/todos/logs/count` | `PrismaTodoLogRepository` direto |
+| Logs de todo | `/api/todo-logs` (só leitura; `since` limita o período), `/api/todos/logs/count` — ambos só do usuário | `TodoModule` |
 | Subtarefas | `/api/todo-subtasks` | Use cases de `application/todo-subtask` + repositórios Prisma |
 | Hábitos | `/api/habits`, `/api/habits/[id]` e subrotas (`archive`, `complete`, `register`, `stats`), `available`, `reorder`, `register`, `tags`, `tags/stats`, `cleanup-periods` | `HabitModule` |
 | Logs/períodos de hábito | `/api/habit-logs`, `/api/habit-periods` (só do usuário; `since` limita os registros) | `HabitModule` |
@@ -216,7 +216,7 @@ Em `docs/`:
 
 ## Pontos de Atenção / Dívida Técnica
 
-- **Migração incompleta**: convivem facades de `modules/`, use cases de `application/`, `UseCaseFactory` e rotas que acessam o Prisma diretamente (`analytics/performance`, `analytics/advanced`, `todo-logs`).
+- **Migração incompleta**: convivem facades de `modules/`, use cases de `application/`, `UseCaseFactory` e rotas que acessam o Prisma diretamente (`analytics/performance`, `analytics/advanced`).
 - **Cobertura de testes baixa**: 11 arquivos; a maior parte dos módulos ainda não tem testes.
 - **Sem persistência de tempo**: `/api/time-tracking` não grava nada (o POST simula sucesso e o GET devolve um registro fixo). As telas de Tempo, Organizador, Modo Foco e Estimador usam tempos estimados pela dificuldade (`src/lib/todo-estimate.ts`), e as tarefas do Estimador ficam só na memória da página.
 - **Renomear tag não atualiza os vínculos**: todos, hábitos e metas guardam o *nome* da tag (arrays de string), não o id. Ao renomear ou excluir uma tag, os itens continuam com o nome antigo.

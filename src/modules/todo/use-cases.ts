@@ -73,6 +73,15 @@ export async function createCompletionLog(
     });
 }
 
+/** Conclusões das tarefas do usuário, a partir de `since`. */
+export async function listCompletionLogs(
+    logRepo: TodoLogRepository,
+    userId: string,
+    since?: Date,
+): Promise<TodoLog[]> {
+    return logRepo.findByUser(userId, since);
+}
+
 // ---- List ----
 
 export async function listTodos(repo: TodoRepository): Promise<Todo[]> {

@@ -28,6 +28,7 @@ import {
     deleteTodo,
     endTodoRecurrence,
     getDayPlan,
+    listCompletionLogs,
     listEndedTodos,
     listTodos,
     resumeTodoRecurrence,
@@ -92,6 +93,9 @@ const todoLogRepo: TodoLogRepository = {
     async create(data) {
         return _todoLogRepo.create(data) as Promise<TodoLog>;
     },
+    async findByUser(userId, since) {
+        return _todoLogRepo.findByUser(userId, since);
+    },
 };
 
 // ---- Facade ----
@@ -130,6 +134,11 @@ export const TodoModule = {
     /** Tarefas com recorrência interrompida, da mais recente para a mais antiga. */
     listEnded(): Promise<Todo[]> {
         return listEndedTodos(todoRepo);
+    },
+
+    /** Conclusões de tarefas do usuário, a partir de `since` (todas, sem `since`). */
+    logs(userId: string, since?: Date): Promise<TodoLog[]> {
+        return listCompletionLogs(todoLogRepo, userId, since);
     },
 
     /** Põe a tarefa no foco de hoje (máximo de 3 por dia). */

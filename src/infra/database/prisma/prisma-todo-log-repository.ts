@@ -10,6 +10,18 @@ export class PrismaTodoLogRepository implements TodoLogRepository {
 		return logs.map(this.toDomain);
 	}
 
+	/** Conclusões das tarefas do usuário, a partir de `since`, mais recentes primeiro. */
+	async findByUser(userId: string, since?: Date): Promise<TodoLog[]> {
+		const logs = await prisma.todoLog.findMany({
+			where: {
+				todo: { userId },
+				...(since && { completedAt: { gte: since } }),
+			},
+			orderBy: { completedAt: "desc" },
+		});
+		return logs.map(this.toDomain);
+	}
+
 	async create(data: Omit<TodoLog, "id" | "createdAt">): Promise<TodoLog> {
 		const log = await prisma.todoLog.create({
 			data: {
