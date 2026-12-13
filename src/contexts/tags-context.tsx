@@ -73,8 +73,15 @@ export function TagsProvider({ children }: TagsProviderProps) {
 		const response = await fetch("/api/tags", {
 			method: "PATCH",
 			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify(tagToUpdate),
+			body: JSON.stringify({
+				id: tagToUpdate.id,
+				name: tagToUpdate.name,
+				color: tagToUpdate.color,
+			}),
 		});
+		if (!response.ok) {
+			throw new Error("Erro ao atualizar tag");
+		}
 		const { tag: updatedTag } = await response.json();
 		queryClient.setQueryData<Tag[]>(["tags"], (previous = []) =>
 			previous.map((tag) => (tag.id === updatedTag.id ? updatedTag : tag)),
@@ -85,7 +92,12 @@ export function TagsProvider({ children }: TagsProviderProps) {
 
 	const deleteTag = async (id: string) => {
 		assertAuthenticated();
-		await fetch(`/api/tags?id=${id}`, { method: "DELETE" });
+		const response = await fetch(`/api/tags?id=${encodeURIComponent(id)}`, {
+			method: "DELETE",
+		});
+		if (!response.ok) {
+			throw new Error("Erro ao remover tag");
+		}
 		queryClient.setQueryData<Tag[]>(["tags"], (previous = []) =>
 			previous.filter((tag) => tag.id !== id),
 		);

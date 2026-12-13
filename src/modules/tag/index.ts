@@ -73,11 +73,11 @@ export const TagModule = {
     create(input: CreateTagInput): Promise<Tag> {
         return createTag(_repo, input);
     },
-    update(input: UpdateTagInput & Pick<Tag, "name" | "color">): Promise<Tag> {
-        return updateTag(_repo, input);
+    update(userId: string, input: UpdateTagInput): Promise<Tag | null> {
+        return updateTag(_repo, userId, input);
     },
-    delete(id: string): Promise<void> {
-        return deleteTag(_repo, id);
+    delete(userId: string, id: string): Promise<boolean> {
+        return deleteTag(_repo, userId, id);
     },
 };
 
