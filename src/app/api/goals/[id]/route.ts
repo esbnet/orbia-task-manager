@@ -72,6 +72,8 @@ export async function GET(
  *               priority: { type: string, enum: [LOW, MEDIUM, HIGH, URGENT] }
  *               status: { type: string, enum: [IN_PROGRESS, COMPLETED, CANCELLED] }
  *               tags: { type: array, items: { type: string } }
+ *               obstacle: { type: string, maxLength: 500, description: "Obstáculo provável (WOOP)" }
+ *               actionPlan: { type: string, maxLength: 500, description: "Quando [obstáculo], eu vou [ação]" }
  *               attachedTasks:
  *                 type: array
  *                 items:

@@ -39,6 +39,7 @@
 - ✅ Metas com data-alvo, prioridade e status
 - ✅ Etapas (milestones) com data: o progresso da meta é a fração de etapas concluídas
 - ✅ Ritmo da meta (adiantada, no ritmo, atrasada) comparando as etapas concluídas com as previstas até hoje
+- ✅ Plano de ação (WOOP / "se… então…"): obstáculo provável e reação planejada, lembrados no card quando a meta atrasa
 - ✅ Vínculo de tarefas e hábitos a uma meta
 
 #### 🏷️ **Sistema de Tags**

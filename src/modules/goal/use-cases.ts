@@ -98,6 +98,8 @@ export async function createGoal(
         status: "IN_PROGRESS",
         priority: input.priority ?? "MEDIUM",
         tags: input.tags ?? [],
+        obstacle: input.obstacle?.trim() ?? "",
+        actionPlan: input.actionPlan?.trim() ?? "",
         userId: input.userId,
     });
 
@@ -135,6 +137,8 @@ export async function updateGoal(
         ...(input.priority !== undefined && { priority: input.priority }),
         ...(input.status !== undefined && { status: input.status }),
         ...(input.tags !== undefined && { tags: input.tags }),
+        ...(input.obstacle !== undefined && { obstacle: input.obstacle.trim() }),
+        ...(input.actionPlan !== undefined && { actionPlan: input.actionPlan.trim() }),
         updatedAt: new Date(),
     });
 

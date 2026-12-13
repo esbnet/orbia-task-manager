@@ -149,6 +149,8 @@ export class PrismaGoalRepository implements GoalRepository {
 				status: data.status,
 				priority: data.priority,
 				tags: data.tags,
+				obstacle: data.obstacle ?? "",
+				actionPlan: data.actionPlan ?? "",
 				userId,
 			},
 		});
@@ -169,6 +171,9 @@ export class PrismaGoalRepository implements GoalRepository {
 				status: goal.status,
 				priority: goal.priority,
 				tags: goal.tags,
+				// undefined mantém o valor gravado
+				obstacle: goal.obstacle,
+				actionPlan: goal.actionPlan,
 			},
 		});
 
@@ -467,6 +472,8 @@ export class PrismaGoalRepository implements GoalRepository {
 		status: string;
 		priority: string;
 		tags: string[];
+		obstacle: string;
+		actionPlan: string;
 		userId: string;
 		createdAt: Date;
 		updatedAt: Date;
@@ -479,6 +486,8 @@ export class PrismaGoalRepository implements GoalRepository {
 			status: goal.status as Goal["status"],
 			priority: goal.priority as Goal["priority"],
 			tags: goal.tags,
+			obstacle: goal.obstacle,
+			actionPlan: goal.actionPlan,
 			userId: goal.userId,
 			createdAt: goal.createdAt,
 			updatedAt: goal.updatedAt,

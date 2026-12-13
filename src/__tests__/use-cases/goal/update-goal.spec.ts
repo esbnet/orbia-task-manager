@@ -1,7 +1,14 @@
-import { updateGoalSchema } from "@/infra/validation/schemas";
+import {
+	goalActionPlanSchema,
+	updateGoalSchema,
+} from "@/infra/validation/schemas";
 import type { GoalRepository } from "@/modules/goal/repository";
 import type { Goal } from "@/modules/goal/types";
-import { GoalNotFoundError, updateGoal } from "@/modules/goal/use-cases";
+import {
+	GoalNotFoundError,
+	createGoal,
+	updateGoal,
+} from "@/modules/goal/use-cases";
 import { describe, expect, it } from "vitest";
 
 function makeGoal(overrides: Partial<Goal> = {}): Goal {
@@ -106,5 +113,96 @@ describe("validação do PUT de metas", () => {
 		expect(
 			updateGoalSchema.safeParse({ targetDate: "amanhã" }).success,
 		).toBe(false);
+	});
+});
+
+describe("plano de ação da meta", () => {
+	it("cria a meta com obstáculo e plano, sem espaços nas pontas", async () => {
+		let created: Omit<Goal, "id" | "createdAt" | "updatedAt"> | undefined;
+		const repo = {
+			create: async (
+				data: Omit<Goal, "id" | "createdAt" | "updatedAt">,
+			) => {
+				created = data;
+				return {
+					...data,
+					id: "goal-2",
+					createdAt: new Date(),
+					updatedAt: new Date(),
+				};
+			},
+		} as unknown as GoalRepository;
+
+		await createGoal(repo, {
+			title: "Correr 5 km",
+			targetDate: new Date("2026-07-01T12:00:00-03:00"),
+			userId: "user-1",
+			obstacle: "  Chegar cansado do trabalho ",
+			actionPlan: " Quando chegar cansado, corro só 10 minutos ",
+		});
+
+		expect(created).toMatchObject({
+			obstacle: "Chegar cansado do trabalho",
+			actionPlan: "Quando chegar cansado, corro só 10 minutos",
+		});
+	});
+
+	it("sem plano na criação, grava vazio", async () => {
+		let created: Omit<Goal, "id" | "createdAt" | "updatedAt"> | undefined;
+		const repo = {
+			create: async (
+				data: Omit<Goal, "id" | "createdAt" | "updatedAt">,
+			) => {
+				created = data;
+				return {
+					...data,
+					id: "goal-2",
+					createdAt: new Date(),
+					updatedAt: new Date(),
+				};
+			},
+		} as unknown as GoalRepository;
+
+		await createGoal(repo, {
+			title: "Ler 12 livros",
+			targetDate: new Date("2026-12-31T12:00:00-03:00"),
+			userId: "user-1",
+		});
+
+		expect(created).toMatchObject({ obstacle: "", actionPlan: "" });
+	});
+
+	it("edita o plano e mantém o que não foi enviado", async () => {
+		const { repo, saved } = setup([
+			makeGoal({
+				obstacle: "Falta de tempo",
+				actionPlan: "Quando faltar tempo, corro 10 minutos",
+			}),
+		]);
+
+		await updateGoal(repo, {
+			id: "goal-1",
+			actionPlan: " Quando faltar tempo, corro no almoço ",
+		});
+		expect(saved[0]).toMatchObject({
+			obstacle: "Falta de tempo",
+			actionPlan: "Quando faltar tempo, corro no almoço",
+		});
+
+		await updateGoal(repo, { id: "goal-1", obstacle: "", actionPlan: "" });
+		expect(saved[1]).toMatchObject({ obstacle: "", actionPlan: "" });
+	});
+
+	it("recusa textos acima de 500 caracteres", () => {
+		const longText = "a".repeat(501);
+		expect(updateGoalSchema.safeParse({ obstacle: longText }).success).toBe(
+			false,
+		);
+		expect(
+			goalActionPlanSchema.safeParse({ actionPlan: longText }).success,
+		).toBe(false);
+		expect(goalActionPlanSchema.parse({ obstacle: " Cansaço " })).toEqual({
+			obstacle: "Cansaço",
+		});
 	});
 });

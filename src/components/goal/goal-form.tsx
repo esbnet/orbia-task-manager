@@ -42,6 +42,7 @@ import { ptBR } from "date-fns/locale";
 import { toast } from "sonner";
 import { MultiSelect } from "../ui/multi-select";
 import { SpinCircle } from "../ui/spin-circle";
+import { GoalActionPlanFields } from "./goal-action-plan";
 import { GoalMilestoneDrafts, type MilestoneDraft } from "./goal-milestone-drafts";
 
 interface AttachedTask {
@@ -84,6 +85,9 @@ interface GoalFormData {
 	priority: Goal["priority"];
 	tags: string[];
 	attachedTasks: Array<{ taskId: string; taskType: "habit" | "todo" }>;
+	/** Plano de ação (WOOP): obstáculo provável e reação planejada. */
+	obstacle: string;
+	actionPlan: string;
 }
 
 interface GoalFormSubmitData extends GoalFormData {
@@ -112,6 +116,8 @@ export function GoalForm({ goal, onSubmit, onCancel, open = true, isLoading = fa
 		priority: "MEDIUM",
 		tags: [],
 		attachedTasks: [],
+		obstacle: "",
+		actionPlan: "",
 	});
 	const [milestoneDrafts, setMilestoneDrafts] = useState<MilestoneDraft[]>([]);
 	const isEditing = Boolean(goal?.id);
@@ -127,6 +133,8 @@ export function GoalForm({ goal, onSubmit, onCancel, open = true, isLoading = fa
 				priority: goal.priority,
 				tags: goal.tags,
 				attachedTasks: [],
+				obstacle: goal.obstacle ?? "",
+				actionPlan: goal.actionPlan ?? "",
 			});
 		} else {
 			// Modo criação: limpar todos os campos
@@ -138,6 +146,8 @@ export function GoalForm({ goal, onSubmit, onCancel, open = true, isLoading = fa
 				priority: "MEDIUM",
 				tags: [],
 				attachedTasks: [],
+				obstacle: "",
+				actionPlan: "",
 			});
 		}
 	}, [goal?.id, goal?.title, goal?.description, goal?.targetDate, goal?.priority, goal?.tags, goal]);
@@ -179,6 +189,8 @@ export function GoalForm({ goal, onSubmit, onCancel, open = true, isLoading = fa
 					priority: "MEDIUM",
 					tags: [],
 					attachedTasks: [],
+					obstacle: "",
+					actionPlan: "",
 				});
 			}
 		}
@@ -337,6 +349,14 @@ export function GoalForm({ goal, onSubmit, onCancel, open = true, isLoading = fa
 							disabled={isLoadingAttachedTasks}
 						/>
 					</div>
+
+					<GoalActionPlanFields
+						obstacle={formData.obstacle}
+						actionPlan={formData.actionPlan}
+						onChange={(changes) =>
+							setFormData((prev) => ({ ...prev, ...changes }))
+						}
+					/>
 
 					{!isEditing && (
 						<GoalMilestoneDrafts

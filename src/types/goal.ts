@@ -12,6 +12,10 @@ export interface Goal {
 	priority: GoalPriority;
 	category: GoalCategory;
 	tags: string[];
+	/** Obstáculo provável (WOOP). Vazio quando não definido. */
+	obstacle?: string;
+	/** Reação planejada: "Quando [obstáculo], eu vou [ação]". Vazio quando não definido. */
+	actionPlan?: string;
 	createdAt: Date;
 	updatedAt: Date;
 }

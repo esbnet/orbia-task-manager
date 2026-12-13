@@ -1,6 +1,9 @@
 import { auth } from "@/auth";
 import { InputSanitizer } from "@/infra/validation/input-sanitizer";
-import { initialMilestonesSchema } from "@/infra/validation/schemas";
+import {
+	goalActionPlanSchema,
+	initialMilestonesSchema,
+} from "@/infra/validation/schemas";
 import type { Goal } from "@/modules/goal";
 import { GoalModule } from "@/modules/goal";
 import type { NextRequest } from "next/server";
@@ -202,6 +205,14 @@ export async function GET(request: NextRequest) {
  *                     targetDate:
  *                       type: string
  *                       format: date
+ *               obstacle:
+ *                 type: string
+ *                 maxLength: 500
+ *                 description: Plano de ação (WOOP). O que pode impedir a meta.
+ *               actionPlan:
+ *                 type: string
+ *                 maxLength: 500
+ *                 description: Reação planejada, no formato "Quando [obstáculo], eu vou [ação]".
  *     responses:
  *       201:
  *         description: Meta criada
@@ -242,6 +253,17 @@ export async function POST(request: NextRequest) {
 		if (!initialMilestones.success) {
 			return NextResponse.json(
 				{ error: initialMilestones.error.issues },
+				{ status: 400 },
+			);
+		}
+
+		const actionPlan = goalActionPlanSchema.safeParse({
+			obstacle: body.obstacle,
+			actionPlan: body.actionPlan,
+		});
+		if (!actionPlan.success) {
+			return NextResponse.json(
+				{ error: actionPlan.error.issues },
 				{ status: 400 },
 			);
 		}
@@ -313,6 +335,8 @@ export async function POST(request: NextRequest) {
 			userId: sanitizedUserId,
 			attachedTasks: validatedAttachedTasks,
 			milestones: initialMilestones.data,
+			obstacle: actionPlan.data.obstacle,
+			actionPlan: actionPlan.data.actionPlan,
 		});
 
 		return NextResponse.json(goal, { status: 201 });

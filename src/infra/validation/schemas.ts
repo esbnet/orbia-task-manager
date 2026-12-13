@@ -89,6 +89,15 @@ const goalDateSchema = z.union([
 		.transform((date) => new Date(date)),
 ]);
 
+/** Plano de ação da meta (WOOP): textos curtos e opcionais. */
+const actionPlanTextSchema = z.string().trim().max(500);
+
+/** Plano de ação aceito na criação da meta. */
+export const goalActionPlanSchema = z.object({
+	obstacle: actionPlanTextSchema.optional(),
+	actionPlan: actionPlanTextSchema.optional(),
+});
+
 /** Corpo do PUT /api/goals/{id}. Campos desconhecidos são descartados. */
 export const updateGoalSchema = z.object({
 	title: z.string().trim().min(1, "Título é obrigatório").max(500).optional(),
@@ -97,6 +106,8 @@ export const updateGoalSchema = z.object({
 	priority: z.enum(["LOW", "MEDIUM", "HIGH", "URGENT"]).optional(),
 	status: z.enum(["IN_PROGRESS", "COMPLETED", "CANCELLED"]).optional(),
 	tags: z.array(z.string().max(100)).max(50).optional(),
+	obstacle: actionPlanTextSchema.optional(),
+	actionPlan: actionPlanTextSchema.optional(),
 	attachedTasks: z
 		.array(
 			z.object({
