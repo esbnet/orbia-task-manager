@@ -42,9 +42,10 @@ export async function POST(
 		if (error instanceof z.ZodError) {
 			return Response.json({ error: error.issues }, { status: 400 });
 		}
-		return Response.json(
-			{ error: error instanceof Error ? error.message : "Erro interno do servidor" },
-			{ status: 500 }
-		);
+		if (error instanceof Error && error.message.includes("not found")) {
+			return Response.json({ error: "Tarefa não encontrada" }, { status: 404 });
+		}
+		console.error("Erro ao alternar conclusão da tarefa:", error);
+		return Response.json({ error: "Erro interno do servidor" }, { status: 500 });
 	}
 }

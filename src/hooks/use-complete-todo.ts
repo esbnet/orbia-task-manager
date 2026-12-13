@@ -1,5 +1,9 @@
 import type { Todo } from "@/domain/entities/todo";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+	type QueryClient,
+	useMutation,
+	useQueryClient,
+} from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAuthenticatedApi } from "./use-authenticated-api";
 import { useSound } from "./use-sound";
@@ -8,12 +12,25 @@ import { todoKeys } from "./use-todos";
 
 // Hook unificado que usa o mesmo endpoint toggle para completar/descompletar
 
+// Aguarda o recarregamento das listas: enquanto isso a mutation segue pendente
+// e o botão continua desativado, evitando um segundo clique sobre dados antigos.
+function refreshTodoQueries(queryClient: QueryClient) {
+	return Promise.all([
+		queryClient.invalidateQueries({ queryKey: todoKeys.all }),
+		queryClient.invalidateQueries({ queryKey: taskCountKeys.counts() }),
+		queryClient.invalidateQueries({ queryKey: ["today-tasks"] }),
+		queryClient.invalidateQueries({ queryKey: ["weekly-evolution"] }),
+	]);
+}
+
 export function useCompleteTodo() {
 	const queryClient = useQueryClient();
 	const { playComplete } = useSound();
 	const { assertAuthenticated } = useAuthenticatedApi();
 
 	return useMutation({
+		// Concluir não é idempotente: repetir a requisição gera log duplicado ou erro.
+		retry: false,
 		mutationFn: async (todo: Todo): Promise<Todo> => {
 			assertAuthenticated();
 			const endpoint = todo.todoType.isPontual()
@@ -32,18 +49,16 @@ export function useCompleteTodo() {
 			const result = await response.json();
 			return result.todo;
 		},
-		onSuccess: (updatedTodo) => {
+		onSuccess: async (updatedTodo) => {
 			playComplete();
 			queryClient.setQueryData(todoKeys.detail(updatedTodo.id), updatedTodo);
-			queryClient.invalidateQueries({ queryKey: todoKeys.all });
-			queryClient.invalidateQueries({ queryKey: taskCountKeys.counts() });
-			queryClient.invalidateQueries({ queryKey: ["today-tasks"] });
-			queryClient.invalidateQueries({ queryKey: ["weekly-evolution"] });
 
 			toast.success("Tarefa concluída com sucesso!");
+			await refreshTodoQueries(queryClient);
 		},
-		onError: (error) => {
+		onError: async (error) => {
 			toast.error(error.message || "Erro ao completar tarefa");
+			await refreshTodoQueries(queryClient);
 		},
 	});
 }
@@ -54,6 +69,8 @@ export function useIncompleteTodo() {
 	const { assertAuthenticated } = useAuthenticatedApi();
 
 	return useMutation({
+		// O endpoint alterna o estado: repetir a requisição desfaria a ação.
+		retry: false,
 		mutationFn: async (id: string): Promise<Todo> => {
 			assertAuthenticated();
 			const response = await fetch(`/api/todos/${id}/complete`, {
@@ -68,18 +85,16 @@ export function useIncompleteTodo() {
 			const result = await response.json();
 			return result.todo;
 		},
-		onSuccess: (updatedTodo) => {
+		onSuccess: async (updatedTodo) => {
 			playUpdate();
 			queryClient.setQueryData(todoKeys.detail(updatedTodo.id), updatedTodo);
-			queryClient.invalidateQueries({ queryKey: todoKeys.all });
-			queryClient.invalidateQueries({ queryKey: taskCountKeys.counts() });
-			queryClient.invalidateQueries({ queryKey: ["today-tasks"] });
-			queryClient.invalidateQueries({ queryKey: ["weekly-evolution"] });
 
 			toast.success("Tarefa desmarcada com sucesso!");
+			await refreshTodoQueries(queryClient);
 		},
-		onError: (error) => {
+		onError: async (error) => {
 			toast.error(error.message || "Erro ao desmarcar tarefa");
+			await refreshTodoQueries(queryClient);
 		},
 	});
 }

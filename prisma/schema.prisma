@@ -11,10 +11,11 @@ model Habit {
     title             String
     observations      String    @default("")
     difficulty        String
-    status            String    @default("active") // "active", "archived"
+    status            String    @default("Em Andamento") // "Em Andamento", "archived" ("active" é legado)
     priority          String    @default("Média")
     tags              String[]
     reset             String
+    direction         String    @default("adquirir") // "adquirir", "abandonar"
     order             Int       @default(0)
     lastCompletedDate String?
     lastCompletedAt   DateTime?

@@ -1,3 +1,4 @@
+import type { HabitsProgressSummaryView } from "@/lib/habit-progress-display";
 import { useQuery } from "@tanstack/react-query";
 import { useAuthenticatedApi } from "./use-authenticated-api";
 
@@ -36,6 +37,8 @@ export interface HabitAnalyticsData {
 		count: number;
 		completionRate: number;
 	}>;
+	/** Tendência de cada hábito rumo ao êxito (adquirir e abandonar). */
+	progress?: HabitsProgressSummaryView;
 }
 
 export function useHabitsAnalytics(timeRange: "week" | "month" | "quarter" | "year" = "month") {

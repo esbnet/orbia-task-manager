@@ -30,7 +30,7 @@ async function generateAnalyticsData(userId: string, timeRange: string) {
 
     const [habitLogs, todoLogs, goals] = await Promise.all([
         prisma.habitLog.findMany({
-            where: { habit: { userId }, completedAt: { gte: startDate, lte: now } },
+            where: { habit: { userId, direction: { not: "abandonar" } }, completedAt: { gte: startDate, lte: now } },
             include: { habit: true },
         }),
         prisma.todoLog.findMany({

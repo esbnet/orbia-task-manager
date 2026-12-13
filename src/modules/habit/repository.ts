@@ -1,7 +1,8 @@
 import type { HabitEntry } from "@/domain/entities/habit-entry";
 import type { HabitPeriod } from "@/domain/entities/habit-period";
+import type { HabitProgress } from "@/domain/services/habit-progress-service";
 import type { StreakInfo } from "@/domain/services/habit-streak-service";
-import type { Habit } from "./types";
+import type { Habit, HabitDirection } from "./types";
 
 export interface HabitRepository {
     list(): Promise<Habit[]>;
@@ -73,4 +74,25 @@ export interface GetHabitStatsOutput {
     todayEntries: number;
     averagePerPeriod: number;
     streak: StreakInfo;
+    /** Tendência rumo ao êxito, considerando se o hábito é para adquirir ou abandonar. */
+    progress: HabitProgress;
 }
+
+export interface HabitProgressItem extends HabitProgress {
+    habitId: string;
+    habitTitle: string;
+}
+
+export interface HabitsProgressSummary {
+    habits: HabitProgressItem[];
+    totals: {
+        adquirir: number;
+        abandonar: number;
+        aproximando: number;
+        afastando: number;
+        estavel: number;
+        semDados: number;
+    };
+}
+
+export type { HabitDirection, HabitProgress };

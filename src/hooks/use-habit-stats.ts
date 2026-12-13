@@ -1,3 +1,4 @@
+import type { HabitProgress } from "@/lib/habit-progress-display";
 import { useQuery } from "@tanstack/react-query";
 import { useAuthenticatedApi } from "./use-authenticated-api";
 
@@ -23,6 +24,8 @@ export interface HabitStats {
 		lastCompletedDate?: Date;
 		isActiveToday: boolean;
 	};
+	/** Tendência rumo ao êxito, considerando se o hábito é para adquirir ou abandonar. */
+	progress?: HabitProgress;
 }
 
 export function useHabitStats(habitId: string) {

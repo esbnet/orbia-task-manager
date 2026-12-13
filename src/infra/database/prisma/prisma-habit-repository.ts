@@ -24,6 +24,7 @@ export class PrismaHabitRepository implements HabitRepository {
 				priority: true,
 				tags: true,
 				reset: true,
+				direction: true,
 				order: true,
 				lastCompletedDate: true,
 				lastCompletedAt: true,
@@ -54,10 +55,11 @@ export class PrismaHabitRepository implements HabitRepository {
 				title: data.title,
 				observations: data.observations,
 				difficulty: data.difficulty,
-				status: data.status || "active",
+				status: data.status || "Em Andamento",
 				priority: data.priority || "Média",
 				tags: data.tags,
 				reset: data.reset,
+				direction: data.direction ?? "adquirir",
 				order: data.order ?? 0,
 				userId,
 			},
@@ -79,6 +81,7 @@ export class PrismaHabitRepository implements HabitRepository {
 				priority: habit.priority,
 				tags: habit.tags,
 				reset: habit.reset,
+				direction: habit.direction,
 				order: habit.order,
 				lastCompletedDate: habit.lastCompletedDate,
 				lastCompletedAt: habit.lastCompletedAt,
@@ -113,6 +116,7 @@ export class PrismaHabitRepository implements HabitRepository {
 				priority: true,
 				tags: true,
 				reset: true,
+				direction: true,
 				order: true,
 				lastCompletedDate: true,
 				lastCompletedAt: true,
@@ -224,6 +228,7 @@ export class PrismaHabitRepository implements HabitRepository {
 				priority: true,
 				tags: true,
 				reset: true,
+				direction: true,
 				order: true,
 				lastCompletedDate: true,
 				lastCompletedAt: true,
@@ -271,6 +276,7 @@ export class PrismaHabitRepository implements HabitRepository {
 		priority: string;
 		tags: string[];
 		reset: string;
+		direction: string;
 		order: number;
 		lastCompletedDate: string | null;
 		lastCompletedAt: Date | null;
@@ -289,6 +295,7 @@ export class PrismaHabitRepository implements HabitRepository {
 			priority: habit.priority as Habit["priority"],
 			tags: habit.tags,
 			reset: habit.reset as Habit["reset"],
+			direction: habit.direction === "abandonar" ? "abandonar" : "adquirir",
 			order: habit.order,
 			lastCompletedDate: habit.lastCompletedDate || undefined,
 			lastCompletedAt: habit.lastCompletedAt || undefined,

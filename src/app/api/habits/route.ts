@@ -1,4 +1,8 @@
-import { createHabitSchema, idSchema } from "@/infra/validation/schemas";
+import {
+	createHabitSchema,
+	habitDirectionSchema,
+	idSchema,
+} from "@/infra/validation/schemas";
 
 import { getCurrentUserIdWithFallback } from "@/hooks/use-current-user";
 import { InputSanitizer } from "@/infra/validation/input-sanitizer";
@@ -21,8 +25,9 @@ export async function GET() {
 		const habits = await HabitModule.list();
 		return Response.json({ habits });
 	} catch (error) {
-		// Retorna dados vazios em caso de erro para não quebrar o frontend
-		return Response.json({ habits: [] });
+		// Não mascara a falha com lista vazia: o cliente precisa saber que deve tentar de novo.
+		console.error("Erro ao listar hábitos:", error);
+		return Response.json({ error: "Erro interno do servidor" }, { status: 500 });
 	}
 }
 
@@ -83,6 +88,7 @@ export async function POST(request: NextRequest) {
 			priority: validated.priority,
 			tags: validated.tags,
 			reset: validated.reset,
+			direction: validated.direction,
 		});
 
 		return Response.json({ habit }, { status: 201 });
@@ -199,6 +205,9 @@ export async function PATCH(request: NextRequest) {
 				: existingHabit.tags,
 			reset: (habitPatch.reset ??
 				existingHabit.reset) as typeof existingHabit.reset,
+			direction: habitDirectionSchema
+				.optional()
+				.parse(habitPatch.direction) ?? existingHabit.direction,
 			createdAt: existingHabit.createdAt,
 			updatedAt: new Date(),
 			order:

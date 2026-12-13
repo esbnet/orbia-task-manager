@@ -308,6 +308,8 @@ export function useRegisterHabit() {
 			queryClient.invalidateQueries({ queryKey: taskCountKeys.counts() });
 			// Invalidate cache do gráfico de evolução semanal
 			queryClient.invalidateQueries({ queryKey: ["weekly-evolution"] });
+			// Tendência rumo ao êxito nas estatísticas, relatórios e indicadores.
+			queryClient.invalidateQueries({ queryKey: ["habits-analytics"] });
 		},
 	});
 }

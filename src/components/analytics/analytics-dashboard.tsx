@@ -28,6 +28,7 @@ import {
 } from "recharts";
 
 import { useGoals } from "@/contexts/goal-context";
+import { HabitProgressPanel } from "@/components/habit/habit-progress-panel";
 import { useHabitsAnalytics, type HabitAnalyticsData } from "@/hooks/use-habits-analytics";
 import { useTodos } from "@/hooks/use-todos";
 import { ptBR } from "date-fns/locale";
@@ -812,7 +813,7 @@ export function AnalyticsDashboard() {
 											{habitsAnalytics.totalEntries}
 										</div>
 										<p className="text-muted-foreground text-xs">
-											Registros realizados
+											Registros de hábitos a adquirir
 										</p>
 									</CardContent>
 								</Card>
@@ -829,11 +830,13 @@ export function AnalyticsDashboard() {
 											{habitsAnalytics.completionRate.toFixed(1)}%
 										</div>
 										<p className="text-muted-foreground text-xs">
-											Hábitos concluídos
+											Hábitos a adquirir concluídos
 										</p>
 									</CardContent>
 								</Card>
 							</div>
+
+							<HabitProgressPanel progress={habitsAnalytics.progress} />
 
 							{/* Habits Charts */}
 							<div className="gap-6 grid grid-cols-1 lg:grid-cols-2">

@@ -33,6 +33,7 @@ A arquitetura está em **transição**: os use cases granulares de `src/applicat
 - **Serviços de domínio**:
   - `habit-period-manager.ts`: abertura e fechamento de períodos de hábitos
   - `habit-streak-service.ts`: cálculo de sequências (streaks)
+  - `habit-progress-service.ts`: tendência rumo ao êxito. Compara a janela atual com a anterior (7 dias, 4 semanas ou ~3 meses, conforme a frequência); hábitos a **adquirir** (`direction = "adquirir"`) progridem com mais registros, hábitos a **abandonar** com menos. Variação abaixo de 10% é estável. Também calcula os dias sem ocorrência dos hábitos a abandonar
   - `habit-period-rollover.ts`: quando um período de hábito termina (dia, 7 dias ou mês), no calendário de São Paulo
   - `weekly-report-service.ts`: resumo semanal (conclusões, tempo estimado, melhor e pior dia) usado por `/api/analytics/advanced`
   - `habit-domain-service.ts`
@@ -138,7 +139,7 @@ Exemplo (listar tarefas):
 | Logs/períodos de hábito | `/api/habit-logs` (módulo), `/api/habit-periods` (Prisma direto) | misto |
 | Metas | `/api/goals`, `/api/goals/[id]`, `/api/goals/[id]/tasks`, `/api/goals/[id]/tasks/[taskId]` | `GoalModule` |
 | Tags | `/api/tags` (GET, POST, PATCH, DELETE) | `TagModule` |
-| Analytics | `/api/analytics/habits` (módulo), `/api/analytics/performance` e `/api/analytics/advanced` (Prisma direto) | misto |
+| Analytics | `/api/analytics/habits` (módulo; inclui o bloco `progress` com a tendência de cada hábito), `/api/analytics/performance` e `/api/analytics/advanced` (Prisma direto; ignoram registros de hábitos a abandonar) | misto |
 | Outros | `/api/active-tasks` (`UseCaseFactory`), `/api/time-tracking`, `/api/user/config`, `/api/docs` | variado |
 
 As rotas temporárias de debug e migração citadas em versões anteriores deste documento (`debug-session`, `auth-test`, `migrate-*`, `habits-temp`, `habits-admin`) e as rotas de daily (`/api/daily`, `/api/dailies`, `/api/daily-logs`, `/api/daily-subtasks`) **não existem mais**.
@@ -166,17 +167,19 @@ Apesar da pasta, esse arquivo não contém hooks React: são funções de servid
 
 ## Testes
 
-Hoje existem **7 arquivos de teste**:
+Hoje existem **9 arquivos de teste**:
 
 - `src/__tests__/use-cases/create-task/create-task.spec.ts`
 - `src/__tests__/use-cases/list-tasks/ListTasksUseCase.spec.ts`
 - `src/__tests__/use-cases/todo-recurrence/todo-recurrence.spec.ts`
 - `src/__tests__/use-cases/habit/register-habit.spec.ts`
+- `src/__tests__/use-cases/habit/habit-progress.spec.ts`
+- `src/__tests__/services/habit-progress-service.spec.ts`
 - `src/domain/services/__tests__/habit-streak-service.test.ts`
 - `src/domain/services/__tests__/weekly-report-service.test.ts`
 - `src/domain/services/__tests__/habit-period-rollover.test.ts`
 
-As pastas em `src/__tests__/` para outros use cases (goal, todo, todo-subtask, integration, services, repositories) existem, mas estão vazias: os testes foram removidos junto com os use cases granulares e ainda não foram reescritos para `src/modules/`.
+As pastas em `src/__tests__/` para outros use cases (goal, todo, todo-subtask, integration, repositories) existem, mas estão vazias: os testes foram removidos junto com os use cases granulares e ainda não foram reescritos para `src/modules/`.
 
 Configuração (`vitest.config.ts`): ambiente `jsdom`, `setupFiles: ./src/setupTests.ts`, plugins de React e paths do TypeScript.
 

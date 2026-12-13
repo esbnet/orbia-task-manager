@@ -119,25 +119,21 @@ export class PrismaTodoRepository implements TodoRepository {
 		}));
 	}
 	async list(): Promise<Todo[]> {
-		try {
-			const userId = await getCurrentUserId();
-			if (!userId) {
-				return [];
-			}
-
-			const todos = await prisma.todo.findMany({
-				where: { userId },
-				include: {
-					subtasks: {
-						orderBy: { order: "asc" },
-					},
-				},
-				orderBy: { order: "asc" },
-			});
-			return todos.map(this.toDomain);
-		} catch (error) {
+		const userId = await getCurrentUserId();
+		if (!userId) {
 			return [];
 		}
+
+		const todos = await prisma.todo.findMany({
+			where: { userId },
+			include: {
+				subtasks: {
+					orderBy: { order: "asc" },
+				},
+			},
+			orderBy: { order: "asc" },
+		});
+		return todos.map(this.toDomain);
 	}
 
 	async create(

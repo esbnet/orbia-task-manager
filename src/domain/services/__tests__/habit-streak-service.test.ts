@@ -14,6 +14,7 @@ describe("HabitStreakService", () => {
 		priority: "Média",
 		tags: [],
 		reset: "Diariamente",
+		direction: "adquirir",
 		createdAt: new Date("2024-01-01"),
 		updatedAt: new Date("2024-01-01"),
 		currentPeriod: null,
