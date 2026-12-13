@@ -125,7 +125,7 @@ export async function updateGoal(
     input: UpdateGoalInput,
 ): Promise<Goal> {
     const current = await repo.findById(input.id);
-    if (!current) throw new Error("Meta não encontrada");
+    if (!current) throw new GoalNotFoundError(input.id);
 
     const updated = await repo.update({
         ...current,
@@ -133,6 +133,7 @@ export async function updateGoal(
         ...(input.description !== undefined && { description: input.description }),
         ...(input.targetDate !== undefined && { targetDate: input.targetDate }),
         ...(input.priority !== undefined && { priority: input.priority }),
+        ...(input.status !== undefined && { status: input.status }),
         ...(input.tags !== undefined && { tags: input.tags }),
         updatedAt: new Date(),
     });

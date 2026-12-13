@@ -78,6 +78,7 @@ export interface UpdateGoalInput {
     description?: string;
     targetDate?: Date;
     priority?: GoalPriority;
+    status?: GoalStatus;
     tags?: string[];
     attachedTasks?: Array<{ taskId: string; taskType: "habit" | "todo" }>;
 }
