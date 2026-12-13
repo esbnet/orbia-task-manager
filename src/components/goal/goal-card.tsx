@@ -14,13 +14,17 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import type { GoalListItem } from "@/contexts/goal-context";
 import type { Goal } from "@/domain/entities/goal";
+import { getDateInSaoPaulo } from "@/lib/date-utils";
+import { describeMilestoneProgress, paceDisplay } from "@/lib/goal-progress-display";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { useState } from "react";
+import { GoalMilestoneList } from "./goal-milestone-list";
 
 interface GoalCardProps {
-	goal: Goal;
+	goal: GoalListItem;
 	onDelete?: (goalId: string) => void;
 	onEdit?: (goal: Goal) => void;
 	onStatusChange?: (
@@ -67,58 +71,8 @@ export function GoalCard({ goal, onEdit, onStatusChange }: GoalCardProps) {
 		(1000 * 60 * 60 * 24),
 	);
 
-	// Calcular progresso baseado no tempo
-	const calculateTimeProgress = () => {
-		try {
-			const now = new Date();
-			const startDate = new Date(goal.createdAt);
-			const endDate = new Date(goal.targetDate);
-
-			// Verificar se as datas são válidas
-			if (
-				Number.isNaN(startDate.getTime()) ||
-				Number.isNaN(endDate.getTime())
-			) {
-				return {
-					progress: 0,
-					background:
-						"linear-gradient(to right, #10b981 0%, #f59e0b 50%, #ef4444 100%)",
-				};
-			}
-
-			const totalTime = endDate.getTime() - startDate.getTime();
-			const elapsedTime = now.getTime() - startDate.getTime();
-
-			// Se o tempo total for negativo ou zero, retornar 0%
-			if (totalTime <= 0) {
-				return {
-					progress: 0,
-					background:
-						"linear-gradient(to right, #10b981 0%, #f59e0b 50%, #ef4444 100%)",
-				};
-			}
-
-			// Calcular progresso (garantir que fique entre 0 e 100)
-			const progress = Math.min(
-				Math.max((elapsedTime / totalTime) * 100, 0),
-				100,
-			);
-
-			// Gradiente dinâmico verde -> amarelo -> vermelho
-			const background =
-				"linear-gradient(to right, #10b981 0%, #f59e0b 50%, #ef4444 100%)";
-
-			return { progress: Math.round(progress), background };
-		} catch (error) {
-			return {
-				progress: 0,
-				background:
-					"linear-gradient(to right, #10b981 0%, #f59e0b 50%, #ef4444 100%)",
-			};
-		}
-	};
-
-	const timeProgress = calculateTimeProgress();
+	const progress = goal.progress;
+	const pace = progress ? paceDisplay[progress.pace] : null;
 
 	const handleStatusChange = async (newStatus: Goal["status"]) => {
 		// Definir qual estado de loading usar baseado na ação
@@ -203,6 +157,51 @@ export function GoalCard({ goal, onEdit, onStatusChange }: GoalCardProps) {
 			</CardHeader>
 
 			<CardContent className="py-0">
+				{goal.status === "IN_PROGRESS" && progress && pace && (
+					<div className="space-y-1.5 pt-2">
+						<div className="flex justify-between items-center gap-2 text-xs">
+							<span className="text-gray-600 dark:text-gray-400">
+								{describeMilestoneProgress(progress)}
+							</span>
+							<Badge
+								variant="outline"
+								className={`text-xs ${pace.badgeClassName}`}
+								title={pace.description}
+							>
+								{pace.label}
+							</Badge>
+						</div>
+						{progress.percent !== null && (
+							<div
+								className="bg-gray-200 dark:bg-gray-700 rounded-full w-full h-2 overflow-hidden"
+								role="progressbar"
+								aria-label="Etapas concluídas"
+								aria-valuemin={0}
+								aria-valuemax={100}
+								aria-valuenow={progress.percent}
+							>
+								<div
+									className={`h-full rounded-full transition-all duration-300 ${pace.barClassName}`}
+									style={{ width: `${progress.percent}%` }}
+								/>
+							</div>
+						)}
+						{progress.readyToComplete && (
+							<div className="flex justify-between items-center gap-2 bg-green-50 dark:bg-green-900/20 px-2 py-1.5 border border-green-200 dark:border-green-800 rounded-md text-green-800 dark:text-green-200 text-xs">
+								<span>Todas as etapas concluídas. Concluir a meta?</span>
+								<Button
+									size="sm"
+									variant="outline"
+									className="h-6 text-xs"
+									onClick={() => handleStatusChange("COMPLETED")}
+									disabled={isCompleting}
+								>
+									Concluir
+								</Button>
+							</div>
+						)}
+					</div>
+				)}
 
 				{/* Conteúdo expandido */}
 				{isExpanded && (
@@ -287,19 +286,23 @@ export function GoalCard({ goal, onEdit, onStatusChange }: GoalCardProps) {
 										</span>
 									)}
 								</div>
-								<div className="space-y-2">
-									<div className="flex justify-between text-gray-500 dark:text-gray-400 text-xs">
-										<span>Progresso do tempo</span>
-										<span>{timeProgress.progress}%</span>
+								{progress && (
+									<div className="text-gray-500 dark:text-gray-400 text-xs">
+										Tempo decorrido do prazo: {progress.timeElapsedPercent}%
+										{progress.totalMilestones > 0 &&
+											` · previstas até hoje: ${progress.expectedByToday} de ${progress.totalMilestones} etapas`}
 									</div>
-									<div className="relative bg-gray-200 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-full w-full h-3">
-										<div
-											className="bg-gradient-to-r from-green-500 to-red-500 rounded-full h-full transition-all duration-300"
-											style={{ width: `${timeProgress.progress}%` }}
-										/>
-									</div>
-								</div>
+								)}
 							</>
+						)}
+
+						{goal.milestones && (
+							<GoalMilestoneList
+								goalId={goal.id}
+								milestones={goal.milestones}
+								goalTargetDate={getDateInSaoPaulo(new Date(goal.targetDate))}
+								editable={goal.status === "IN_PROGRESS"}
+							/>
 						)}
 
 						{/* Tags */}

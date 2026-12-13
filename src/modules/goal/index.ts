@@ -1,25 +1,36 @@
+import { PrismaGoalMilestoneRepository } from "@/infra/database/prisma/prisma-goal-milestone-repository";
 import { PrismaGoalRepository } from "@/infra/database/prisma/prisma-goal-repository";
-import type { GoalRepository } from "./repository";
+import type { GoalMilestoneRepository, GoalRepository } from "./repository";
 import type {
     CreateGoalInput,
+    CreateMilestoneInput,
     Goal,
     GoalAttachedTask,
+    GoalMilestone,
+    GoalWithProgress,
     ListGoalsInput,
     UpdateGoalInput,
+    UpdateMilestoneInput,
 } from "./types";
 import {
     attachTask,
     createGoal,
+    createMilestone,
     deleteGoal,
+    deleteMilestone,
     detachTask,
     getAttachedTasks,
     getGoalById,
-    listGoals,
+    listGoalsWithProgress,
+    listMilestones,
+    reorderMilestones,
     updateAttachedTasks,
     updateGoal,
+    updateMilestone,
 } from "./use-cases";
 
 const _repo = new PrismaGoalRepository();
+const milestoneRepo: GoalMilestoneRepository = new PrismaGoalMilestoneRepository();
 
 const goalRepo: GoalRepository = {
     findById(id) { return _repo.findById(id); },
@@ -38,11 +49,27 @@ const goalRepo: GoalRepository = {
 };
 
 export const GoalModule = {
-    list(input: ListGoalsInput): Promise<Goal[]> {
-        return listGoals(goalRepo, input);
+    /** Metas com etapas e progresso calculado. */
+    list(input: ListGoalsInput): Promise<GoalWithProgress[]> {
+        return listGoalsWithProgress(goalRepo, milestoneRepo, input);
     },
     create(input: CreateGoalInput): Promise<Goal> {
-        return createGoal(goalRepo, input);
+        return createGoal(goalRepo, input, milestoneRepo);
+    },
+    listMilestones(goalId: string): Promise<GoalMilestone[]> {
+        return listMilestones(goalRepo, milestoneRepo, goalId);
+    },
+    createMilestone(input: CreateMilestoneInput): Promise<GoalMilestone> {
+        return createMilestone(goalRepo, milestoneRepo, input);
+    },
+    updateMilestone(input: UpdateMilestoneInput): Promise<GoalMilestone> {
+        return updateMilestone(goalRepo, milestoneRepo, input);
+    },
+    deleteMilestone(goalId: string, milestoneId: string): Promise<void> {
+        return deleteMilestone(goalRepo, milestoneRepo, goalId, milestoneId);
+    },
+    reorderMilestones(goalId: string, ids: string[]): Promise<void> {
+        return reorderMilestones(goalRepo, milestoneRepo, goalId, ids);
     },
     update(input: UpdateGoalInput): Promise<Goal> {
         return updateGoal(goalRepo, input);
@@ -81,3 +108,10 @@ export type {
     UpdateGoalInput
 } from "./types";
 
+
+export {
+    GoalMilestoneNotFoundError,
+    GoalNotFoundError,
+    InvalidMilestoneOrderError,
+} from "./use-cases";
+export type { GoalMilestone, GoalWithProgress } from "./types";

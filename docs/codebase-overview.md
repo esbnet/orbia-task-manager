@@ -92,6 +92,8 @@ Restam apenas os use cases que ainda não foram migrados:
   - cada ciclo é um `HabitPeriod` com contador e meta opcional; cada registro é um `HabitEntry`
   - `status`: `active` ou `archived`
 - **Metas**: `Goal`, `GoalMilestone`, `GoalTask` (vincula um `habit` ou `todo` a uma meta)
+  - o progresso vem das etapas (`GoalMilestone`), calculado em `src/domain/services/goal-progress-service.ts`: % de etapas concluídas e ritmo (`adiantada`, `no-ritmo`, `atrasada`, `sem-medida`) comparando as concluídas com as que têm data até hoje
+  - `GET /api/goals` devolve cada meta com `milestones` e `progress`; concluir a meta continua sendo ação do usuário
 - **Organização**: `Tag`
 - **Usuário e auth**: `User`, `Account`, `Session`, `VerificationToken` (NextAuth) e `UserConfig` (tema, idioma, `homeLayout`, notificações, timezone)
 
@@ -137,7 +139,7 @@ Exemplo (listar tarefas):
 | Subtarefas | `/api/todo-subtasks` | Use cases de `application/todo-subtask` + repositórios Prisma |
 | Hábitos | `/api/habits`, `/api/habits/[id]` e subrotas (`archive`, `complete`, `register`, `stats`), `available`, `reorder`, `register`, `tags`, `tags/stats`, `cleanup-periods` | `HabitModule` |
 | Logs/períodos de hábito | `/api/habit-logs` (módulo), `/api/habit-periods` (Prisma direto) | misto |
-| Metas | `/api/goals`, `/api/goals/[id]`, `/api/goals/[id]/tasks`, `/api/goals/[id]/tasks/[taskId]` | `GoalModule` |
+| Metas | `/api/goals`, `/api/goals/[id]`, `/api/goals/[id]/tasks`, `/api/goals/[id]/tasks/[taskId]`, `/api/goals/[id]/milestones`, `/api/goals/[id]/milestones/[milestoneId]`, `/api/goals/[id]/milestones/reorder` | `GoalModule` |
 | Tags | `/api/tags` (GET, POST, PATCH, DELETE) | `TagModule` |
 | Analytics | `/api/analytics/habits` (módulo; inclui o bloco `progress` com a tendência de cada hábito), `/api/analytics/performance` e `/api/analytics/advanced` (Prisma direto; ignoram registros de hábitos a abandonar) | misto |
 | Outros | `/api/active-tasks` (`UseCaseFactory`), `/api/time-tracking`, `/api/user/config`, `/api/docs` | variado |
@@ -177,6 +179,8 @@ Hoje existem **11 arquivos de teste**:
 - `src/__tests__/use-cases/habit/habit-status.spec.ts`
 - `src/__tests__/use-cases/todo/end-todo-recurrence.spec.ts`
 - `src/__tests__/services/habit-progress-service.spec.ts`
+- `src/__tests__/use-cases/goal/goal-milestones.spec.ts`
+- `src/__tests__/services/goal-progress-service.spec.ts`
 - `src/domain/services/__tests__/habit-streak-service.test.ts`
 - `src/domain/services/__tests__/weekly-report-service.test.ts`
 - `src/domain/services/__tests__/habit-period-rollover.test.ts`

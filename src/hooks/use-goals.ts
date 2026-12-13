@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { InputSanitizer } from "@/infra/validation/input-sanitizer";
-import type { Goal } from "@/types";
+import type { Goal, GoalWithProgress } from "@/types";
 import { useAuthenticatedApi } from "./use-authenticated-api";
 import { useSound } from "./use-sound";
 import { taskCountKeys } from "./use-task-counts";
@@ -23,7 +23,7 @@ export function useGoals(status?: string) {
 
 	return useQuery({
 		queryKey,
-		queryFn: async (): Promise<Goal[]> => {
+		queryFn: async (): Promise<GoalWithProgress[]> => {
 			const url = status ? `/api/goals?status=${status}` : '/api/goals';
 			const safeUrl = InputSanitizer.sanitizeForLog(url);
 			const response = await fetch(url);
@@ -76,7 +76,12 @@ export function useCreateGoal() {
 	const { assertAuthenticated } = useAuthenticatedApi();
 
 	return useMutation({
-		mutationFn: async (data: Omit<Goal, "id" | "createdAt" | "updatedAt">): Promise<Goal> => {
+		mutationFn: async (
+			data: Omit<Goal, "id" | "createdAt" | "updatedAt"> & {
+				/** Etapas iniciais; data em AAAA-MM-DD. */
+				milestones?: Array<{ title: string; targetDate?: string }>;
+			},
+		): Promise<Goal> => {
 			assertAuthenticated();
 			const response = await fetch("/api/goals", {
 				method: "POST",

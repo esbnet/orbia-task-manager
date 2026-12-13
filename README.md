@@ -37,7 +37,8 @@
 
 #### 🎯 **Metas (Goals)**
 - ✅ Metas com data-alvo, prioridade e status
-- ✅ Marcos (milestones) por meta
+- ✅ Etapas (milestones) com data: o progresso da meta é a fração de etapas concluídas
+- ✅ Ritmo da meta (adiantada, no ritmo, atrasada) comparando as etapas concluídas com as previstas até hoje
 - ✅ Vínculo de tarefas e hábitos a uma meta
 
 #### 🏷️ **Sistema de Tags**
@@ -191,6 +192,11 @@ GET    /api/goals/{id}/tasks               # Tarefas vinculadas
 POST   /api/goals/{id}/tasks               # Vincular tarefa
 PUT    /api/goals/{id}/tasks               # Substituir vínculos
 DELETE /api/goals/{id}/tasks/{taskId}      # Desvincular tarefa
+GET    /api/goals/{id}/milestones          # Listar etapas
+POST   /api/goals/{id}/milestones          # Criar etapa
+PATCH  /api/goals/{id}/milestones/{milestoneId} # Editar, concluir ou reabrir etapa
+DELETE /api/goals/{id}/milestones/{milestoneId} # Excluir etapa
+PATCH  /api/goals/{id}/milestones/reorder  # Reordenar etapas
 ```
 
 ### 🏷️ Tags

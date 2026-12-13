@@ -1,11 +1,40 @@
-import type { GoalRepository } from "./repository";
+import { GoalProgressService } from "@/domain/services/goal-progress-service";
+import type { GoalMilestoneRepository, GoalRepository } from "./repository";
 import type {
     CreateGoalInput,
+    CreateMilestoneInput,
     Goal,
     GoalAttachedTask,
+    GoalMilestone,
+    GoalWithProgress,
     ListGoalsInput,
     UpdateGoalInput,
+    UpdateMilestoneInput,
 } from "./types";
+
+/** Meta inexistente ou de outro usuário. */
+export class GoalNotFoundError extends Error {
+    constructor(id: string) {
+        super(`Meta ${id} não encontrada`);
+        this.name = "GoalNotFoundError";
+    }
+}
+
+/** Etapa inexistente, de outro usuário ou de outra meta. */
+export class GoalMilestoneNotFoundError extends Error {
+    constructor(id: string) {
+        super(`Etapa ${id} não encontrada`);
+        this.name = "GoalMilestoneNotFoundError";
+    }
+}
+
+/** A nova ordem precisa conter exatamente as etapas da meta. */
+export class InvalidMilestoneOrderError extends Error {
+    constructor() {
+        super("A nova ordem deve conter exatamente as etapas da meta");
+        this.name = "InvalidMilestoneOrderError";
+    }
+}
 
 export async function listGoals(
     repo: GoalRepository,
@@ -18,9 +47,49 @@ export async function listGoals(
     return repo.findByUserId(input.userId);
 }
 
+/** Acrescenta a cada meta suas etapas e o progresso calculado (uma consulta para todas as etapas). */
+export async function withProgress(
+    milestoneRepo: GoalMilestoneRepository,
+    goals: Goal[],
+    now: Date = new Date(),
+): Promise<GoalWithProgress[]> {
+    const milestones = await milestoneRepo.findByGoalIds(goals.map((g) => g.id));
+    const byGoal = new Map<string, GoalMilestone[]>();
+    for (const milestone of milestones) {
+        const list = byGoal.get(milestone.goalId) ?? [];
+        list.push(milestone);
+        byGoal.set(milestone.goalId, list);
+    }
+
+    return goals.map((goal) => {
+        const goalMilestones = byGoal.get(goal.id) ?? [];
+        return {
+            ...goal,
+            milestones: goalMilestones,
+            progress: GoalProgressService.calculate({
+                status: goal.status,
+                createdAt: goal.createdAt,
+                targetDate: goal.targetDate,
+                milestones: goalMilestones,
+                now,
+            }),
+        };
+    });
+}
+
+export async function listGoalsWithProgress(
+    repo: GoalRepository,
+    milestoneRepo: GoalMilestoneRepository,
+    input: ListGoalsInput,
+    now: Date = new Date(),
+): Promise<GoalWithProgress[]> {
+    return withProgress(milestoneRepo, await listGoals(repo, input), now);
+}
+
 export async function createGoal(
     repo: GoalRepository,
     input: CreateGoalInput,
+    milestoneRepo?: GoalMilestoneRepository,
 ): Promise<Goal> {
     const goal = await repo.create({
         title: input.title,
@@ -34,6 +103,18 @@ export async function createGoal(
 
     if (input.attachedTasks && input.attachedTasks.length > 0) {
         await repo.updateAttachedTasks(goal.id, input.attachedTasks);
+    }
+
+    if (milestoneRepo && input.milestones) {
+        const initial = input.milestones.filter((m) => m.title.trim().length > 0);
+        for (const [order, milestone] of initial.entries()) {
+            await milestoneRepo.create({
+                goalId: goal.id,
+                title: milestone.title.trim(),
+                targetDate: milestone.targetDate ?? goal.targetDate,
+                order,
+            });
+        }
     }
 
     return goal;
@@ -108,4 +189,105 @@ export async function updateAttachedTasks(
     tasks: Array<{ taskId: string; taskType: "habit" | "todo" }>,
 ): Promise<void> {
     return repo.updateAttachedTasks(goalId, tasks);
+}
+
+// ---- Etapas ----
+
+async function requireGoal(repo: GoalRepository, goalId: string): Promise<Goal> {
+    // findById já filtra pelo usuário da sessão.
+    const goal = await repo.findById(goalId);
+    if (!goal) throw new GoalNotFoundError(goalId);
+    return goal;
+}
+
+async function requireMilestone(
+    milestoneRepo: GoalMilestoneRepository,
+    goalId: string,
+    milestoneId: string,
+): Promise<GoalMilestone> {
+    const milestone = await milestoneRepo.findById(milestoneId);
+    if (!milestone || milestone.goalId !== goalId) {
+        throw new GoalMilestoneNotFoundError(milestoneId);
+    }
+    return milestone;
+}
+
+export async function listMilestones(
+    repo: GoalRepository,
+    milestoneRepo: GoalMilestoneRepository,
+    goalId: string,
+): Promise<GoalMilestone[]> {
+    await requireGoal(repo, goalId);
+    return milestoneRepo.findByGoalIds([goalId]);
+}
+
+/** Cria a etapa no fim da lista. Sem data, usa a data-alvo da meta. */
+export async function createMilestone(
+    repo: GoalRepository,
+    milestoneRepo: GoalMilestoneRepository,
+    input: CreateMilestoneInput,
+): Promise<GoalMilestone> {
+    const goal = await requireGoal(repo, input.goalId);
+    const existing = await milestoneRepo.findByGoalIds([goal.id]);
+    const nextOrder = existing.reduce((max, m) => Math.max(max, m.order + 1), 0);
+
+    return milestoneRepo.create({
+        goalId: goal.id,
+        title: input.title.trim(),
+        targetDate: input.targetDate ?? goal.targetDate,
+        order: nextOrder,
+    });
+}
+
+/** Edita título e data, ou marca/desmarca a etapa (preenchendo ou limpando completedAt). */
+export async function updateMilestone(
+    repo: GoalRepository,
+    milestoneRepo: GoalMilestoneRepository,
+    input: UpdateMilestoneInput,
+    now: Date = new Date(),
+): Promise<GoalMilestone> {
+    await requireGoal(repo, input.goalId);
+    const current = await requireMilestone(milestoneRepo, input.goalId, input.milestoneId);
+
+    const completionChanged =
+        input.completed !== undefined && input.completed !== current.completed;
+
+    return milestoneRepo.update(current.id, {
+        ...(input.title !== undefined && { title: input.title.trim() }),
+        ...(input.targetDate !== undefined && { targetDate: input.targetDate }),
+        ...(completionChanged && {
+            completed: input.completed,
+            completedAt: input.completed ? now : null,
+        }),
+    });
+}
+
+export async function deleteMilestone(
+    repo: GoalRepository,
+    milestoneRepo: GoalMilestoneRepository,
+    goalId: string,
+    milestoneId: string,
+): Promise<void> {
+    await requireGoal(repo, goalId);
+    await requireMilestone(milestoneRepo, goalId, milestoneId);
+    await milestoneRepo.delete(milestoneId);
+}
+
+/** Reordena as etapas; a lista precisa conter exatamente as etapas da meta. */
+export async function reorderMilestones(
+    repo: GoalRepository,
+    milestoneRepo: GoalMilestoneRepository,
+    goalId: string,
+    ids: string[],
+): Promise<void> {
+    await requireGoal(repo, goalId);
+    const existing = await milestoneRepo.findByGoalIds([goalId]);
+    const existingIds = new Set(existing.map((m) => m.id));
+    const sameSet =
+        ids.length === existing.length &&
+        new Set(ids).size === ids.length &&
+        ids.every((id) => existingIds.has(id));
+    if (!sameSet) throw new InvalidMilestoneOrderError();
+
+    await milestoneRepo.reorder(goalId, ids);
 }

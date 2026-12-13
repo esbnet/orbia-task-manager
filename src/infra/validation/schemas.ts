@@ -43,3 +43,39 @@ export const createGoalSchema = z.object({
 	status: z.enum(["pending", "in_progress", "completed", "cancelled"]).optional().default("pending"),
 	tags: z.array(z.string()).optional().default([]),
 });
+
+// Goal milestone schemas
+/** Data de calendário (AAAA-MM-DD), gravada ao meio-dia de São Paulo para não mudar de dia no UTC. */
+export const calendarDateSchema = z
+	.string()
+	.regex(/^\d{4}-\d{2}-\d{2}$/, "Use o formato AAAA-MM-DD")
+	.transform((date) => new Date(`${date}T12:00:00-03:00`))
+	.refine((date) => !Number.isNaN(date.getTime()), "Data inválida");
+
+const milestoneTitleSchema = z.string().trim().min(1, "Título é obrigatório").max(200);
+
+export const createMilestoneSchema = z.object({
+	title: milestoneTitleSchema,
+	targetDate: calendarDateSchema.optional(),
+});
+
+export const updateMilestoneSchema = z
+	.object({
+		title: milestoneTitleSchema.optional(),
+		targetDate: calendarDateSchema.optional(),
+		completed: z.boolean().optional(),
+	})
+	.refine(
+		(data) =>
+			data.title !== undefined ||
+			data.targetDate !== undefined ||
+			data.completed !== undefined,
+		"Informe ao menos um campo para atualizar",
+	);
+
+export const reorderMilestonesSchema = z.object({
+	ids: z.array(idSchema).min(1),
+});
+
+/** Etapas iniciais na criação da meta. */
+export const initialMilestonesSchema = z.array(createMilestoneSchema).max(50).optional();
