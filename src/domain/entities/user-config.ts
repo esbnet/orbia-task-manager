@@ -10,6 +10,8 @@ export interface UserConfig {
 	homeLayout: HomeLayout;
 	notifications: boolean;
 	timezone: string;
+	/** Tempo livre por dia para tarefas, em minutos (plano do dia). */
+	dailyAvailableMinutes: number;
 	createdAt: Date;
 	updatedAt: Date;
 }

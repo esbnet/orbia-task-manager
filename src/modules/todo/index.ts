@@ -11,22 +11,27 @@
  * Alterar qualquer regra de Todo = max 2 arquivos (use-cases.ts + types.ts).
  */
 
+import { DEFAULT_DAILY_AVAILABLE_MINUTES, type DayPlan } from "@/domain/services/day-plan-service";
 import { TodoTypeValueObject } from "@/domain/value-objects/todo-type";
 import { PrismaTodoLogRepository } from "@/infra/database/prisma/prisma-todo-log-repository";
 import { PrismaTodoRepository } from "@/infra/database/prisma/prisma-todo-repository";
+import { PrismaUserConfigRepository } from "@/infra/database/prisma/prisma-user-config-repository";
 import { fromDomain, toDomain } from "./adapters";
 import type { TodoLog, TodoLogRepository, TodoRepository } from "./repository";
 import type { CreateTodoInput, Todo, UpdateTodoInput } from "./types";
 import {
+    clearTodoFocus,
     completePontual,
     completeTodoWithLog,
     createCompletionLog,
     createTodo,
     deleteTodo,
     endTodoRecurrence,
+    getDayPlan,
     listEndedTodos,
     listTodos,
     resumeTodoRecurrence,
+    setTodoFocus,
     toggleTodo,
     updateTodo,
 } from "./use-cases";
@@ -35,6 +40,7 @@ import {
 
 const _todoRepo = new PrismaTodoRepository();
 const _todoLogRepo = new PrismaTodoLogRepository();
+const _userConfigRepo = new PrismaUserConfigRepository();
 
 /**
  * Adapta PrismaTodoRepository (retorna DomainTodo) para a interface
@@ -126,6 +132,25 @@ export const TodoModule = {
         return listEndedTodos(todoRepo);
     },
 
+    /** Põe a tarefa no foco de hoje (máximo de 3 por dia). */
+    focus(id: string): Promise<Todo> {
+        return setTodoFocus(todoRepo, id);
+    },
+
+    /** Tira a tarefa do foco. */
+    unfocus(id: string): Promise<Todo> {
+        return clearTodoFocus(todoRepo, id);
+    },
+
+    /** Plano do dia do usuário, com o tempo livre da configuração dele. */
+    async dayPlan(userId: string): Promise<DayPlan> {
+        const config = await _userConfigRepo.findByUserId(userId);
+        return getDayPlan(
+            todoRepo,
+            config?.dailyAvailableMinutes ?? DEFAULT_DAILY_AVAILABLE_MINUTES,
+        );
+    },
+
     /**
      * Alterna estado de conclusão (recorrente).
      * Cria log ao completar.
@@ -159,4 +184,11 @@ export const TodoModule = {
 export type { TodoLog, TodoLogRepository, TodoRepository } from "./repository";
 export type { CreateTodoInput, Todo, TodoDifficulty, TodoRecurrence, TodoSubtask, TodoType, UpdateTodoInput } from "./types";
 
-export { TodoNotFoundError, TodoNotRecurringError, isRecurringTodo } from "./use-cases";
+export {
+    DayFocusFullError,
+    TodoNotFoundError,
+    TodoNotPendingError,
+    TodoNotRecurringError,
+    isRecurringTodo,
+} from "./use-cases";
+export type { DayPlan } from "@/domain/services/day-plan-service";

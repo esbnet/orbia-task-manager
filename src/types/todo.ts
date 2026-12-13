@@ -18,6 +18,12 @@ export interface Todo {
 	recurrence: TodoRecurrence;
 	recurrenceInterval?: number; // Para recorrência customizada (ex: a cada 3 dias)
 	todoType: TodoType;
+	/** Prazo (AAAA-MM-DD), só em tarefas pontuais. null limpa na edição. */
+	dueDate?: string | null;
+	/** Duração estimada, em minutos. null limpa na edição. */
+	estimatedMinutes?: number | null;
+	/** Dia (AAAA-MM-DD) em que a tarefa é foco. */
+	focusDate?: string;
 	subtasks?: TodoSubtask[];
 }
 

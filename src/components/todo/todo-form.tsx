@@ -38,6 +38,7 @@ import { toast } from "sonner";
 import type { Todo } from "../../types";
 import { MultiSelect } from "../ui/multi-select";
 import { TodoCard } from "./todo-card";
+import { TodoPlanningFields } from "./todo-planning-fields";
 import { TodoSubtaskList } from "./todo-subtask-list";
 
 setDefaultOptions({ locale: ptBR });
@@ -73,6 +74,10 @@ export function TodoForm({
 		todo.recurrenceInterval || undefined,
 	);
 	const [todoType, setTodoType] = useState(todo.todoType || "pontual");
+	const [dueDate, setDueDate] = useState(todo.dueDate ?? "");
+	const [estimatedMinutes, setEstimatedMinutes] = useState<number | undefined>(
+		todo.estimatedMinutes ?? undefined,
+	);
 
 	const [internalOpen, setInternalOpen] = useState(false);
 	const [isLoading, setIsLoading] = useState(false);
@@ -90,13 +95,25 @@ export function TodoForm({
 		setRecurrence(todo.recurrence || "none");
 		setRecurrenceInterval(todo.recurrenceInterval || undefined);
 		setTodoType(todo.todoType || "pontual");
+		setDueDate(todo.dueDate ?? "");
+		setEstimatedMinutes(todo.estimatedMinutes ?? undefined);
 	}, [todo]);
+
+	// Prazo só em tarefas pontuais: as recorrentes vencem pelo ciclo.
+	const isPontual = recurrence === "none";
 
 	async function handleUpdateTodo(e: React.FormEvent<HTMLFormElement>) {
 		e.preventDefault();
 
 		if (!title.trim()) return;
 		if (isLoading) return;
+		if (
+			estimatedMinutes !== undefined &&
+			(estimatedMinutes < 5 || estimatedMinutes > 1440)
+		) {
+			toast.error("A duração estimada deve ficar entre 5 e 1440 minutos.");
+			return;
+		}
 
 		setIsLoading(true);
 		try {
@@ -111,6 +128,8 @@ export function TodoForm({
 					recurrence,
 					recurrenceInterval: recurrence === "custom" ? recurrenceInterval : undefined,
 					todoType: todoType,
+					dueDate: isPontual && dueDate ? dueDate : undefined,
+					estimatedMinutes,
 				} as Omit<Todo, "id" | "createdAt">);
 
 				// ✅ Limpar formulário após criação bem-sucedida
@@ -121,6 +140,8 @@ export function TodoForm({
 				setTags([]);
 				setRecurrence("none");
 				setRecurrenceInterval(undefined);
+				setDueDate("");
+				setEstimatedMinutes(undefined);
 
 				setInternalOpen(false);
 				if (onCancel) onCancel();
@@ -138,6 +159,9 @@ export function TodoForm({
 					recurrence,
 					recurrenceInterval: recurrence === "custom" ? recurrenceInterval : undefined,
 					todoType: todoType,
+					// null limpa no servidor
+					dueDate: isPontual && dueDate ? dueDate : null,
+					estimatedMinutes: estimatedMinutes ?? null,
 				}
 			});
 
@@ -320,6 +344,14 @@ export function TodoForm({
 								/>
 							</div>
 						)}
+
+						<TodoPlanningFields
+							showDueDate={isPontual}
+							dueDate={dueDate}
+							onDueDateChange={setDueDate}
+							estimatedMinutes={estimatedMinutes}
+							onEstimatedMinutesChange={setEstimatedMinutes}
+						/>
 
 						<div className="flex flex-col gap-1">
 							<Label className="font-bold">Data de início</Label>

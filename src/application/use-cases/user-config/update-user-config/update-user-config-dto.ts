@@ -7,6 +7,7 @@ export type UpdateUserConfigInput = {
 	homeLayout?: HomeLayout;
 	notifications?: boolean;
 	timezone?: string;
+	dailyAvailableMinutes?: number;
 };
 
 export type UpdateUserConfigOutput = {
@@ -18,6 +19,7 @@ export type UpdateUserConfigOutput = {
 		homeLayout: HomeLayout;
 		notifications: boolean;
 		timezone: string;
+		dailyAvailableMinutes: number;
 		createdAt: Date;
 		updatedAt: Date;
 	};

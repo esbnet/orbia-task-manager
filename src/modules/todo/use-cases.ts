@@ -5,6 +5,7 @@
  * Agora: 1 arquivo com todas as operações do módulo.
  */
 
+import { DAY_FOCUS_LIMIT, type DayPlan, DayPlanService } from "@/domain/services/day-plan-service";
 import { getTodayDateInSaoPaulo } from "@/lib/date-utils";
 import {
     isCompletedInCurrentRecurrencePeriod,
@@ -26,6 +27,22 @@ export class TodoNotRecurringError extends Error {
     constructor() {
         super("A tarefa não é recorrente");
         this.name = "TodoNotRecurringError";
+    }
+}
+
+/** Só tarefas ativas e pendentes no dia podem ser foco. */
+export class TodoNotPendingError extends Error {
+    constructor() {
+        super("A tarefa não está pendente hoje");
+        this.name = "TodoNotPendingError";
+    }
+}
+
+/** O foco do dia já tem o máximo de tarefas. */
+export class DayFocusFullError extends Error {
+    constructor() {
+        super(`O foco do dia já tem ${DAY_FOCUS_LIMIT} tarefas. Conclua ou tire uma antes de escolher outra.`);
+        this.name = "DayFocusFullError";
     }
 }
 
@@ -94,6 +111,9 @@ export async function createTodo(
         recurrence,
         recurrenceInterval: input.recurrenceInterval,
         todoType: resolveTodoType(recurrence, input.todoType),
+        // Recorrentes vencem pelo ciclo: prazo só em pontuais.
+        dueDate: recurrence === "none" ? input.dueDate : undefined,
+        estimatedMinutes: input.estimatedMinutes,
     });
 }
 
@@ -155,7 +175,61 @@ export async function updateTodo(
         recurrence: input.recurrence,
         recurrenceInterval: input.recurrenceInterval,
         todoType: resolveTodoType(input.recurrence, input.todoType),
+        // undefined mantém; null limpa. Recorrentes vencem pelo ciclo: prazo só em pontuais.
+        dueDate:
+            input.recurrence !== "none"
+                ? undefined
+                : input.dueDate === undefined
+                  ? existing.dueDate
+                  : (input.dueDate ?? undefined),
+        estimatedMinutes:
+            input.estimatedMinutes === undefined
+                ? existing.estimatedMinutes
+                : (input.estimatedMinutes ?? undefined),
     });
+}
+
+// ---- Plano do dia ----
+
+/**
+ * Põe a tarefa no foco do dia. Repetir numa tarefa já em foco não muda nada.
+ * Uma tarefa em foco num dia anterior passa para hoje (revisão do dia anterior).
+ */
+export async function setTodoFocus(
+    repo: TodoRepository,
+    id: string,
+    today: string = getTodayDateInSaoPaulo(),
+): Promise<Todo> {
+    const todo = await repo.findById(id);
+    if (!todo) throw new TodoNotFoundError(id);
+    if (todo.focusDate === today) return todo;
+    if (!DayPlanService.canBeFocus(todo, today)) throw new TodoNotPendingError();
+
+    const focusedToday = (await repo.list()).filter(
+        (other) => other.focusDate === today && other.id !== id,
+    );
+    if (focusedToday.length >= DAY_FOCUS_LIMIT) throw new DayFocusFullError();
+
+    return repo.update({ ...todo, focusDate: today });
+}
+
+/** Tira a tarefa do foco, de hoje ou de um dia anterior. */
+export async function clearTodoFocus(repo: TodoRepository, id: string): Promise<Todo> {
+    const todo = await repo.findById(id);
+    if (!todo) throw new TodoNotFoundError(id);
+    if (!todo.focusDate) return todo;
+
+    return repo.update({ ...todo, focusDate: undefined });
+}
+
+/** Plano do dia: foco, carga, prazos e pendências do foco de dias anteriores. */
+export async function getDayPlan(
+    repo: TodoRepository,
+    availableMinutes: number,
+    today: string = getTodayDateInSaoPaulo(),
+): Promise<DayPlan> {
+    const todos = await listTodos(repo);
+    return DayPlanService.calculate({ todos, today, availableMinutes });
 }
 
 // ---- Delete ----

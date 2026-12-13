@@ -13,6 +13,7 @@ export type GetUserConfigOutput = {
 		homeLayout: HomeLayout;
 		notifications: boolean;
 		timezone: string;
+		dailyAvailableMinutes: number;
 		createdAt: Date;
 		updatedAt: Date;
 	} | null;

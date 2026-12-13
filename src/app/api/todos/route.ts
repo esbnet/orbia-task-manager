@@ -64,6 +64,17 @@ export async function GET() {
  *                 type: array
  *                 items:
  *                   type: string
+ *               dueDate:
+ *                 type: string
+ *                 format: date
+ *                 nullable: true
+ *                 description: Prazo (AAAA-MM-DD), só em tarefas pontuais. null limpa na edição.
+ *               estimatedMinutes:
+ *                 type: integer
+ *                 minimum: 5
+ *                 maximum: 1440
+ *                 nullable: true
+ *                 description: Duração estimada em minutos. null limpa na edição.
  *     responses:
  *       201:
  *         description: Tarefa criada
@@ -88,6 +99,8 @@ export async function POST(request: NextRequest) {
 			tags: Array.isArray(validated.tags) ? validated.tags.map(String) : [],
 			recurrence: validated.recurrence as any,
 			recurrenceInterval: validated.recurrenceInterval !== undefined ? Number(validated.recurrenceInterval) : undefined,
+			dueDate: validated.dueDate ?? undefined,
+			estimatedMinutes: validated.estimatedMinutes ?? undefined,
 		});
 
 		return Response.json({ todo }, { status: 201 });
@@ -134,6 +147,17 @@ export async function POST(request: NextRequest) {
  *                 type: array
  *                 items:
  *                   type: string
+ *               dueDate:
+ *                 type: string
+ *                 format: date
+ *                 nullable: true
+ *                 description: Prazo (AAAA-MM-DD), só em tarefas pontuais. null limpa na edição.
+ *               estimatedMinutes:
+ *                 type: integer
+ *                 minimum: 5
+ *                 maximum: 1440
+ *                 nullable: true
+ *                 description: Duração estimada em minutos. null limpa na edição.
  *     responses:
  *       200:
  *         description: Tarefa atualizada
@@ -166,6 +190,9 @@ export async function PATCH(request: NextRequest) {
 			...(validated.tags && { tags: Array.isArray(validated.tags) ? validated.tags.map(String) : existing.tags }),
 			...(validated.recurrence && { recurrence: validated.recurrence as any }),
 			...(validated.recurrenceInterval !== undefined && { recurrenceInterval: Number(validated.recurrenceInterval) }),
+			// null limpa o prazo ou a estimativa; ausente mantém
+			...(validated.dueDate !== undefined && { dueDate: validated.dueDate }),
+			...(validated.estimatedMinutes !== undefined && { estimatedMinutes: validated.estimatedMinutes }),
 		});
 		return Response.json({ todo });
 	} catch (error) {
