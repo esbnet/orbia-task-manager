@@ -7,7 +7,6 @@ import type {
     HabitLogRepo,
     HabitPeriodRepo,
     HabitRepository,
-    RegisterHabitOutput,
     RegisterHabitWithLogOutput,
 } from "./repository";
 import type { CreateHabitInput, Habit, UpdateHabitInput } from "./types";
@@ -150,58 +149,19 @@ function shouldCreateNewPeriod(period: { periodType: string; startDate: Date }):
     }
 }
 
-export async function registerHabit(
-    habitRepo: HabitRepository,
-    periodRepo: HabitPeriodRepo,
-    entryRepo: HabitEntryRepo,
-    input: { habitId: string; note?: string },
-): Promise<RegisterHabitOutput> {
-    const habit = await habitRepo.findById(input.habitId);
-    if (!habit) throw new Error("Hábito não encontrado");
-
-    let activePeriod = await periodRepo.findActiveByHabitId(input.habitId);
-    if (!activePeriod) {
-        activePeriod = await periodRepo.create({
-            habitId: input.habitId,
-            periodType: mapResetToPeriodType(habit.reset),
-            startDate: new Date(),
-        });
-    }
-
-    if (shouldCreateNewPeriod(activePeriod)) {
-        await periodRepo.finalizePeriod(activePeriod.id);
-        activePeriod = await periodRepo.create({
-            habitId: input.habitId,
-            periodType: mapResetToPeriodType(habit.reset),
-            startDate: new Date(),
-        });
-    }
-
-    const entry = await entryRepo.create({
-        habitId: input.habitId,
-        periodId: activePeriod.id,
-        note: input.note,
-    });
-
-    const updatedPeriod = await periodRepo.incrementCount(activePeriod.id);
-
-    return {
-        entry,
-        currentCount: updatedPeriod.count,
-        target: updatedPeriod.target,
-        periodType: updatedPeriod.periodType,
-    };
-}
-
+/**
+ * Registra uma execução do hábito: cria a entrada no período ativo e o log
+ * usado pelos analytics. Retorna null se o hábito não existir ou for de outro usuário.
+ */
 export async function registerHabitWithLog(
     habitRepo: HabitRepository,
     periodRepo: HabitPeriodRepo,
     entryRepo: HabitEntryRepo,
     logRepo: HabitLogRepo,
-    input: { habitId: string; note?: string },
-): Promise<RegisterHabitWithLogOutput> {
+    input: { userId: string; habitId: string; note?: string },
+): Promise<RegisterHabitWithLogOutput | null> {
     const habit = await habitRepo.findById(input.habitId);
-    if (!habit) throw new Error("Hábito não encontrado");
+    if (!habit || habit.userId !== input.userId) return null;
 
     let activePeriod = await periodRepo.findActiveByHabitId(input.habitId);
     if (!activePeriod) {
@@ -241,6 +201,8 @@ export async function registerHabitWithLog(
     return {
         entry,
         currentCount: updatedPeriod.count,
+        target: updatedPeriod.target,
+        periodType: updatedPeriod.periodType,
         todayCount: todayEntries.length,
     };
 }

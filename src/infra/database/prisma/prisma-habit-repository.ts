@@ -2,7 +2,7 @@ import type { CreateEntityData } from "@/domain/repositories/base-repository";
 import type { Habit } from "@/domain/entities/habit";
 import type { HabitRepository } from "@/domain/repositories/all-repository";
 import { getCurrentUserIdWithFallback } from "@/hooks/use-current-user";
-import { getTodayDateInSaoPaulo } from "@/lib/date-utils";
+import { getStartOfTodayInSaoPaulo, getTodayDateInSaoPaulo } from "@/lib/date-utils";
 import { prisma } from "@/infra/database/prisma/prisma-client";
 
 export class PrismaHabitRepository implements HabitRepository {
@@ -30,6 +30,9 @@ export class PrismaHabitRepository implements HabitRepository {
 				userId: true,
 				createdAt: true,
 				updatedAt: true,
+				_count: {
+					select: { HabitEntry: { where: { timestamp: { gte: getStartOfTodayInSaoPaulo() } } } },
+				},
 			},
 		});
 		return habits.map(this.toDomain);
@@ -116,6 +119,9 @@ export class PrismaHabitRepository implements HabitRepository {
 				userId: true,
 				createdAt: true,
 				updatedAt: true,
+				_count: {
+					select: { HabitEntry: { where: { timestamp: { gte: getStartOfTodayInSaoPaulo() } } } },
+				},
 			},
 		});
 		return habits.map(this.toDomain);
@@ -224,6 +230,9 @@ export class PrismaHabitRepository implements HabitRepository {
 				userId: true,
 				createdAt: true,
 				updatedAt: true,
+				_count: {
+					select: { HabitEntry: { where: { timestamp: { gte: getStartOfTodayInSaoPaulo() } } } },
+				},
 			},
 		});
 		return habits.map(this.toDomain);
@@ -268,6 +277,8 @@ export class PrismaHabitRepository implements HabitRepository {
 		userId: string;
 		createdAt: Date;
 		updatedAt: Date;
+		/** Presente quando a consulta conta as execuções de hoje. */
+		_count?: { HabitEntry: number };
 	}): Habit {
 		return {
 			id: habit.id,
@@ -285,7 +296,7 @@ export class PrismaHabitRepository implements HabitRepository {
 			createdAt: habit.createdAt,
 			updatedAt: habit.updatedAt,
 			currentPeriod: null, // Campo computado, será calculado posteriormente se necessário
-			todayEntries: 0, // Inicialmente 0, será atualizado conforme necessário
+			todayEntries: habit._count?.HabitEntry ?? 0,
 		};
 	}
 }

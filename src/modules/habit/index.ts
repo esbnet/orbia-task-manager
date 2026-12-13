@@ -11,7 +11,6 @@ import type {
     HabitLogRepo,
     HabitPeriodRepo,
     HabitRepository,
-    RegisterHabitOutput,
     RegisterHabitWithLogOutput,
 } from "./repository";
 import type { CreateHabitInput, Habit, UpdateHabitInput } from "./types";
@@ -26,7 +25,6 @@ import {
     getHabitTagStats,
     listHabits,
     markHabitIncomplete,
-    registerHabit,
     registerHabitWithLog,
     reorderHabits,
     toggleHabit,
@@ -110,10 +108,8 @@ export const HabitModule = {
     getTagStats(): Promise<Array<{ tag: string; count: number }>> {
         return getHabitTagStats(habitRepo);
     },
-    register(input: { habitId: string; note?: string }): Promise<RegisterHabitOutput> {
-        return registerHabit(habitRepo, periodRepo, entryRepo, input);
-    },
-    registerWithLog(input: { habitId: string; note?: string }): Promise<RegisterHabitWithLogOutput> {
+    /** Registra uma execução (entrada + log). Null se o hábito não for do usuário. */
+    register(input: { userId: string; habitId: string; note?: string }): Promise<RegisterHabitWithLogOutput | null> {
         return registerHabitWithLog(habitRepo, periodRepo, entryRepo, logRepo, input);
     },
     stats(habitId: string): Promise<GetHabitStatsOutput> {

@@ -19,8 +19,15 @@ export const createTodoSchema = z.object({
 // Habit schemas
 export const createHabitSchema = z.object({
 	title: z.string().min(1),
+	observations: z.string().optional(),
+	/** Nome antigo de `observations`, aceito por compatibilidade. */
 	description: z.string().optional().default(""),
 	difficulty: z.enum(["Trivial", "Fácil", "Média", "Difícil"]).optional().default("Fácil"),
+	priority: z.enum(["Baixa", "Média", "Alta", "Urgente"]).optional().default("Média"),
+	reset: z
+		.enum(["Sempre disponível", "Diariamente", "Semanalmente", "Mensalmente"])
+		.optional()
+		.default("Sempre disponível"),
 	tags: z.array(z.string()).optional().default([]),
 });
 
