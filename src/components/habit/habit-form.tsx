@@ -1,23 +1,23 @@
 "use client";
 
 import {
-	Dialog,
-	DialogClose,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-	DialogTrigger,
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
 } from "@/components/ui/dialog";
 import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
 } from "@/components/ui/select";
-import { LoaderCircle, SaveIcon, Trash2 } from "lucide-react";
+import { Ban, LoaderCircle, SaveIcon, Sprout, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -41,7 +41,21 @@ interface HabitFormProps {
 }
 
 const priorities: Habit["priority"][] = ["Baixa", "Média", "Alta", "Urgente"];
-const difficulties: Habit["difficulty"][] = ["Trivial", "Fácil", "Médio", "Difícil"];
+const difficulties: Habit["difficulty"][] = ["Trivial", "Fácil", "Média", "Difícil"];
+const directionOptions = [
+	{
+		value: "adquirir",
+		label: "Adquirir",
+		description: "Quanto mais registros, mais perto do objetivo.",
+		icon: Sprout,
+	},
+	{
+		value: "abandonar",
+		label: "Abandonar",
+		description: "Cada registro é uma recaída: menos é melhor.",
+		icon: Ban,
+	},
+] as const;
 
 export function HabitForm({ habit, onSubmit, onCancel, open = true }: HabitFormProps) {
 	const { tagOptions } = useTags();
@@ -54,6 +68,7 @@ export function HabitForm({ habit, onSubmit, onCancel, open = true }: HabitFormP
 		priority: "Média",
 		tags: [],
 		reset: "Sempre disponível",
+		direction: "adquirir",
 	});
 	const queryClient = useQueryClient();
 	const deleteHabitMutation = useDeleteHabit();
@@ -69,6 +84,7 @@ export function HabitForm({ habit, onSubmit, onCancel, open = true }: HabitFormP
 				priority: habit.priority,
 				tags: habit.tags,
 				reset: habit.reset || "Sempre disponível",
+				direction: habit.direction ?? "adquirir",
 			});
 		} else {
 			// Modo criação: resetar para valores padrão
@@ -80,6 +96,7 @@ export function HabitForm({ habit, onSubmit, onCancel, open = true }: HabitFormP
 				priority: "Média",
 				tags: [],
 				reset: "Sempre disponível",
+				direction: "adquirir",
 			});
 		}
 	}, [habit]);
@@ -99,6 +116,7 @@ export function HabitForm({ habit, onSubmit, onCancel, open = true }: HabitFormP
 						priority: "Média",
 						tags: [],
 						reset: "Sempre disponível",
+						direction: "adquirir",
 					});
 				}
 			});
@@ -135,6 +153,41 @@ export function HabitForm({ habit, onSubmit, onCancel, open = true }: HabitFormP
 							required
 						/>
 					</div>
+
+					<fieldset className="space-y-2">
+						<legend className="font-medium text-sm">Objetivo</legend>
+						<div className="gap-2 grid grid-cols-2">
+							{directionOptions.map((option) => {
+								const selected = formData.direction === option.value;
+								return (
+									<label
+										key={option.value}
+										className={`flex flex-col items-start gap-0.5 rounded-md border px-3 py-2 cursor-pointer transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${
+											selected
+												? "border-primary bg-primary/10"
+												: "border-border hover:bg-muted"
+										}`}
+									>
+										<input
+											type="radio"
+											name="habit-direction"
+											value={option.value}
+											checked={selected}
+											onChange={() =>
+												setFormData((prev) => ({ ...prev, direction: option.value }))
+											}
+											className="sr-only"
+										/>
+										<span className="flex items-center gap-1.5 font-medium text-sm">
+											<option.icon className="size-4" aria-hidden="true" />
+											{option.label}
+										</span>
+										<span className="text-muted-foreground text-xs">{option.description}</span>
+									</label>
+								);
+							})}
+						</div>
+					</fieldset>
 
 					<div className="space-y-2">
 						<Label htmlFor="observations">Observações</Label>
@@ -178,7 +231,7 @@ export function HabitForm({ habit, onSubmit, onCancel, open = true }: HabitFormP
 						</div>
 						<div className="space-y-2">
 							<Label htmlFor="reset">Disponibilidade</Label>
-							<div className="text-sm text-gray-600 dark:text-gray-400 border rounded-md px-3 py-2 bg-muted">
+							<div className="bg-muted px-3 py-2 border rounded-md text-gray-600 dark:text-gray-400 text-sm">
 								Sempre disponível (pode ser registrado várias vezes ao dia)
 							</div>
 						</div>

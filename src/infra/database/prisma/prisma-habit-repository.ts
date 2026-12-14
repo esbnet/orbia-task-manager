@@ -1,7 +1,8 @@
+import type { CreateEntityData } from "@/domain/repositories/base-repository";
 import type { Habit } from "@/domain/entities/habit";
 import type { HabitRepository } from "@/domain/repositories/all-repository";
-import type { CreateEntityData } from "@/domain/repositories/base-repository";
 import { getCurrentUserIdWithFallback } from "@/hooks/use-current-user";
+import { getStartOfTodayInSaoPaulo, getTodayDateInSaoPaulo } from "@/lib/date-utils";
 import { prisma } from "@/infra/database/prisma/prisma-client";
 
 export class PrismaHabitRepository implements HabitRepository {
@@ -23,11 +24,16 @@ export class PrismaHabitRepository implements HabitRepository {
 				priority: true,
 				tags: true,
 				reset: true,
+				direction: true,
 				order: true,
 				lastCompletedDate: true,
+				lastCompletedAt: true,
 				userId: true,
 				createdAt: true,
 				updatedAt: true,
+				_count: {
+					select: { HabitEntry: { where: { timestamp: { gte: getStartOfTodayInSaoPaulo() } } } },
+				},
 			},
 		});
 		return habits.map(this.toDomain);
@@ -49,10 +55,11 @@ export class PrismaHabitRepository implements HabitRepository {
 				title: data.title,
 				observations: data.observations,
 				difficulty: data.difficulty,
-				status: data.status || "active",
+				status: data.status || "Em Andamento",
 				priority: data.priority || "Média",
 				tags: data.tags,
 				reset: data.reset,
+				direction: data.direction ?? "adquirir",
 				order: data.order ?? 0,
 				userId,
 			},
@@ -74,8 +81,10 @@ export class PrismaHabitRepository implements HabitRepository {
 				priority: habit.priority,
 				tags: habit.tags,
 				reset: habit.reset,
+				direction: habit.direction,
 				order: habit.order,
 				lastCompletedDate: habit.lastCompletedDate,
+				lastCompletedAt: habit.lastCompletedAt,
 			},
 		});
 		return this.toDomain(updated);
@@ -107,11 +116,16 @@ export class PrismaHabitRepository implements HabitRepository {
 				priority: true,
 				tags: true,
 				reset: true,
+				direction: true,
 				order: true,
 				lastCompletedDate: true,
+				lastCompletedAt: true,
 				userId: true,
 				createdAt: true,
 				updatedAt: true,
+				_count: {
+					select: { HabitEntry: { where: { timestamp: { gte: getStartOfTodayInSaoPaulo() } } } },
+				},
 			},
 		});
 		return habits.map(this.toDomain);
@@ -143,7 +157,10 @@ export class PrismaHabitRepository implements HabitRepository {
 
 		const updated = await prisma.habit.update({
 			where: { id, userId },
-			data: { lastCompletedDate: new Date().toISOString().split("T")[0] },
+			data: {
+				lastCompletedDate: getTodayDateInSaoPaulo(),
+				lastCompletedAt: new Date(),
+			},
 		});
 		return this.toDomain(updated);
 	}
@@ -154,7 +171,10 @@ export class PrismaHabitRepository implements HabitRepository {
 
 		const updated = await prisma.habit.update({
 			where: { id, userId },
-			data: { lastCompletedDate: null },
+			data: {
+				lastCompletedDate: null,
+				lastCompletedAt: null,
+			},
 		});
 		return this.toDomain(updated);
 	}
@@ -208,11 +228,16 @@ export class PrismaHabitRepository implements HabitRepository {
 				priority: true,
 				tags: true,
 				reset: true,
+				direction: true,
 				order: true,
 				lastCompletedDate: true,
+				lastCompletedAt: true,
 				userId: true,
 				createdAt: true,
 				updatedAt: true,
+				_count: {
+					select: { HabitEntry: { where: { timestamp: { gte: getStartOfTodayInSaoPaulo() } } } },
+				},
 			},
 		});
 		return habits.map(this.toDomain);
@@ -251,11 +276,15 @@ export class PrismaHabitRepository implements HabitRepository {
 		priority: string;
 		tags: string[];
 		reset: string;
+		direction: string;
 		order: number;
 		lastCompletedDate: string | null;
+		lastCompletedAt: Date | null;
 		userId: string;
 		createdAt: Date;
 		updatedAt: Date;
+		/** Presente quando a consulta conta as execuções de hoje. */
+		_count?: { HabitEntry: number };
 	}): Habit {
 		return {
 			id: habit.id,
@@ -266,13 +295,15 @@ export class PrismaHabitRepository implements HabitRepository {
 			priority: habit.priority as Habit["priority"],
 			tags: habit.tags,
 			reset: habit.reset as Habit["reset"],
+			direction: habit.direction === "abandonar" ? "abandonar" : "adquirir",
 			order: habit.order,
 			lastCompletedDate: habit.lastCompletedDate || undefined,
+			lastCompletedAt: habit.lastCompletedAt || undefined,
 			userId: habit.userId,
 			createdAt: habit.createdAt,
 			updatedAt: habit.updatedAt,
 			currentPeriod: null, // Campo computado, será calculado posteriormente se necessário
-			todayEntries: 0, // Inicialmente 0, será atualizado conforme necessário
+			todayEntries: habit._count?.HabitEntry ?? 0,
 		};
 	}
 }

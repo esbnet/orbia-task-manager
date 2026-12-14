@@ -1,3 +1,4 @@
+import { isActiveHabitStatus } from "@/domain/entities/habit";
 import { eachDayOfInterval, endOfMonth, endOfWeek, endOfYear, format, startOfDay, startOfMonth, startOfWeek, startOfYear } from "date-fns";
 
 import type { HabitRepository } from "@/domain/repositories/all-repository";
@@ -56,15 +57,22 @@ export class GetHabitsAnalyticsUseCase {
 		const { startDate, endDate } = this.getDateRange(input.timeRange, now);
 
 		// Buscar todos os hábitos do usuário
-		const allHabits = await this.habitRepository.list();
+		const userHabits = await this.habitRepository.list();
 
-		// Filtrar hábitos no período
-		const habitsInPeriod = allHabits.filter(habit =>
+		// Filtrar hábitos no período (contagens incluem as duas direções)
+		const habitsInPeriodAllDirections = userHabits.filter(habit =>
 			habit.createdAt >= startDate || habit.updatedAt >= startDate
 		);
+		const totalHabits = habitsInPeriodAllDirections.length;
+		const activeHabits = habitsInPeriodAllDirections.filter(h => isActiveHabitStatus(h.status)).length;
 
-		const totalHabits = habitsInPeriod.length;
-		const activeHabits = habitsInPeriod.filter(h => h.status === "Em Andamento").length;
+		// Métricas de volume (registros, dias seguidos, conclusão) só valem para hábitos a adquirir:
+		// em hábitos a abandonar cada registro é uma recaída, e o progresso é medido pela
+		// tendência (HabitModule.progressSummary).
+		const allHabits = userHabits.filter((habit) => habit.direction !== "abandonar");
+		const habitsInPeriod = habitsInPeriodAllDirections.filter(
+			(habit) => habit.direction !== "abandonar",
+		);
 		const completedHabits = habitsInPeriod.filter(h => h.status === "Completo").length;
 
 		// Buscar todas as entradas dos hábitos no período
@@ -78,7 +86,8 @@ export class GetHabitsAnalyticsUseCase {
 		}
 
 		// Calcular taxa de conclusão geral
-		const completionRate = totalHabits > 0 ? (completedHabits / totalHabits) * 100 : 0;
+		const completionRate =
+			habitsInPeriod.length > 0 ? (completedHabits / habitsInPeriod.length) * 100 : 0;
 
 		// Calcular streaks atuais
 		const currentStreaks = await this.calculateCurrentStreaks(allHabits);
@@ -146,7 +155,7 @@ export class GetHabitsAnalyticsUseCase {
 			// Calcular streak atual (dias consecutivos)
 			const sortedEntries = entries.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
 			let streakDays = 0;
-			let currentDate = new Date();
+			const currentDate = new Date();
 
 			for (const entry of sortedEntries) {
 				const entryDate = startOfDay(entry.timestamp);
@@ -200,7 +209,7 @@ export class GetHabitsAnalyticsUseCase {
 			}
 
 			// Meta simples: 1 entrada por hábito ativo
-			const target = habits.filter(h => h.status === "Em Andamento").length;
+			const target = habits.filter(h => isActiveHabitStatus(h.status)).length;
 			const completionRate = target > 0 ? Math.min((entriesCount / target) * 100, 100) : 0;
 
 			dailyProgress.push({
@@ -248,7 +257,7 @@ export class GetHabitsAnalyticsUseCase {
 				}
 			}
 
-			const activeHabits = habits.filter(h => h.status === "Em Andamento").length;
+			const activeHabits = habits.filter(h => isActiveHabitStatus(h.status)).length;
 			const target = activeHabits * 7; // Meta semanal
 			const completionRate = target > 0 ? Math.min((totalEntries / target) * 100, 100) : 0;
 

@@ -1,5 +1,5 @@
 import { useGoals } from "@/contexts/goal-context";
-import { useAvailableDailies } from "@/hooks/use-dailies";
+import { useAuthenticatedApi } from "@/hooks/use-authenticated-api";
 import { useTodos } from "@/hooks/use-todos";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
@@ -13,6 +13,8 @@ export interface TagCount {
  * Hook para obter distribuição de tags dos hábitos
  */
 export function useHabitTags(): TagCount[] {
+	const { isAuthenticated } = useAuthenticatedApi();
+
 	const { data: tagStats } = useQuery({
 		queryKey: ["habit-tag-stats"],
 		queryFn: async (): Promise<TagCount[]> => {
@@ -23,6 +25,7 @@ export function useHabitTags(): TagCount[] {
 			const data = await response.json();
 			return data.tagStats || [];
 		},
+		enabled: isAuthenticated,
 		staleTime: 5 * 60 * 1000, // 5 minutos
 	});
 
@@ -52,32 +55,6 @@ export function useTodoTags(): TagCount[] {
 	}, [todos]);
 }
 
-/**
- * Hook para obter distribuição de tags dos dailies
- */
-export function useDailyTags(): TagCount[] {
-	const { data: dailiesData } = useAvailableDailies();
-
-	return useMemo(() => {
-		if (!dailiesData?.availableDailies) return [];
-
-		const tagCounts: { [key: string]: number } = {};
-
-		dailiesData.availableDailies.forEach((daily) => {
-			daily.tags.forEach((tag) => {
-				tagCounts[tag] = (tagCounts[tag] || 0) + 1;
-			});
-		});
-
-		return Object.entries(tagCounts)
-			.map(([tag, count]) => ({ tag, count }))
-			.sort((a, b) => b.count - a.count);
-	}, [dailiesData?.availableDailies]);
-}
-
-/**
- * Hook para obter distribuição de tags das metas
- */
 export function useGoalTags(): TagCount[] {
 	const { goals } = useGoals();
 

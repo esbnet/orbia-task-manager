@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import type { Goal } from "@/types";
 import { InputSanitizer } from "@/infra/validation/input-sanitizer";
+import type { Goal, GoalWithProgress } from "@/types";
+import { useAuthenticatedApi } from "./use-authenticated-api";
+import { useSound } from "./use-sound";
 import { taskCountKeys } from "./use-task-counts";
 
 // Query keys para goals
@@ -15,24 +17,29 @@ export const goalKeys = {
 
 // Hook para buscar todos os goals
 export function useGoals(status?: string) {
+	const { isAuthenticated } = useAuthenticatedApi();
 	const safeStatus = status ? InputSanitizer.sanitizeForLog(status) : 'none';
 	const queryKey = status ? ["goals", status] : ["goals"];
-	
+
 	return useQuery({
 		queryKey,
-		queryFn: async (): Promise<Goal[]> => {
+		queryFn: async (): Promise<GoalWithProgress[]> => {
 			const url = status ? `/api/goals?status=${status}` : '/api/goals';
 			const safeUrl = InputSanitizer.sanitizeForLog(url);
 			const response = await fetch(url);
 			if (!response.ok) throw new Error("Erro ao buscar goals");
 			const data = await response.json();
 			return Array.isArray(data) ? data : (data.goals || []);
-		}
+		},
+		enabled: isAuthenticated,
+		staleTime: 2 * 60 * 1000,
+		refetchOnWindowFocus: true,
 	});
 }
 
 // Hook para buscar um goal específico
 export function useGoal(id: string) {
+	const { isAuthenticated } = useAuthenticatedApi();
 	return useQuery({
 		queryKey: goalKeys.detail(id),
 		queryFn: async (): Promise<Goal | null> => {
@@ -57,7 +64,7 @@ export function useGoal(id: string) {
 				return null;
 			}
 		},
-		enabled: !!id,
+		enabled: isAuthenticated && !!id,
 		staleTime: 5 * 60 * 1000, // 5 minutos
 	});
 }
@@ -65,9 +72,17 @@ export function useGoal(id: string) {
 // Hook para criar goal
 export function useCreateGoal() {
 	const queryClient = useQueryClient();
+	const { playCreate } = useSound();
+	const { assertAuthenticated } = useAuthenticatedApi();
 
 	return useMutation({
-		mutationFn: async (data: Omit<Goal, "id" | "createdAt" | "updatedAt">): Promise<Goal> => {
+		mutationFn: async (
+			data: Omit<Goal, "id" | "createdAt" | "updatedAt"> & {
+				/** Etapas iniciais; data em AAAA-MM-DD. */
+				milestones?: Array<{ title: string; targetDate?: string }>;
+			},
+		): Promise<Goal> => {
+			assertAuthenticated();
 			const response = await fetch("/api/goals", {
 				method: "POST",
 				headers: {
@@ -84,6 +99,7 @@ export function useCreateGoal() {
 			return result.goal;
 		},
 		onSuccess: () => {
+			playCreate();
 			// Invalidate all goal queries
 			queryClient.invalidateQueries({ queryKey: goalKeys.all });
 
@@ -105,9 +121,12 @@ export function useCreateGoal() {
 // Hook para atualizar goal
 export function useUpdateGoal() {
 	const queryClient = useQueryClient();
+	const { playUpdate } = useSound();
+	const { assertAuthenticated } = useAuthenticatedApi();
 
 	return useMutation({
 		mutationFn: async ({ id, data }: { id: string; data: Partial<Goal> }): Promise<Goal> => {
+			assertAuthenticated();
 			const response = await fetch(`/api/goals/${id}`, {
 				method: "PUT",
 				headers: {
@@ -124,6 +143,7 @@ export function useUpdateGoal() {
 			return result.goal;
 		},
 		onSuccess: (data, { id }) => {
+			playUpdate();
 			// Update cache
 			queryClient.setQueryData(goalKeys.detail(id), data);
 			queryClient.invalidateQueries({ queryKey: goalKeys.lists() });
@@ -149,9 +169,12 @@ export function useUpdateGoal() {
 // Hook para deletar goal
 export function useDeleteGoal() {
 	const queryClient = useQueryClient();
+	const { playDelete } = useSound();
+	const { assertAuthenticated } = useAuthenticatedApi();
 
 	return useMutation({
 		mutationFn: async (id: string): Promise<void> => {
+			assertAuthenticated();
 			const response = await fetch(`/api/goals/${id}`, {
 				method: "DELETE",
 			});
@@ -161,6 +184,7 @@ export function useDeleteGoal() {
 			}
 		},
 		onSuccess: (_, id) => {
+			playDelete();
 			// Remove from cache
 			queryClient.removeQueries({ queryKey: goalKeys.detail(id) });
 			queryClient.invalidateQueries({ queryKey: goalKeys.lists() });
@@ -176,6 +200,49 @@ export function useDeleteGoal() {
 				queryKey: ["today-tasks"],
 				refetchType: 'active' // Força refetch imediato
 			});
+		},
+	});
+}
+
+// Hook para encerrar uma meta (alcançada ou não), com comentário opcional
+export function useFinishGoal() {
+	const queryClient = useQueryClient();
+	const { playComplete } = useSound();
+	const { assertAuthenticated } = useAuthenticatedApi();
+
+	return useMutation({
+		// Encerrar não é idempotente: a segunda tentativa recebe 409.
+		retry: false,
+		mutationFn: async ({
+			id,
+			achieved,
+			note,
+		}: {
+			id: string;
+			achieved: boolean;
+			note?: string;
+		}): Promise<Goal> => {
+			assertAuthenticated();
+			const response = await fetch(`/api/goals/${encodeURIComponent(id)}/finish`, {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ achieved, note }),
+			});
+			if (!response.ok) {
+				const data = await response.json().catch(() => null);
+				throw new Error(typeof data?.error === "string" ? data.error : "Erro ao finalizar meta");
+			}
+			const result = await response.json();
+			return result.goal;
+		},
+		onSuccess: async (_goal, { achieved }) => {
+			if (achieved) playComplete();
+			await Promise.all([
+				queryClient.invalidateQueries({ queryKey: goalKeys.all }),
+				queryClient.invalidateQueries({ queryKey: taskCountKeys.counts() }),
+				queryClient.invalidateQueries({ queryKey: ["today-tasks"] }),
+				queryClient.invalidateQueries({ queryKey: ["weekly-evolution"] }),
+			]);
 		},
 	});
 }

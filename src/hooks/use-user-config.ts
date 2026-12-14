@@ -1,11 +1,13 @@
-import type { Language, Theme, UserConfig } from "@/domain/entities/user-config";
+import type { HomeLayout, Language, Theme, UserConfig } from "@/domain/entities/user-config";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { useAuthenticatedApi } from "./use-authenticated-api";
 
 // Tipos para localStorage
 interface LocalUserConfig {
 	theme: Theme;
 	language: Language;
+	homeLayout: HomeLayout;
 	notifications: boolean;
 	timezone: string;
 }
@@ -14,6 +16,7 @@ interface LocalUserConfig {
 const DEFAULT_CONFIG: LocalUserConfig = {
 	theme: "light",
 	language: "pt-BR",
+	homeLayout: "default",
 	notifications: true,
 	timezone: "America/Sao_Paulo",
 };
@@ -54,6 +57,7 @@ const setLocalConfig = (config: Partial<LocalUserConfig>) => {
 // Hook principal para gerenciar configurações do usuário
 export function useUserConfig() {
 	const queryClient = useQueryClient();
+	const { isAuthenticated, assertAuthenticated } = useAuthenticatedApi();
 	const [localConfig, setLocalConfigState] = useState<LocalUserConfig>(DEFAULT_CONFIG);
 
 	// Carregar configurações do localStorage no primeiro render
@@ -81,6 +85,7 @@ export function useUserConfig() {
 			const data = await response.json();
 			return data.config;
 		},
+		enabled: isAuthenticated,
 		staleTime: 5 * 60 * 1000, // 5 minutos
 	});
 
@@ -90,6 +95,7 @@ export function useUserConfig() {
 			const serverLocalConfig: LocalUserConfig = {
 				theme: serverConfig.theme,
 				language: serverConfig.language,
+				homeLayout: serverConfig.homeLayout,
 				notifications: serverConfig.notifications,
 				timezone: serverConfig.timezone,
 			};
@@ -101,6 +107,7 @@ export function useUserConfig() {
 	// Mutation para atualizar configurações
 	const updateConfigMutation = useMutation({
 		mutationFn: async (config: Partial<LocalUserConfig>): Promise<UserConfig> => {
+			assertAuthenticated();
 			const response = await fetch("/api/user/config", {
 				method: "PUT",
 				headers: {
@@ -124,6 +131,7 @@ export function useUserConfig() {
 			const updatedLocalConfig: LocalUserConfig = {
 				theme: data.theme,
 				language: data.language,
+				homeLayout: data.homeLayout,
 				notifications: data.notifications,
 				timezone: data.timezone,
 			};
@@ -140,7 +148,9 @@ export function useUserConfig() {
 		setLocalConfigState(updatedConfig);
 
 		// Enviar para o servidor em background
-		updateConfigMutation.mutate(config);
+		if (isAuthenticated) {
+			updateConfigMutation.mutate(config);
+		}
 	};
 
 	return {

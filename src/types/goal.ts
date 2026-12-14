@@ -1,3 +1,7 @@
+import type { GoalPace, GoalProgress } from "@/domain/services/goal-progress-service";
+
+export type { GoalPace, GoalProgress };
+
 export interface Goal {
 	id: string;
 	userId: string;
@@ -8,11 +12,20 @@ export interface Goal {
 	priority: GoalPriority;
 	category: GoalCategory;
 	tags: string[];
+	/** Obstáculo provável (WOOP). Vazio quando não definido. */
+	obstacle?: string;
+	/** Reação planejada: "Quando [obstáculo], eu vou [ação]". Vazio quando não definido. */
+	actionPlan?: string;
+	/** Quando a meta foi encerrada (concluída, não alcançada ou cancelada). */
+	finishedAt?: Date;
+	/** Comentário de encerramento: o que aprendi / o que faltou. */
+	closingNote?: string;
 	createdAt: Date;
 	updatedAt: Date;
 }
 
-export type GoalStatus = "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
+/** NOT_ACHIEVED: encerrada sem ser alcançada (diferente de CANCELLED, desistência). */
+export type GoalStatus = "IN_PROGRESS" | "COMPLETED" | "NOT_ACHIEVED" | "CANCELLED";
 export type GoalPriority = "LOW" | "MEDIUM" | "HIGH" | "URGENT";
 export type GoalCategory = "PERSONAL" | "WORK" | "HEALTH" | "LEARNING";
 
@@ -37,3 +50,11 @@ export interface GoalMilestone {
 	createdAt: Date;
 	updatedAt: Date;
 }
+
+/** Campos que a listagem de metas acrescenta: etapas e progresso calculado no servidor. */
+export interface GoalProgressFields {
+	milestones?: GoalMilestone[];
+	progress?: GoalProgress;
+}
+
+export type GoalWithProgress = Goal & GoalProgressFields;

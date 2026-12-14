@@ -1,16 +1,23 @@
 import { auth } from "@/auth";
 import SignInForm from "@/components/auth/signin-form";
-import HomePage from "@/components/home/home-page";
+import { OverviewPage } from "@/components/overview/overview-page";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-	title: "Dashboard",
-	description: "Rotina, foco e progresso em um só lugar"
+	title: "Início",
+	description: "Resumo do seu dia: progresso, foco, prazos e metas",
 };
 
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 
 export default async function Home() {
 	const session = await auth();
-	return (!session ? <SignInForm /> : <HomePage />)
+
+	if (!session?.user?.id) {
+		return <SignInForm />;
+	}
+
+	const firstName = session.user.name?.trim().split(/\s+/)[0];
+
+	return <OverviewPage firstName={firstName} />;
 }

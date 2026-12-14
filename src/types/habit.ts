@@ -1,4 +1,4 @@
-export type HabitDifficulty = "Trivial" | "Fácil" | "Médio" | "Difícil";
+export type HabitDifficulty = "Trivial" | "Fácil" | "Média" | "Difícil";
 
 // Hábitos não têm mais frequência fixa; mantemos string para compatibilidade
 export type HabitReset = "Sempre disponível" | "Diariamente" | "Semanalmente" | "Mensalmente";
@@ -12,6 +12,9 @@ export type HabitStatus =
 
 export type HabitPriority = "Baixa" | "Média" | "Alta" | "Urgente";
 
+/** Adquirir: mais registros aproximam do êxito. Abandonar: cada registro é uma recaída. */
+export type HabitDirection = "adquirir" | "abandonar";
+
 export type HabitCategory = "Pessoa" | "Trabalho" | "Saúde" | "Aprendizado";
 
 export interface Habit {
@@ -24,10 +27,12 @@ export interface Habit {
 	priority: HabitPriority;
 	tags: string[];
 	reset: HabitReset;
+	direction: HabitDirection;
 	createdAt: Date;
 	updatedAt: Date;
 	order?: number;
 	lastCompletedDate?: string;
+	lastCompletedAt?: Date;
 }
 
 export interface HabitFormData {
@@ -39,4 +44,5 @@ export interface HabitFormData {
 	priority: HabitPriority;
 	tags: string[];
 	reset: HabitReset;
+	direction: HabitDirection;
 }

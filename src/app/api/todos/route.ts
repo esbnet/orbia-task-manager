@@ -1,14 +1,10 @@
 import { createTodoSchema, idSchema } from "@/infra/validation/schemas";
 
 import { getCurrentUserIdWithFallback } from "@/hooks/use-current-user";
-import { UseCaseFactory } from "@/infra/di/use-case-factory";
-import { PrismaTodoRepository } from "@/infra/database/prisma/prisma-todo-repository";
 import { InputSanitizer } from "@/infra/validation/input-sanitizer";
+import { TodoModule } from "@/modules/todo";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
-
-// Instâncias únicas
-const todoRepo = new PrismaTodoRepository();
 
 /**
  * @swagger
@@ -27,11 +23,12 @@ export async function GET() {
 			return Response.json({ error: "Não autorizado" }, { status: 401 });
 		}
 
-		const result = await UseCaseFactory.createListTodosUseCase().execute();
-		return Response.json({ todos: result.todos });
+		const todos = await TodoModule.list();
+		return Response.json({ todos });
 	} catch (error) {
-		// Retorna dados vazios em caso de erro para não quebrar o frontend
-		return Response.json({ todos: [] });
+		// Não mascara a falha com lista vazia: o cliente precisa saber que deve tentar de novo.
+		console.error("Erro ao listar tarefas:", error);
+		return Response.json({ error: "Erro interno do servidor" }, { status: 500 });
 	}
 }
 
@@ -67,6 +64,17 @@ export async function GET() {
  *                 type: array
  *                 items:
  *                   type: string
+ *               dueDate:
+ *                 type: string
+ *                 format: date
+ *                 nullable: true
+ *                 description: Prazo (AAAA-MM-DD), só em tarefas pontuais. null limpa na edição.
+ *               estimatedMinutes:
+ *                 type: integer
+ *                 minimum: 5
+ *                 maximum: 1440
+ *                 nullable: true
+ *                 description: Duração estimada em minutos. null limpa na edição.
  *     responses:
  *       201:
  *         description: Tarefa criada
@@ -80,22 +88,22 @@ export async function POST(request: NextRequest) {
 
 		const body = await request.json();
 		const validated = createTodoSchema.omit({ userId: true }).parse(body);
-		
-		const sanitizedInput = {
-			userId: "",
+
+		const todo = await TodoModule.create({
+			userId,
 			title: String(validated.title),
 			observations: String(validated.observations),
 			tasks: [],
-			difficulty: validated.difficulty,
-			startDate: new Date(),
+			difficulty: validated.difficulty as any,
+			startDate: validated.startDate ?? new Date(),
 			tags: Array.isArray(validated.tags) ? validated.tags.map(String) : [],
-			recurrence: validated.recurrence,
-			recurrenceInterval: validated.recurrenceInterval ? Number(validated.recurrenceInterval) : undefined,
-			createdAt: new Date(),
-		};
+			recurrence: validated.recurrence as any,
+			recurrenceInterval: validated.recurrenceInterval !== undefined ? Number(validated.recurrenceInterval) : undefined,
+			dueDate: validated.dueDate ?? undefined,
+			estimatedMinutes: validated.estimatedMinutes ?? undefined,
+		});
 
-		const result = await UseCaseFactory.createCreateTodoUseCase().execute(sanitizedInput);
-		return Response.json(result, { status: 201 });
+		return Response.json({ todo }, { status: 201 });
 	} catch (error) {
 		if (error instanceof z.ZodError) {
 			return Response.json({ error: error.issues }, { status: 400 });
@@ -139,6 +147,17 @@ export async function POST(request: NextRequest) {
  *                 type: array
  *                 items:
  *                   type: string
+ *               dueDate:
+ *                 type: string
+ *                 format: date
+ *                 nullable: true
+ *                 description: Prazo (AAAA-MM-DD), só em tarefas pontuais. null limpa na edição.
+ *               estimatedMinutes:
+ *                 type: integer
+ *                 minimum: 5
+ *                 maximum: 1440
+ *                 nullable: true
+ *                 description: Duração estimada em minutos. null limpa na edição.
  *     responses:
  *       200:
  *         description: Tarefa atualizada
@@ -153,31 +172,29 @@ export async function PATCH(request: NextRequest) {
 		const body = await request.json();
 		const validated = createTodoSchema.partial().extend({ id: idSchema }).parse(body);
 		const sanitizedId = InputSanitizer.sanitizeId(validated.id);
-		
-		const existing = await todoRepo.findById(sanitizedId);
+
+		const todos = await TodoModule.list();
+		const existing = todos.find(t => t.id === sanitizedId);
 		if (!existing) {
 			return Response.json({ error: "Todo not found" }, { status: 404 });
 		}
 
-		const sanitizedUpdate = {
+		const todo = await TodoModule.update({
+			...existing,
+			id: sanitizedId,
+			userId,
 			...(validated.title && { title: String(validated.title) }),
 			...(validated.observations && { observations: String(validated.observations) }),
-			...(validated.difficulty && { difficulty: validated.difficulty }),
-			...(validated.tags && { tags: Array.isArray(validated.tags) ? validated.tags.map(String) : [] }),
-			...(validated.recurrence && { recurrence: validated.recurrence }),
-			...(validated.recurrenceInterval && { recurrenceInterval: Number(validated.recurrenceInterval) }),
-		};
-		
-		const todoData = { 
-			...existing, 
-			...sanitizedUpdate,
-			id: sanitizedId,
-			// Ensure we're passing a primitive (string) todoType to the use case,
-			// not a TodoTypeValueObject instance.
-			todoType: (existing as any)?.todoType?.getValue?.() ?? (existing as any)?.todoType,
-		};
-		const updatedTodo = await UseCaseFactory.createUpdateTodoUseCase().execute(todoData);
-		return Response.json({ todo: updatedTodo }, { status: 200 });
+			...(validated.difficulty && { difficulty: validated.difficulty as any }),
+			...(validated.startDate && { startDate: validated.startDate }),
+			...(validated.tags && { tags: Array.isArray(validated.tags) ? validated.tags.map(String) : existing.tags }),
+			...(validated.recurrence && { recurrence: validated.recurrence as any }),
+			...(validated.recurrenceInterval !== undefined && { recurrenceInterval: Number(validated.recurrenceInterval) }),
+			// null limpa o prazo ou a estimativa; ausente mantém
+			...(validated.dueDate !== undefined && { dueDate: validated.dueDate }),
+			...(validated.estimatedMinutes !== undefined && { estimatedMinutes: validated.estimatedMinutes }),
+		});
+		return Response.json({ todo });
 	} catch (error) {
 		if (error instanceof z.ZodError) {
 			return Response.json({ error: error.issues }, { status: 400 });
@@ -223,7 +240,7 @@ export async function DELETE(request: NextRequest) {
 
 		const validatedId = idSchema.parse(id);
 		const sanitizedId = InputSanitizer.sanitizeId(validatedId);
-		await UseCaseFactory.createDeleteTodoUseCase().execute(sanitizedId);
+		await TodoModule.delete(sanitizedId);
 		return new Response(null, { status: 204 });
 	} catch (error) {
 		if (error instanceof z.ZodError) {

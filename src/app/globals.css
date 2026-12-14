@@ -53,6 +53,8 @@
 }
 
 :root {
+  --font-geist-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-geist-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
   --radius: 0.65rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.141 0.005 285.823);
@@ -138,6 +140,13 @@
 	}
 }
 
+/* Gráficos do Recharts: a grade e os eixos usam cinza fixo (#ccc), forte demais no tema escuro. */
+.dark .recharts-cartesian-grid line,
+.dark .recharts-cartesian-axis-line,
+.dark .recharts-cartesian-axis-tick-line {
+	stroke: var(--border);
+}
+
 /* src/index.css ou src/App.css */
 
 @keyframes fadeIn {
@@ -217,4 +226,47 @@
 
 .animation-delay-1200 {
 	animation-delay: 1.2s;
+}
+
+@keyframes orbia-alt-in {
+	from {
+		opacity: 0;
+		transform: translateY(18px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+.orbia-alt-reveal {
+	opacity: 0;
+	animation: orbia-alt-in 580ms ease-out forwards;
+}
+
+.orbia-alt-reveal:nth-of-type(1) {
+	animation-delay: 40ms;
+}
+
+.orbia-alt-reveal:nth-of-type(2) {
+	animation-delay: 100ms;
+}
+
+.orbia-alt-reveal:nth-of-type(3) {
+	animation-delay: 160ms;
+}
+
+.orbia-alt-reveal:nth-of-type(4) {
+	animation-delay: 220ms;
+}
+
+.orbia-alt-reveal:nth-of-type(5) {
+	animation-delay: 280ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.orbia-alt-reveal {
+		opacity: 1;
+		animation: none;
+	}
 }

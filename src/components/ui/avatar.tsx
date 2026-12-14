@@ -21,13 +21,16 @@ Avatar.displayName = "Avatar"
 const AvatarImage = React.forwardRef<
   HTMLImageElement,
   React.ImgHTMLAttributes<HTMLImageElement>
->(({ className, src, ...props }, ref) => {
+>(({ className, src, alt = "", ...props }, ref) => {
   if (!src) return null;
-  
+
   return (
+    // Fotos de perfil vêm de domínios externos (Google); <img> evita configurar remotePatterns do next/image.
+    // eslint-disable-next-line @next/next/no-img-element
     <img
       ref={ref}
       src={src}
+      alt={alt}
       className={cn("aspect-square h-full w-full", className)}
       {...props}
     />

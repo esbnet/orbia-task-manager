@@ -1,4 +1,6 @@
+import type { HabitProgress } from "@/lib/habit-progress-display";
 import { useQuery } from "@tanstack/react-query";
+import { useAuthenticatedApi } from "./use-authenticated-api";
 
 export interface HabitStats {
 	habitId: string;
@@ -22,9 +24,13 @@ export interface HabitStats {
 		lastCompletedDate?: Date;
 		isActiveToday: boolean;
 	};
+	/** Tendência rumo ao êxito, considerando se o hábito é para adquirir ou abandonar. */
+	progress?: HabitProgress;
 }
 
 export function useHabitStats(habitId: string) {
+	const { isAuthenticated } = useAuthenticatedApi();
+
 	return useQuery<HabitStats>({
 		queryKey: ["habit-stats", habitId],
 		queryFn: async () => {
@@ -34,13 +40,15 @@ export function useHabitStats(habitId: string) {
 			}
 			return response.json();
 		},
-		enabled: !!habitId,
+		enabled: isAuthenticated && !!habitId,
 		staleTime: 1000 * 60 * 5, // 5 minutes
 		refetchOnWindowFocus: false,
 	});
 }
 
 export function useMultipleHabitStats(habitIds: string[]) {
+	const { isAuthenticated } = useAuthenticatedApi();
+
 	return useQuery<Record<string, HabitStats>>({
 		queryKey: ["multiple-habit-stats", habitIds],
 		queryFn: async () => {
@@ -56,7 +64,7 @@ export function useMultipleHabitStats(habitIds: string[]) {
 			const results = await Promise.all(promises);
 			return Object.fromEntries(results);
 		},
-		enabled: habitIds.length > 0,
+		enabled: isAuthenticated && habitIds.length > 0,
 		staleTime: 1000 * 60 * 5, // 5 minutes
 		refetchOnWindowFocus: false,
 	});

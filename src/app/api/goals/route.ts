@@ -1,15 +1,13 @@
-import { CreateGoalUseCase } from "@/application/use-cases/goal/create-goal/create-goal-use-case";
-import { ListGoalsUseCase } from "@/application/use-cases/goal/list-goals/list-goals-use-case";
 import { auth } from "@/auth";
-import type { Goal } from "@/domain/entities/goal";
-import { PrismaGoalRepository } from "@/infra/database/prisma/prisma-goal-repository";
 import { InputSanitizer } from "@/infra/validation/input-sanitizer";
+import {
+	goalActionPlanSchema,
+	initialMilestonesSchema,
+} from "@/infra/validation/schemas";
+import type { Goal } from "@/modules/goal";
+import { GoalModule } from "@/modules/goal";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-
-const goalRepository = new PrismaGoalRepository();
-const createGoalUseCase = new CreateGoalUseCase(goalRepository);
-const listGoalsUseCase = new ListGoalsUseCase(goalRepository);
 /**
  * @swagger
  * /api/goals:
@@ -21,7 +19,7 @@ const listGoalsUseCase = new ListGoalsUseCase(goalRepository);
  *         name: status
  *         schema:
  *           type: string
- *           enum: [IN_PROGRESS, COMPLETED, CANCELLED]
+ *           enum: [IN_PROGRESS, COMPLETED, NOT_ACHIEVED, CANCELLED]
  *       - in: query
  *         name: priority
  *         schema:
@@ -50,7 +48,11 @@ const listGoalsUseCase = new ListGoalsUseCase(goalRepository);
  *           type: integer
  *     responses:
  *       200:
- *         description: Lista de metas
+ *         description: |
+ *           Lista de metas. Cada meta traz `milestones` (etapas em ordem) e `progress`:
+ *           percentual de etapas concluídas, etapas previstas até hoje, etapas vencidas,
+ *           tempo decorrido e ritmo (`adiantada`, `no-ritmo`, `atrasada`, `sem-medida`,
+ *           `concluida` ou `cancelada`).
  *       401:
  *         description: Não autorizado
  *       403:
@@ -76,7 +78,7 @@ export async function GET(request: NextRequest) {
 
 		// Validação de status
 		const statusParam = searchParams.get("status");
-		const validStatuses: Goal["status"][] = ["IN_PROGRESS", "COMPLETED", "CANCELLED"];
+		const validStatuses: Goal["status"][] = ["IN_PROGRESS", "COMPLETED", "NOT_ACHIEVED", "CANCELLED"];
 		const status = statusParam && validStatuses.includes(statusParam as Goal["status"])
 			? statusParam as Goal["status"]
 			: undefined;
@@ -113,7 +115,7 @@ export async function GET(request: NextRequest) {
 		const sanitizedUserId = InputSanitizer.sanitizeId(session.user.id);
 
 		// Execução do use case
-		const goals = await listGoalsUseCase.execute({
+		const goals = await GoalModule.list({
 			userId: sanitizedUserId,
 			status,
 			priority,
@@ -191,6 +193,26 @@ export async function GET(request: NextRequest) {
  *                 type: array
  *                 items:
  *                   type: string
+ *               milestones:
+ *                 type: array
+ *                 description: Etapas iniciais, na ordem. Sem data, a etapa recebe a data-alvo da meta.
+ *                 items:
+ *                   type: object
+ *                   required: [title]
+ *                   properties:
+ *                     title:
+ *                       type: string
+ *                     targetDate:
+ *                       type: string
+ *                       format: date
+ *               obstacle:
+ *                 type: string
+ *                 maxLength: 500
+ *                 description: Plano de ação (WOOP). O que pode impedir a meta.
+ *               actionPlan:
+ *                 type: string
+ *                 maxLength: 500
+ *                 description: Reação planejada, no formato "Quando [obstáculo], eu vou [ação]".
  *     responses:
  *       201:
  *         description: Meta criada
@@ -226,6 +248,25 @@ export async function POST(request: NextRequest) {
 		}
 
 		const { title, description, targetDate, priority, category, tags, attachedTasks } = body;
+
+		const initialMilestones = initialMilestonesSchema.safeParse(body.milestones);
+		if (!initialMilestones.success) {
+			return NextResponse.json(
+				{ error: initialMilestones.error.issues },
+				{ status: 400 },
+			);
+		}
+
+		const actionPlan = goalActionPlanSchema.safeParse({
+			obstacle: body.obstacle,
+			actionPlan: body.actionPlan,
+		});
+		if (!actionPlan.success) {
+			return NextResponse.json(
+				{ error: actionPlan.error.issues },
+				{ status: 400 },
+			);
+		}
 
 		// Validação de campos obrigatórios
 		if (!title || typeof title !== "string" || title.trim().length === 0) {
@@ -274,18 +315,18 @@ export async function POST(request: NextRequest) {
 		const sanitizedUserId = InputSanitizer.sanitizeId(session.user.id);
 
 		// Validação de tarefas anexadas
-		let validatedAttachedTasks: Array<{ taskId: string; taskType: "habit" | "daily" | "todo" }> = [];
+		let validatedAttachedTasks: Array<{ taskId: string; taskType: "habit" | "todo" }> = [];
 		if (attachedTasks && Array.isArray(attachedTasks)) {
 			validatedAttachedTasks = attachedTasks.filter(task =>
 				task &&
 				typeof task.taskId === "string" &&
 				typeof task.taskType === "string" &&
-				["habit", "daily", "todo"].includes(task.taskType)
+				["habit", "todo"].includes(task.taskType)
 			);
 		}
 
 		// Execução do use case
-		const goal = await createGoalUseCase.execute({
+		const goal = await GoalModule.create({
 			title: title.trim(),
 			description: (description || "").trim(),
 			targetDate: parsedDate,
@@ -293,6 +334,9 @@ export async function POST(request: NextRequest) {
 			tags: validatedTags,
 			userId: sanitizedUserId,
 			attachedTasks: validatedAttachedTasks,
+			milestones: initialMilestones.data,
+			obstacle: actionPlan.data.obstacle,
+			actionPlan: actionPlan.data.actionPlan,
 		});
 
 		return NextResponse.json(goal, { status: 201 });

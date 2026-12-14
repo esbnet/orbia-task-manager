@@ -1,17 +1,31 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useCompleteTodo, useEndTodoRecurrence, useIncompleteTodo } from "@/hooks/use-complete-todo";
+import { useDayPlan, useToggleTodoFocus } from "@/hooks/use-day-plan";
+import { diffDaysBetweenIsoDates, getTodayDateInSaoPaulo } from "@/lib/date-utils";
+import { describeDueDate, formatMinutes } from "@/lib/day-plan-display";
 import {
-	Calendar,
-	CheckCircle,
-	ChevronDown,
-	Edit,
-	LoaderCircle,
-	Tag
+	describeTodoRecurrence,
+	getTodoOverdueOccurrences,
+	isTodoPendingForToday,
+} from "@/lib/todo-recurrence";
+import {
+    AlertTriangle,
+    Calendar,
+    CalendarX,
+    CheckCircle,
+    ChevronDown,
+    Clock,
+    Edit,
+    LoaderCircle,
+    Star,
+    Tag
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { Todo } from "@/domain/entities/todo";
-import { useCompleteTodo, useIncompleteTodo } from "@/hooks/use-complete-todo";
 import { useState } from "react";
 
 interface TodoCardProps {
@@ -23,14 +37,25 @@ interface TodoCardProps {
 const difficultyConfig = {
 	"Trivial": { color: "bg-gray-50/80 dark:bg-gray-800/80 text-gray-700 dark:text-gray-200 border border-gray-200/80 dark:border-gray-600", stars: "⭐" },
 	"Fácil": { color: "bg-green-50/80 dark:bg-green-900/30 text-green-700 dark:text-green-200 border border-green-200/80 dark:border-green-700", stars: "⭐⭐" },
-	"Médio": { color: "bg-yellow-50/80 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-200 border border-yellow-200/80 dark:border-yellow-700", stars: "⭐⭐⭐" },
+	"Média": { color: "bg-yellow-50/80 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-200 border border-yellow-200/80 dark:border-yellow-700", stars: "⭐⭐⭐" },
 	"Difícil": { color: "bg-red-50/80 dark:bg-red-900/30 text-red-700 dark:text-red-200 border border-red-200/80 dark:border-red-700", stars: "⭐⭐⭐⭐" },
+};
+
+const dueToneClass = {
+	late: "bg-red-50/80 dark:bg-red-900/30 text-red-700 dark:text-red-200 border border-red-200/80 dark:border-red-700",
+	soon: "bg-amber-50/80 dark:bg-amber-900/30 text-amber-800 dark:text-amber-200 border border-amber-200/80 dark:border-amber-700",
+	normal: "bg-slate-50/80 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-600",
 };
 
 const statusConfig = {
 	completed: "bg-green-50/80 dark:bg-green-900/30 text-green-700 dark:text-green-200 border border-green-200/80 dark:border-green-700",
 	pending: "bg-blue-50/80 dark:bg-blue-900/30 text-blue-700 dark:text-blue-200 border border-blue-200/80 dark:border-blue-700",
 };
+
+function formatOverdueOccurrences(occurrences: number): string {
+	if (occurrences <= 0) return "em dia";
+	return `${occurrences} ${occurrences === 1 ? "ocorrência" : "ocorrências"}`;
+}
 
 export function TodoCard({
 	todo,
@@ -39,70 +64,76 @@ export function TodoCard({
 }: TodoCardProps) {
 	const completeTodo = useCompleteTodo();
 	const incompleteTodo = useIncompleteTodo();
+	const endRecurrence = useEndTodoRecurrence();
+	const toggleFocus = useToggleTodoFocus();
+	const { data: dayPlan } = useDayPlan();
 	const [isExpanded, setIsExpanded] = useState(false);
+	const [isEndRecurrenceDialogOpen, setIsEndRecurrenceDialogOpen] = useState(false);
 	const difficulty = difficultyConfig[todo.difficulty as keyof typeof difficultyConfig] || difficultyConfig["Fácil"];
 
-	// Determinar se a tarefa está completa baseado na recorrência
-	const isCompleted = (() => {
-		if (!todo.lastCompletedDate) return false;
-		
-		const lastCompleted = new Date(todo.lastCompletedDate);
-		const today = new Date();
-		today.setHours(0, 0, 0, 0);
-		lastCompleted.setHours(0, 0, 0, 0);
-
-		switch (todo.recurrence) {
-			case "daily":
-				return lastCompleted.getTime() === today.getTime();
-			case "weekly": {
-				const weekStart = new Date(today);
-				weekStart.setDate(today.getDate() - today.getDay());
-				return lastCompleted >= weekStart;
-			}
-			case "monthly": {
-				return lastCompleted.getMonth() === today.getMonth() && 
-					   lastCompleted.getFullYear() === today.getFullYear();
-			}
-			case "custom": {
-				const daysDiff = Math.floor((today.getTime() - lastCompleted.getTime()) / (1000 * 60 * 60 * 24));
-				return daysDiff < (todo.recurrenceInterval || 1);
-			}
-			default: // "none" ou pontual
-				return !!todo.lastCompletedDate;
-		}
-	})();
-
-	// Determinar se a tarefa deve aparecer (não está no período de cooldown)
-	const shouldShow = (() => {
-		if (todo.recurrence === "none" || todo.todoType.isPontual()) {
-			return !todo.lastCompletedDate; // Tarefas pontuais desaparecem após conclusão
-		}
-		return true; // Tarefas recorrentes sempre aparecem
-	})();
+	const isPending = isTodoPendingForToday(todo);
+	const isCompleted = !isPending;
+	const shouldShow = isPending;
+	const overdueOccurrences = getTodoOverdueOccurrences(todo);
+	const isOverdue = overdueOccurrences > 0;
+	const overdueLabel = formatOverdueOccurrences(overdueOccurrences);
 
 	if (!shouldShow) return null;
 
+	const today = getTodayDateInSaoPaulo();
+	const isFocused = todo.focusDate === today;
+	const isFocusFull = !isFocused && dayPlan !== undefined && dayPlan.slotsLeft === 0;
+	const dueBadge =
+		todo.recurrence === "none"
+			? describeDueDate(todo.dueDate, today, diffDaysBetweenIsoDates)
+			: null;
+
+	const isLoading =
+		completeTodo.isPending ||
+		incompleteTodo.isPending ||
+		endRecurrence.isPending ||
+		toggleFocus.isPending;
+	// O cálculo de períodos prioriza `recurrence` sobre `todoType` (ver todo-recurrence).
+	const isRecurring = todo.recurrence !== "none";
+
+	// Evita um segundo envio enquanto a gravação anterior não terminou.
 	const handleComplete = () => {
+		if (isLoading) return;
 		completeTodo.mutate(todo);
 	};
 
 	const handleIncomplete = () => {
+		if (isLoading) return;
 		incompleteTodo.mutate(todo.id);
 	};
 
-	const isLoading = completeTodo.isPending || incompleteTodo.isPending;
+	const handleToggleFocus = () => {
+		if (isLoading || isFocusFull) return;
+		toggleFocus.mutate({ id: todo.id, focus: !isFocused });
+	};
+
+	const focusTitle = isFocused
+		? "Tirar do foco de hoje"
+		: isFocusFull
+			? "O foco de hoje já tem 3 tarefas"
+			: "Pôr no foco de hoje";
+
+	const handleEndRecurrence = () => {
+		if (isLoading) return;
+		endRecurrence.mutate(todo.id);
+	};
 
 	return (
 		<Card className={`hover:shadow-md gap-0 transition-shadow duration-200 relative overflow-hidden border border-gray-200/50 dark:border-gray-700/50 ${isLoading ? "opacity-50 pointer-events-none" : ""}`}>
 			{/* Barra de controles fixa no canto superior direito */}
-			<div className="absolute top-2 right-2 flex items-center gap-1 z-10">
+			<div className="top-2 right-2 z-10 absolute flex items-center gap-1">
 				{isCompleted ? (
 					<Button
 						title="Desmarcar como concluído"
 						variant="ghost"
 						onClick={handleIncomplete}
 						size="icon"
-						className="hover:bg-orange-100 dark:hover:bg-orange-900/30 border border-orange-200/50 dark:border-orange-700/50 p-2 rounded-full w-7 h-7 text-orange-600"
+						className="hover:bg-orange-100 dark:hover:bg-orange-900/30 p-2 border border-orange-200/50 dark:border-orange-700/50 rounded-full w-7 h-7 text-orange-600"
 						disabled={isLoading}
 					>
 						{isLoading ? (
@@ -117,7 +148,7 @@ export function TodoCard({
 						variant="ghost"
 						onClick={handleComplete}
 						size="icon"
-						className="hover:bg-blue-100 dark:hover:bg-blue-900/30 border border-blue-200/50 dark:border-blue-700/50 p-2 rounded-full w-7 h-7 text-blue-600"
+						className="hover:bg-blue-100 dark:hover:bg-blue-900/30 p-2 border border-blue-200/50 dark:border-blue-700/50 rounded-full w-7 h-7 text-blue-600"
 						disabled={isLoading}
 					>
 						{isLoading ? (
@@ -128,14 +159,49 @@ export function TodoCard({
 					</Button>
 				)}
 
+				<Button
+					title={focusTitle}
+					aria-label={focusTitle}
+					aria-pressed={isFocused}
+					variant="ghost"
+					size="icon"
+					onClick={handleToggleFocus}
+					disabled={isLoading || isFocusFull}
+					className={`p-2 border rounded-full w-7 h-7 ${isFocused ? "border-amber-300 bg-amber-50 dark:bg-amber-900/30 text-amber-500" : "border-amber-200/50 dark:border-amber-700/50 text-amber-600 hover:bg-amber-100 dark:hover:bg-amber-900/30"}`}
+				>
+					{toggleFocus.isPending ? (
+						<LoaderCircle className="w-3 h-3 animate-spin" />
+					) : (
+						<Star className={`w-3 h-3 ${isFocused ? "fill-current" : ""}`} />
+					)}
+				</Button>
+
 				{onEdit && (
 					<Button
 						onClick={() => onEdit(todo)}
 						variant="ghost"
 						size="icon"
-						className="hover:bg-gray-100 dark:hover:bg-gray-800 border border-gray-200/50 dark:border-gray-600/50 p-2 rounded-full w-7 h-7 text-gray-600"
+						className="hover:bg-gray-100 dark:hover:bg-gray-800 p-2 border border-gray-200/50 dark:border-gray-600/50 rounded-full w-7 h-7 text-gray-600"
 					>
 						<Edit className="w-3 h-3" />
+					</Button>
+				)}
+
+				{isRecurring && (
+					<Button
+						title="Interromper recorrência"
+						aria-label="Interromper recorrência"
+						variant="ghost"
+						size="icon"
+						onClick={() => setIsEndRecurrenceDialogOpen(true)}
+						disabled={isLoading}
+						className="hover:bg-red-100 dark:hover:bg-red-900/30 p-2 border border-red-200/50 dark:border-red-700/50 rounded-full w-7 h-7 text-red-600"
+					>
+						{endRecurrence.isPending ? (
+							<LoaderCircle className="w-3 h-3 animate-spin" />
+						) : (
+							<CalendarX className="w-3 h-3" />
+						)}
 					</Button>
 				)}
 
@@ -143,16 +209,50 @@ export function TodoCard({
 					size="sm"
 					variant="ghost"
 					onClick={() => setIsExpanded(!isExpanded)}
-					className="border border-gray-200/50 dark:border-gray-600/50 p-0 w-7 h-7"
+					className="p-0 border border-gray-200/50 dark:border-gray-600/50 w-7 h-7"
 				>
 					<ChevronDown className={`w-3 h-3 transition-all duration-200 ${isExpanded ? "rotate-180" : "rotate-0"}`} />
 				</Button>
 			</div>
 			<CardHeader className="pb-0">
-				<div className="pr-20">
-					<CardTitle className="font-semibold text-gray-900 dark:text-gray-100 text-sm sm:text-base break-words leading-snug">
-						{todo.title}
-					</CardTitle>
+				<div className={isRecurring ? "pr-36" : "pr-28"}>
+					<div className="flex items-center gap-2">
+						<CardTitle className="font-semibold text-gray-900 dark:text-gray-100 text-sm sm:text-base break-words leading-snug">
+							{todo.title}
+						</CardTitle>
+						{isOverdue && (
+							<Tooltip>
+								<TooltipTrigger asChild>
+									<span className="inline-flex items-center" aria-label={`Tarefa com ${overdueLabel} em atraso`}>
+										<AlertTriangle className="w-3.5 h-3.5 text-red-400 dark:text-red-500" />
+									</span>
+								</TooltipTrigger>
+								<TooltipContent side="top" align="start" className="max-w-60">
+									{overdueLabel} em atraso
+								</TooltipContent>
+							</Tooltip>
+						)}
+					</div>
+					{(dueBadge || todo.estimatedMinutes) && (
+						<div className="flex flex-wrap items-center gap-1 mt-1">
+							{dueBadge && (
+								<Badge variant="outline" className={`text-xs ${dueToneClass[dueBadge.tone]}`}>
+									<Calendar className="w-3 h-3" aria-hidden="true" />
+									{dueBadge.label}
+								</Badge>
+							)}
+							{todo.estimatedMinutes ? (
+								<Badge
+									variant="outline"
+									className={`text-xs ${dueToneClass.normal}`}
+									title="Duração estimada"
+								>
+									<Clock className="w-3 h-3" aria-hidden="true" />
+									{formatMinutes(todo.estimatedMinutes)}
+								</Badge>
+							) : null}
+						</div>
+					)}
 				</div>
 			</CardHeader>
 
@@ -198,15 +298,7 @@ export function TodoCard({
 								{todo.recurrence !== "none" && (
 									<Badge className="bg-blue-50/80 dark:bg-blue-900/30 border border-blue-200/80 dark:border-blue-700 text-blue-700 dark:text-blue-300 text-xs" title="Tipo de recorrência">
 										<div className="bg-blue-500 mr-1 rounded-full w-2 h-2" />
-										{(() => {
-											switch (todo.recurrence) {
-												case "daily": return "Diária";
-												case "weekly": return "Semanal";
-												case "monthly": return "Mensal";
-												case "custom": return `A cada ${todo.recurrenceInterval} dia${todo.recurrenceInterval !== 1 ? 's' : ''}`;
-												default: return todo.recurrence;
-											}
-										})()}
+										{describeTodoRecurrence(todo.recurrence, todo.recurrenceInterval)}
 									</Badge>
 								)}
 							</div>
@@ -252,6 +344,17 @@ export function TodoCard({
 					</div>
 				)}
 			</CardContent>
+
+			<ConfirmationDialog
+				open={isEndRecurrenceDialogOpen}
+				onOpenChange={setIsEndRecurrenceDialogOpen}
+				title="Interromper recorrência?"
+				description={`"${todo.title}" deixará de se repetir e sairá da lista agora, sem contar como concluída. O histórico de conclusões anteriores é mantido, e você pode retomá-la depois em "Interrompidas", no topo da coluna.`}
+				confirmText="Interromper"
+				cancelText="Cancelar"
+				onConfirm={handleEndRecurrence}
+				variant="destructive"
+			/>
 		</Card>
 	);
 }

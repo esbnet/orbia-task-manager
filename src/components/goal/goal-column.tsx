@@ -11,13 +11,24 @@ import { AlertTriangle, Info, Plus, Target, TargetIcon, TrendingUp } from "lucid
 import { Button } from "@/components/ui/button";
 import { useGoals } from "@/contexts/goal-context";
 import type { Goal } from "@/domain/entities/goal";
+import { paceSortOrder } from "@/lib/goal-progress-display";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { GoalCard } from "./goal-card";
 import { GoalForm } from "./goal-form";
 
+/** "Você tem 2 metas encerradas, 1 delas concluída." */
+function describeClosedGoals(completed: number, closed: number): string {
+	const total = closed === 1 ? "1 meta encerrada" : `${closed} metas encerradas`;
+	if (completed === 0) return `Você tem ${total}.`;
+	if (completed === closed) {
+		return closed === 1 ? "Você tem 1 meta concluída." : `Você tem ${closed} metas concluídas.`;
+	}
+	return `Você tem ${total}, ${completed} delas concluída${completed > 1 ? "s" : ""}.`;
+}
+
 export function GoalColumn() {
-	const { goals, loading, error, createGoal, updateGoal, deleteGoal } = useGoals();
+	const { goals, loading, error, createGoal, updateGoal, deleteGoal, finishGoal } = useGoals();
 	const [isFormOpen, setIsFormOpen] = useState(false);
 	const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
 	const [isSaving, setIsSaving] = useState(false);
@@ -27,6 +38,8 @@ export function GoalColumn() {
 		(goal) => goal.status === "IN_PROGRESS",
 	);
 	const completedGoals = goals.filter((goal) => goal.status === "COMPLETED");
+	// Metas encerradas sem sucesso ou canceladas continuam cadastradas.
+	const closedGoalsCount = goals.length - inProgressGoals.length;
 	const overdueGoals = goals.filter(
 		(goal) => goal.status === "IN_PROGRESS" && new Date(goal.targetDate) < new Date(),
 	);
@@ -37,7 +50,10 @@ export function GoalColumn() {
 		targetDate: Date;
 		priority: Goal["priority"];
 		tags: string[];
-		attachedTasks?: Array<{ taskId: string; taskType: "habit" | "daily" | "todo" }>;
+		attachedTasks?: Array<{ taskId: string; taskType: "habit" | "todo" }>;
+		obstacle?: string;
+		actionPlan?: string;
+		milestones?: Array<{ title: string; targetDate?: string }>;
 	}) => {
 		setIsSaving(true);
 		try {
@@ -56,7 +72,9 @@ export function GoalColumn() {
 		targetDate: Date;
 		priority: Goal["priority"];
 		tags: string[];
-		attachedTasks?: Array<{ taskId: string; taskType: "habit" | "daily" | "todo" }>;
+		attachedTasks?: Array<{ taskId: string; taskType: "habit" | "todo" }>;
+		obstacle?: string;
+		actionPlan?: string;
 	}) => {
 		if (editingGoal) {
 			setIsSaving(true);
@@ -68,6 +86,8 @@ export function GoalColumn() {
 					targetDate: goalData.targetDate,
 					priority: goalData.priority,
 					tags: goalData.tags,
+					obstacle: goalData.obstacle,
+					actionPlan: goalData.actionPlan,
 				};
 
 				await updateGoal(editingGoal.id, updateData);
@@ -121,8 +141,8 @@ export function GoalColumn() {
 				<CardHeader className="pb-3">
 					<div className="flex justify-between items-center">
 						<div className="flex items-center gap-2">
-							<Target className="w-6 h-6 text-purple-600" />
-							<CardTitle className="font-bold text-purple-900 text-xl">
+							<Target className="w-6 h-6 text-purple-600 dark:text-purple-400" />
+							<CardTitle className="font-bold text-purple-900 dark:text-purple-100 text-xl">
 								Metas
 							</CardTitle>
 						</div>
@@ -142,7 +162,7 @@ export function GoalColumn() {
 					</div>
 				</CardHeader>
 				<CardContent className="pt-0">
-					<div className="flex justify-between items-center gap-4 text-purple-700 text-sm">
+					<div className="flex justify-between items-center gap-4 text-purple-700 dark:text-purple-300 text-sm">
 						<div className="flex items-center gap-1">
 							<TrendingUp className="w-4 h-4" />
 							<span>{inProgressGoals.length} em andamento</span>
@@ -153,7 +173,7 @@ export function GoalColumn() {
 						</div>
 						<Tooltip>
 							<TooltipTrigger asChild>
-								<Info className="w-4 h-4 text-purple-500 hover:text-purple-700 transition-colors cursor-help" />
+								<Info className="w-4 h-4 text-purple-500 hover:text-purple-700 dark:text-purple-400 dark:hover:text-purple-200 transition-colors cursor-help" />
 							</TooltipTrigger>
 							<TooltipContent side="bottom" align="end" className="max-w-xs">
 								<h1><TargetIcon className="inline-block mr-1 w-3 h-3" />Foco: objetivo</h1>
@@ -167,20 +187,20 @@ export function GoalColumn() {
 
 			{/* Loading State */}
 			{loading && (
-				<Card className="bg-blue-50 border-blue-200">
+				<Card className="bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-900">
 					<CardContent className="py-8 text-center">
-						<div className="mx-auto mb-3 border-4 border-t-transparent border-blue-600 rounded-full w-8 h-8 animate-spin"></div>
-						<p className="text-blue-600">Carregando metas...</p>
+						<div className="mx-auto mb-3 border-4 border-blue-600 dark:border-blue-400 border-t-transparent dark:border-t-transparent rounded-full w-8 h-8 animate-spin"></div>
+						<p className="text-blue-600 dark:text-blue-300">Carregando metas...</p>
 					</CardContent>
 				</Card>
 			)}
 
 			{/* Error State */}
 			{error && (
-				<Card className="bg-red-50 border-red-200">
+				<Card className="bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-900">
 					<CardContent className="py-8 text-center">
-						<AlertTriangle className="mx-auto mb-3 w-8 h-8 text-red-500" />
-						<p className="text-red-600">Erro ao carregar metas: {error}</p>
+						<AlertTriangle className="mx-auto mb-3 w-8 h-8 text-red-500 dark:text-red-400" />
+						<p className="text-red-600 dark:text-red-400">Erro ao carregar metas: {error}</p>
 					</CardContent>
 				</Card>
 			)}
@@ -190,7 +210,7 @@ export function GoalColumn() {
 				<div className="space-y-4">
 					{overdueGoals.length > 0 && (
 						<div>
-							<h3 className="flex items-center gap-1 mb-2 font-semibold text-red-600 text-sm">
+							<h3 className="flex items-center gap-1 mb-2 font-semibold text-red-600 dark:text-red-400 text-sm">
 								<AlertTriangle className="w-4 h-4" />
 								Metas Atrasadas
 							</h3>
@@ -202,6 +222,7 @@ export function GoalColumn() {
 										onEdit={openEditForm}
 										onDelete={handleDeleteGoal}
 										onStatusChange={handleStatusChange}
+										onFinish={finishGoal}
 									/>
 								))}
 							</div>
@@ -210,19 +231,25 @@ export function GoalColumn() {
 
 					{inProgressGoals.length > 0 && (
 						<div>
-							{/* <h3 className="flex items-center gap-1 mb-2 font-semibold text-blue-600 text-sm">
+							{/* <h3 className="flex items-center gap-1 mb-2 font-semibold text-blue-600 dark:text-blue-400 text-sm">
 								<Target className="w-4 h-4" />
 								Em Andamento
 							</h3> */}
 							<div className="space-y-3">
 								{inProgressGoals
 									.filter((goal) => new Date(goal.targetDate) >= new Date())
+									.sort(
+										(a, b) =>
+											(a.progress ? paceSortOrder[a.progress.pace] : 99) -
+											(b.progress ? paceSortOrder[b.progress.pace] : 99),
+									)
 									.map((goal) => (
 										<GoalCard
 											key={goal.id}
 											goal={goal}
 											onEdit={openEditForm}
 											onStatusChange={handleStatusChange}
+										onFinish={finishGoal}
 										/>
 									))}
 							</div>
@@ -231,25 +258,38 @@ export function GoalColumn() {
 
 					{/* Mostrar card de "nenhuma meta" quando não há metas ativas (em andamento ou atrasadas) */}
 					{(inProgressGoals.length === 0 && overdueGoals.length === 0) && (
-						<Card className="bg-gray-50 border-gray-300 border-dashed">
+						<Card className="bg-muted/40 border-border border-dashed">
 							<CardContent className="py-8 text-center">
-								<Target className="mx-auto mb-3 w-12 h-12 text-gray-400" />
-								<h3 className="mb-2 font-medium text-gray-600 text-lg">
-									Nenhuma meta definida
-								</h3>
-								<p className="mb-4 text-gray-500">
-									Comece criando sua primeira meta para organizar
-									seus objetivos
-								</p>
+								<Target className="mx-auto mb-3 w-12 h-12 text-muted-foreground/60" />
+								{closedGoalsCount > 0 ? (
+									<>
+										<h3 className="mb-2 font-medium text-foreground/80 text-lg">
+											Nenhuma meta em andamento
+										</h3>
+										<p className="mb-4 text-muted-foreground">
+											{describeClosedGoals(completedGoals.length, closedGoalsCount)}
+										</p>
+									</>
+								) : (
+									<>
+										<h3 className="mb-2 font-medium text-foreground/80 text-lg">
+											Nenhuma meta definida
+										</h3>
+										<p className="mb-4 text-muted-foreground">
+											Comece criando sua primeira meta para organizar
+											seus objetivos
+										</p>
+									</>
+								)}
 								<Button
 									onClick={() => {
 										setEditingGoal(null);
 										setIsFormOpen(true);
 									}}
-									className="bg-purple-600 hover:bg-purple-700"
+									className="bg-purple-600 hover:bg-purple-700 text-white"
 								>
 									<Plus className="mr-2 w-4 h-4" />
-									Criar Primeira Meta
+									{closedGoalsCount > 0 ? "Nova Meta" : "Criar Primeira Meta"}
 								</Button>
 							</CardContent>
 						</Card>

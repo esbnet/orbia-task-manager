@@ -17,16 +17,13 @@
 
 ### ✨ Funcionalidades
 
-#### 📅 **Tarefas Diárias (Daily)**
-- ✅ Criar tarefas com repetição (diária, semanal, mensal)
+#### 📝 **Tarefas (Todos)**
+- ✅ Criar tarefas pontuais ou recorrentes (diária, semanal, mensal ou a cada N dias)
+- ✅ Interromper a recorrência (com confirmação): a tarefa sai da lista e o histórico é mantido; dá para desfazer pelo aviso ou em "Interrompidas"
 - ✅ Gerenciar subtarefas
+- ✅ Prazo (tarefas pontuais) e duração estimada
+- ✅ Plano do dia: até 3 tarefas de foco, carga de hoje comparada ao tempo livre, prazos vencidos ou próximos e revisão do foco que ficou pendente
 - ✅ Marcar como concluída com log de histórico
-- ✅ Filtros por data e status
-- ✅ Sistema de tags e dificuldade
-
-#### 📝 **Tarefa (Todos)**
-- ✅ Criar tarefas pontuais
-- ✅ Gerenciar subtarefas
 - ✅ Sistema de prioridades
 - ✅ Controle de conclusão
 - ✅ Organização por tags
@@ -38,6 +35,15 @@
 - ✅ Níveis de dificuldade
 - ✅ Histórico de períodos e conclusões
 - ✅ Métricas de consistência
+- ✅ Objetivo de **adquirir** ou **abandonar** o hábito: a tendência mostra se ele está se aproximando ou se afastando do êxito (estatísticas, relatório semanal e indicadores)
+
+#### 🎯 **Metas (Goals)**
+- ✅ Metas com data-alvo, prioridade e status
+- ✅ Finalizar meta com confirmação: registra a data de encerramento, se foi alcançada ou não e um comentário opcional (o que aprendi / o que faltou)
+- ✅ Etapas (milestones) com data: o progresso da meta é a fração de etapas concluídas
+- ✅ Ritmo da meta (adiantada, no ritmo, atrasada) comparando as etapas concluídas com as previstas até hoje
+- ✅ Plano de ação (WOOP / "se… então…"): obstáculo provável e reação planejada, lembrados no card quando a meta atrasa
+- ✅ Vínculo de tarefas e hábitos a uma meta
 
 #### 🏷️ **Sistema de Tags**
 - ✅ Criação e gerenciamento de tags
@@ -56,39 +62,53 @@
 - ✅ Organizador de tarefas
 - ✅ Modo foco
 - ✅ Estimador de tempo
-- ✅ Configurações personalizadas
+- ✅ Configurações personalizadas (tema, idioma, layout da home, fuso horário)
 
 ## 🏗️ Arquitetura
 
-### Clean Architecture Implementada
+O projeto segue **Clean Architecture** e está migrando de use cases granulares (uma pasta por caso de uso em `application/`) para **módulos por feature** em `src/modules/`. Cada módulo expõe um facade (`TodoModule`, `HabitModule`, `GoalModule`, `TagModule`) que as rotas de API chamam diretamente.
+
+### Fluxo de uma requisição
+
+```
+Página / componente
+  → hook (src/hooks, TanStack Query)
+  → API Route (src/app/api)            # auth, validação Zod, sanitização
+  → Module facade (src/modules/<x>)    # regras de negócio em use-cases.ts
+  → Repositório Prisma (src/infra/database/prisma)
+  → PostgreSQL
+```
+
+### Estrutura
 
 ```
 📁 src/
-├── 🎯 domain/           # Camada de Domínio
-│   ├── entities/        # Entidades de negócio
-│   ├── repositories/    # Interfaces dos repositórios
-│   └── value-objects/   # Objetos de valor
-├── 🔧 application/     # Camada de Aplicação
-│   ├── use-cases/      # Casos de uso
-│   │   ├── daily/      # Daily tasks
-│   │   ├── todo/       # Todos
-│   │   ├── habit/      # Hábitos
-│   │   └── tag/        # Tags
-│   └── dto/            # Data Transfer Objects
-├── 🔌 infra/           # Camada de Infraestrutura
-│   ├── database/       # Repositórios Prisma
-│   ├── repositories/   # Repositórios HTTP
-│   └── services/       # Serviços externos
-├── 🖥️ app/             # Next.js App Router
-│   ├── api/            # API Routes
-│   ├── (home)/         # Páginas principais
-│   └── auth/           # Autenticação
-├── ⚛️ components/       # Componentes React
-│   ├── ui/             # Componentes base
-│   ├── analytics/      # Dashboards
-│   └── organization/   # Ferramentas
-├── 🔗 contexts/        # React Context
-└── 🎯 hooks/           # Custom Hooks
+├── 🎯 domain/            # Entidades, value objects, interfaces de repositório,
+│                         # serviços de domínio (períodos e streaks de hábitos)
+├── 🧩 modules/           # Módulos por feature (arquitetura atual)
+│   ├── todo/             #   index.ts (facade), use-cases.ts, types.ts, repository.ts
+│   ├── habit/
+│   ├── goal/
+│   └── tag/
+├── 🔧 application/       # Use cases ainda não migrados para modules/
+│   ├── use-cases/        #   habit (analytics), task (tarefas ativas),
+│   │                     #   todo-subtask, user-config
+│   └── dto/
+├── 🔌 infra/             # Infraestrutura
+│   ├── database/prisma/  #   Repositórios Prisma e cliente
+│   ├── repositories/     #   Repositórios HTTP e em memória
+│   ├── di/               #   UseCaseFactory
+│   └── validation/       #   Schemas Zod e InputSanitizer
+├── 🖥️ app/               # Next.js App Router
+│   ├── api/              #   API Routes
+│   ├── (home)/           #   Páginas autenticadas
+│   ├── auth/             #   Login
+│   └── docs/             #   Swagger UI
+├── ⚛️ components/        # Componentes React por feature + ui/ (shadcn)
+├── 🔗 contexts/          # React Context
+├── 🪝 hooks/             # Hooks de dados (React Query)
+├── 🌐 i18n/              # Internacionalização
+└── 📚 lib/               # Utilitários (datas, recorrência, query client)
 ```
 
 ### 🎯 Princípios SOLID Aplicados
@@ -102,82 +122,117 @@
 ## 🛠️ Tecnologias
 
 ### Frontend
-- **Next.js 14** - Framework React com App Router
-- **TypeScript** - Tipagem estática e IntelliSense
-- **Tailwind CSS** - Estilização utilitária
-- **Shadcn/ui** - Componentes acessíveis e customizáveis
-- **React Hook Form** - Gerenciamento de formulários
-- **TanStack Query** - Gerenciamento de estado servidor
-- **Date-fns** - Manipulação de datas
-- **Recharts** - Gráficos e visualizações
-- **PWA** - Progressive Web App
+- **Next.js 15** (App Router) e **React 19**
+- **TypeScript**
+- **Tailwind CSS 4**, **shadcn/ui** e **Radix UI**
+- **TanStack Query** - Estado servidor e cache
+- **date-fns** - Manipulação de datas
+- **Recharts** - Gráficos
+- **next-themes** - Tema claro/escuro
+- **PWA** - Instalável como app
 
 ### Backend
-- **Next.js API Routes** - Endpoints serverless
-- **Prisma ORM** - Mapeamento objeto-relacional
-- **Postgres** - Banco de dados (desenvolvimento)
+- **Next.js API Routes**
+- **Prisma 7** + **PostgreSQL** (local via Docker, produção no Supabase)
+- **NextAuth v5** - Login com Google, sessão JWT
+- **Zod** - Validação de entrada
+- **Swagger** - Documentação da API
 
-### Arquitetura
-- **Clean Architecture** - Separação de responsabilidades
-- **SOLID Principles** - Princípios de design orientado a objetos
-- **Repository Pattern** - Abstração de acesso a dados
-- **Use Case Pattern** - Lógica de negócio isolada
-- **Dependency Injection** - Inversão de controle
+### Qualidade
+- **Vitest** + Testing Library
+- **Biome** e **ESLint**
 
 ## 🔗 API Endpoints
 
-### 📅 Daily Tasks
-```http
-GET    /api/daily              # Listar tarefas diárias
-POST   /api/daily              # Criar tarefa diária
-PATCH  /api/daily              # Atualizar tarefa diária
-DELETE /api/daily?id={id}      # Deletar tarefa diária
-```
+Todas as rotas exigem login (a `middleware.ts` responde `401` sem sessão).
 
 ### 📝 Todos
 ```http
-GET    /api/todos              # Listar todos
-POST   /api/todos              # Criar todo
-PATCH  /api/todos              # Atualizar todo
-DELETE /api/todos?id={id}      # Deletar todo
+GET    /api/todos                          # Listar tarefas
+POST   /api/todos                          # Criar tarefa
+PUT    /api/todos                          # Atualizar tarefa
+PATCH  /api/todos                          # Atualizar campos da tarefa
+DELETE /api/todos?id={id}                  # Deletar tarefa
+POST   /api/todos/{id}/complete            # Concluir tarefa (com log)
+POST   /api/todos/{id}/complete-pontual    # Concluir tarefa pontual
+POST   /api/todos/{id}/end-recurrence      # Interromper recorrência (tarefa sai das listas)
+POST   /api/todos/{id}/resume-recurrence   # Desfazer a interrupção
+GET    /api/todos/ended                    # Tarefas com recorrência interrompida
+GET    /api/todos/day-plan                 # Plano do dia (foco, carga, prazos, pendências do foco anterior)
+POST   /api/todos/{id}/focus               # Pôr no foco de hoje (máx. 3; 409 quando cheio)
+DELETE /api/todos/{id}/focus               # Tirar do foco
+GET    /api/todos/logs/count               # Conclusões do usuário (contadores)
 ```
 
-### 🔄 Habits
+### 🔄 Hábitos
 ```http
-GET    /api/habits             # Listar hábitos
-POST   /api/habits             # Criar hábito
-PATCH  /api/habits             # Atualizar hábito
-DELETE /api/habits?id={id}     # Deletar hábito
+GET    /api/habits                         # Listar hábitos
+POST   /api/habits                         # Criar hábito
+PUT    /api/habits                         # Atualizar hábito
+PATCH  /api/habits                         # Atualizar campos do hábito
+DELETE /api/habits?id={id}                 # Deletar hábito
+GET    /api/habits/{id}                    # Detalhar hábito
+PATCH  /api/habits/{id}                    # Atualizar hábito
+DELETE /api/habits/{id}                    # Deletar hábito
+PATCH  /api/habits/{id}/archive            # Arquivar hábito
+PATCH  /api/habits/{id}/complete           # Marcar como concluído
+DELETE /api/habits/{id}/complete           # Desfazer conclusão
+POST   /api/habits/{id}/register           # Registrar ocorrência
+POST   /api/habits/register                # Registrar ocorrência (id no corpo)
+GET    /api/habits/{id}/stats              # Estatísticas do hábito (inclui tendência rumo ao êxito)
+GET    /api/habits/available               # Hábitos disponíveis
+PATCH  /api/habits/reorder                 # Reordenar
+GET    /api/habits/tags                    # Hábitos por tags
+GET    /api/habits/tags/stats              # Estatísticas por tag
+POST   /api/habits/cleanup-periods         # Limpar períodos
+GET    /api/habit-periods?since=AAAA-MM-DD # Períodos de hábitos do usuário com os registros recentes
+```
+
+### 🎯 Metas
+```http
+GET    /api/goals                          # Listar metas
+POST   /api/goals                          # Criar meta
+GET    /api/goals/{id}                     # Detalhar meta
+PUT    /api/goals/{id}                     # Atualizar meta
+DELETE /api/goals/{id}                     # Deletar meta
+POST   /api/goals/{id}/finish              # Finalizar meta (alcançada ou não, com comentário)
+GET    /api/goals/{id}/tasks               # Tarefas vinculadas
+POST   /api/goals/{id}/tasks               # Vincular tarefa
+PUT    /api/goals/{id}/tasks               # Substituir vínculos
+DELETE /api/goals/{id}/tasks/{taskId}      # Desvincular tarefa
+GET    /api/goals/{id}/milestones          # Listar etapas
+POST   /api/goals/{id}/milestones          # Criar etapa
+PATCH  /api/goals/{id}/milestones/{milestoneId} # Editar, concluir ou reabrir etapa
+DELETE /api/goals/{id}/milestones/{milestoneId} # Excluir etapa
+PATCH  /api/goals/{id}/milestones/reorder  # Reordenar etapas
 ```
 
 ### 🏷️ Tags
 ```http
-GET    /api/tags               # Listar tags
-POST   /api/tags               # Criar tag
-PATCH  /api/tags               # Atualizar tag
-DELETE /api/tags?id={id}       # Deletar tag
+GET    /api/tags                           # Listar tags
+POST   /api/tags                           # Criar tag
+PATCH  /api/tags                           # Atualizar tag (id, name e/ou color no corpo)
+DELETE /api/tags?id={id}                   # Deletar tag
 ```
 
-### 📋 Subtasks
+### 📋 Subtarefas
 ```http
-# Daily Subtasks
-GET    /api/daily-subtasks?dailyId={id}  # Listar por daily
-POST   /api/daily-subtasks              # Criar subtask
-PATCH  /api/daily-subtasks              # Atualizar subtask
-DELETE /api/daily-subtasks?id={id}     # Deletar subtask
-
-# Todo Subtasks
-GET    /api/todo-subtasks?todoId={id}   # Listar por todo
-POST   /api/todo-subtasks               # Criar subtask
-PATCH  /api/todo-subtasks               # Atualizar subtask
-DELETE /api/todo-subtasks?id={id}      # Deletar subtask
+GET    /api/todo-subtasks?todoId={id}      # Listar por tarefa
+POST   /api/todo-subtasks                  # Criar subtarefa
+PATCH  /api/todo-subtasks                  # Atualizar subtarefa
+DELETE /api/todo-subtasks?id={id}          # Deletar subtarefa
 ```
 
-### 📊 Logs
+### 📊 Logs, analytics e outros
 ```http
-POST   /api/daily-logs         # Registrar conclusão de daily
-POST   /api/todo-logs          # Registrar conclusão de todo
-POST   /api/habit-logs         # Registrar conclusão de hábito
+GET    /api/todo-logs?since=AAAA-MM-DD     # Conclusões de tarefas do usuário (criadas ao concluir a tarefa)
+GET|POST /api/habit-logs                   # Logs de conclusão de hábitos
+GET      /api/active-tasks                 # Tarefas ativas
+GET      /api/analytics/habits             # Analytics de hábitos (inclui tendência rumo ao êxito)
+GET      /api/analytics/performance        # Desempenho
+GET      /api/analytics/advanced           # Analytics avançado
+GET|POST /api/time-tracking                # Tracking de tempo
+GET|PUT  /api/user/config                  # Configurações do usuário
 ```
 
 ### 📚 Documentação da API
@@ -186,120 +241,98 @@ A documentação completa da API está disponível via Swagger:
 
 ```http
 GET /docs                   # Interface Swagger UI
-GET /api/docs              # Especificação OpenAPI JSON
+GET /api/docs               # Especificação OpenAPI JSON
 ```
 
-Acesse `http://localhost:3000/docs` para explorar todos os endpoints interativamente.
+Acesse `http://localhost:3000/docs` para explorar os endpoints interativamente.
 
 ## 🚀 Setup e Implantação
 
 ### Pré-requisitos
-- Node.js 18+
-- pnpm, npm ou yarn
-- Git
+- Node.js 20+
+- pnpm
+- Docker (para o PostgreSQL local)
+- Credenciais OAuth do Google
 
 ### 1️⃣ Clonagem e Instalação
 ```bash
-# Clonar repositório
 git clone https://github.com/esbnet/orbia-task-manager.git
 cd orbia-task-manager
-
-# Instalar dependências
-npm install
+pnpm install
 ```
 
-### 2️⃣ Configuração do Banco
+### 2️⃣ Banco de dados local
 ```bash
-# Gerar cliente Prisma
-npx prisma generate
-
-# Executar migrações
-npx prisma db push
-
-# (Opcional) Visualizar banco
-npx prisma studio
+# Sobe o PostgreSQL 16 definido no docker-compose.yml
+docker compose up -d
 ```
 
 ### 3️⃣ Variáveis de Ambiente
-Crie um arquivo `.env.local`:
+Crie um arquivo `.env` na raiz:
 ```env
-# Database
-DATABASE_URL="file:./dev.db"
+# Banco de desenvolvimento (lido por scripts/db-config.js)
+DEV_DATABASE_URL="postgresql://..."
+DEV_DIRECT_URL="postgresql://..."
 
-# Next.js
-NEXTAUTH_SECRET="your-secret-key"
+# Banco de produção
+PROD_DATABASE_URL="postgresql://..."
+PROD_DIRECT_URL="postgresql://..."
+
+# Autenticação
+AUTH_SECRET="sua-chave-secreta"
 NEXTAUTH_URL="http://localhost:3000"
+GOOGLE_CLIENT_ID="..."
+GOOGLE_CLIENT_SECRET="..."
 ```
+
+O script `scripts/db-config.js` escolhe as URLs de desenvolvimento ou produção e é executado automaticamente por `pnpm dev` e `pnpm build`.
+
+Variáveis opcionais:
+- `ENABLE_DEV_AUTH_FALLBACK=false` desliga o usuário de teste usado em desenvolvimento quando não há sessão
+- `HOME_LAYOUT_VARIANT=openclaw` ativa o layout alternativo da home para todos os usuários
 
 ### 4️⃣ Desenvolvimento
 ```bash
-# Iniciar servidor de desenvolvimento
-npm run dev
+# Aplica o schema no banco de desenvolvimento
+pnpm db:push:dev
 
-# Aplicação disponível em http://localhost:3000
+# Inicia o servidor em http://localhost:3000
+pnpm dev
 ```
 
 ### 5️⃣ Build e Deploy
 ```bash
-# Build para produção
-npm run build
+# Build de produção (gera o cliente Prisma, aplica migrações e roda o seed)
+pnpm build
 
-# Iniciar em produção
-npm start
+# Inicia em produção
+pnpm start
 ```
 
-### 🐳 Docker (Opcional)
+### 🐳 Docker
 ```bash
-# Build da imagem
-docker build -t task-manager .
-
-# Executar container
-docker run -p 3000:3000 task-manager
+docker build -t orbia-task-manager .
+docker run -p 3000:3000 --env-file .env orbia-task-manager
 ```
 
 ### ☁️ Deploy na Vercel
-```bash
-# Instalar Vercel CLI
-npm i -g vercel
+O projeto tem `vercel.json` e pode ser publicado com `vercel --prod`.
 
-# Deploy
-vercel --prod
+### 📋 Scripts de banco
+```bash
+pnpm db:dev          # Configura para o banco de desenvolvimento
+pnpm db:prod         # Configura para o banco de produção
+pnpm db:push:dev     # Aplica o schema em desenvolvimento
+pnpm db:push:prod    # Aplica o schema em produção
+pnpm db:studio       # Abre o Prisma Studio
+pnpm prisma:seed     # Popula dados iniciais
 ```
 
 ## 🧪 Testes
 ```bash
-# Executar testes unitários
-npm test
-
-# Testes com coverage
-npm run test:coverage
-
-# Testes e2e
-npm run test:e2e
-```
-
-## 📚 Estrutura de Pastas Detalhada
-
-```
-src/
-├── app/                 # Next.js App Router
-│   ├── api/            # API Routes
-│   ├── globals.css     # Estilos globais
-│   ├── layout.tsx      # Layout principal
-│   └── page.tsx        # Página inicial
-├── components/         # Componentes React
-│   ├── ui/            # Componentes base (Shadcn)
-│   ├── daily/         # Componentes de Daily
-│   ├── todo/          # Componentes de Todo
-│   └── habit/         # Componentes de Habit
-├── contexts/          # Context API
-├── domain/            # Camada de Domínio
-├── hooks/             # Custom Hooks
-├── infra/             # Infraestrutura
-├── lib/               # Utilitários
-├── types/             # Definições de tipos
-├── use-cases/         # Casos de uso
-└── utils/             # Funções utilitárias
+pnpm test            # Executa os testes (Vitest)
+pnpm test:watch      # Modo watch
+pnpm test:ui         # Interface do Vitest
 ```
 
 ## 🤝 Contribuição
@@ -310,10 +343,6 @@ src/
 4. Push para a branch (`git push origin feature/AmazingFeature`)
 5. Abra um Pull Request
 
-## 📄 Licença
-
-Este projeto está sob a licença MIT. Veja o arquivo [LICENSE](LICENSE) para mais detalhes.
-
 ## 👨‍💻 Autor
 
 **Esbnet** - [GitHub](https://github.com/esbnet)
@@ -323,7 +352,6 @@ Este projeto está sob a licença MIT. Veja o arquivo [LICENSE](LICENSE) para ma
 ⭐ **Se este projeto te ajudou, deixe uma estrela!**
 
 
-=========================
 
 🔧 Configuração Atual:
 Desenvolvimento (Local):
@@ -360,3 +388,5 @@ npm run db:push:prod
 ✅ Recursos avançados: Arrays, JSON, etc. em desenvolvimento
 ✅ Paridade: Mesmo comportamento local e produção
 ✅ Alternância fácil: Scripts automatizados
+
+teste

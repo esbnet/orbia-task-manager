@@ -1,21 +1,20 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
+import { PageHeader } from "@/components/layout/page-header";
 import { FocusMode } from "@/components/organization/focus-mode";
 import { TaskOrganizer } from "@/components/organization/task-organizer";
 import { TimeEstimator } from "@/components/organization/time-estimator";
 
 export default function OrganizePage() {
   return (
-    <div className="space-y-6 mx-auto p-6">
-      <div>
-        <h1 className="font-bold text-3xl">Ferramentas de Organização</h1>
-        <p className="text-muted-foreground">
-          Organize suas tarefas com ferramentas avançadas de produtividade
-        </p>
-      </div>
+    <div className="flex flex-col gap-6 mx-auto p-4 md:p-6 max-w-7xl">
+      <PageHeader
+        title="Ferramentas de Organização"
+        description="Organize suas tarefas com ferramentas avançadas de produtividade"
+      />
 
       <Tabs defaultValue="organizer" className="space-y-6">
-        <TabsList className="grid grid-cols-3 w-full">
+        <TabsList className="max-w-full">
           <TabsTrigger value="organizer">Organizador</TabsTrigger>
           <TabsTrigger value="focus">Modo Foco</TabsTrigger>
           <TabsTrigger value="estimator">Estimador</TabsTrigger>

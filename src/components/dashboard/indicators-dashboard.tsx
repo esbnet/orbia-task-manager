@@ -4,7 +4,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
     Award,
     BarChart3,
-    Calendar,
     CheckCircle,
     Flame,
     Target,
@@ -24,20 +23,16 @@ import {
 } from "recharts";
 
 import { useGoals } from "@/contexts/goal-context";
-import { useActiveTasks } from "@/hooks/use-active-tasks";
-import { useAvailableDailies } from "@/hooks/use-dailies";
-import { useHabits } from "@/hooks/use-habits";
 import { useHabitsAnalytics } from "@/hooks/use-habits-analytics";
 import { useTodos } from "@/hooks/use-todos";
+import { Reveal } from "@/components/motion/reveal";
+import { RollingNumber } from "@/components/motion/rolling-number";
 import { useMemo } from "react";
 
-export function IndicatorsDashboard() {
-    const { data: habits } = useHabits();
+export function IndicatorsDashboard({ showHeader = true }: { showHeader?: boolean } = {}) {
     const { data: habitsAnalytics } = useHabitsAnalytics("week");
-    const { data: dailiesData } = useAvailableDailies();
     const { data: todos } = useTodos();
     const { goals } = useGoals();
-    const { data: activeTasks } = useActiveTasks();
 
 
     // Cálculos aprimorados para o resumo do dia usando dados do banco
@@ -57,11 +52,6 @@ export function IndicatorsDashboard() {
         const totalTodos = recentTodos.length;
         const pendingTodos = activeTodos.length; // Mostrar tarefas ativas pendentes
 
-        // Dados de dailies - já vem do banco com lógica de disponibilidade
-        const completedDailies = dailiesData?.completedToday?.length || 0;
-        const totalDailies = dailiesData?.availableDailies?.length || 0;
-        const availableDailies = totalDailies - completedDailies;
-
         // Dados de hábitos - usar analytics do banco para maior precisão
         const activeHabits = habitsAnalytics?.activeHabits || 0;
         const habitCompletionRate = habitsAnalytics?.completionRate || 0;
@@ -76,21 +66,21 @@ export function IndicatorsDashboard() {
         const todoPoints = recentTodos.reduce((sum, todo) => {
             const isCompleted = !!todo.lastCompletedDate;
             const difficultyMultiplier = todo.difficulty === 'Difícil' ? 3 :
-                todo.difficulty === 'Médio' ? 2 : 1;
+                todo.difficulty === 'Média' ? 2 : 1;
             return sum + (isCompleted ? 10 * difficultyMultiplier : 0);
         }, 0);
 
-        const dailyPoints = (dailiesData?.completedToday || []).reduce((sum, daily) => {
-            const difficultyMultiplier = daily.difficulty === 'Difícil' ? 3 :
-                daily.difficulty === 'Médio' ? 2 : 1;
-            return sum + (15 * difficultyMultiplier);
-        }, 0);
-
-        // Pontos de hábitos baseados em streaks e consistência
-        const habitPoints = habitsAnalytics?.currentStreaks?.reduce((sum, streak) => {
+        // Pontos de hábitos a adquirir: dias seguidos com registro (currentStreaks já exclui os a abandonar).
+        const acquirePoints = habitsAnalytics?.currentStreaks?.reduce((sum, streak) => {
             const streakBonus = Math.min(streak.streakDays, 30); // Máximo 30 dias de bônus
             return sum + (streakBonus * 5);
         }, 0) || 0;
+        // Pontos de hábitos a abandonar: dias sem ocorrência, com o mesmo teto e peso.
+        const abandonPoints = habitsAnalytics?.progress?.habits.reduce((sum, habit) => {
+            if (habit.direction !== "abandonar" || !habit.cleanDays) return sum;
+            return sum + Math.min(habit.cleanDays.current, 30) * 5;
+        }, 0) || 0;
+        const habitPoints = acquirePoints + abandonPoints;
 
         // Pontos de metas baseados em conclusão e prioridade
         const goalPoints = completedGoals.reduce((sum, goal) => {
@@ -101,12 +91,10 @@ export function IndicatorsDashboard() {
         }, 0);
 
         // Bônus por completar todas as tarefas do dia (incluindo metas)
-        const allTasksCompleted = (completedTodos === totalTodos && totalTodos > 0) ||
-            (completedDailies === totalDailies && totalDailies > 0) ||
-            completedGoals.length > 0;
+        const allTasksCompleted = (completedTodos === totalTodos && totalTodos > 0) || completedGoals.length > 0;
         const completionBonus = allTasksCompleted ? 50 : 0;
 
-        const totalPoints = todoPoints + dailyPoints + habitPoints + goalPoints + completionBonus;
+        const totalPoints = todoPoints + habitPoints + goalPoints + completionBonus;
 
         // Calcular streak universal baseado em todos os tipos de tarefas
         const today = new Date();
@@ -118,12 +106,7 @@ export function IndicatorsDashboard() {
         // Coletar todas as datas de atividades dos 4 tipos de tarefas
         const activityDates: Date[] = [];
 
-        // 1. Diárias concluídas hoje
-        if (dailiesData?.completedToday && dailiesData.completedToday.length > 0) {
-            activityDates.push(today);
-        }
-
-        // 2. Todos concluídos (última conclusão)
+        // 1. Todos concluídos (última conclusão)
         const completedTodosList = allTodos.filter(todo => todo.lastCompletedDate);
         completedTodosList.forEach(todo => {
             const completedDate = new Date(todo.lastCompletedDate!);
@@ -133,7 +116,7 @@ export function IndicatorsDashboard() {
             }
         });
 
-        // 3. Hábitos (dos streaks existentes)
+        // 2. Hábitos (dos streaks existentes)
         if (habitsAnalytics?.currentStreaks) {
             habitsAnalytics.currentStreaks.forEach(streak => {
                 // Adicionar os últimos dias do streak
@@ -147,7 +130,7 @@ export function IndicatorsDashboard() {
             });
         }
 
-        // 4. Metas concluídas
+        // 3. Metas concluídas
         completedGoals.forEach(goal => {
             const completedDate = new Date(goal.updatedAt);
             completedDate.setHours(0, 0, 0, 0);
@@ -161,7 +144,7 @@ export function IndicatorsDashboard() {
 
         // Calcular o streak
         let activeStreak = 0;
-        let currentDate = new Date(today);
+        const currentDate = new Date(today);
 
         for (const activityDate of activityDates) {
             if (activityDate.getTime() === currentDate.getTime()) {
@@ -178,33 +161,31 @@ export function IndicatorsDashboard() {
 
         // Taxa de conclusão ponderada por tipo de tarefa (incluindo metas)
         const weightedCompletionRate = (() => {
-            const todoWeight = 0.3;
-            const dailyWeight = 0.3;
-            const habitWeight = 0.2;
-            const goalWeight = 0.2;
+            const todoWeight = 0.4;
+            const habitWeight = 0.3;
+            const goalWeight = 0.3;
 
             const todoRate = totalTodos > 0 ? (completedTodos / totalTodos) : 0;
-            const dailyRate = totalDailies > 0 ? (completedDailies / totalDailies) : 0;
             const habitRate = habitCompletionRate / 100;
             const goalRate = completedGoalsRate / 100;
 
-            return (todoRate * todoWeight + dailyRate * dailyWeight + habitRate * habitWeight + goalRate * goalWeight) * 100;
+            return (todoRate * todoWeight + habitRate * habitWeight + goalRate * goalWeight) * 100;
         })();
 
         // Calcular produtividade geral baseada em atividades reais
         const generalProductivity = (() => {
-            const totalActivities = completedTodos + completedDailies + completedGoals.length;
-            const totalPossibleActivities = totalTodos + totalDailies + totalGoals;
+            const totalActivities = completedTodos + completedGoals.length;
+            const totalPossibleActivities = totalTodos + totalGoals;
             return totalPossibleActivities > 0 ? (totalActivities / totalPossibleActivities) * 100 : 0;
         })();
 
         // Calcular métricas gerais incluindo todas as tarefas ativas
         const allActiveTodos = allTodos.filter(todo => !todo.lastCompletedDate).length;
-        const totalActiveTasks = allActiveTodos + availableDailies;
+        const totalActiveTasks = allActiveTodos;
 
         return {
-            completedTasks: completedTodos + completedDailies,
-            totalTasks: totalTodos + totalDailies, // Métricas baseadas em tarefas recentes
+            completedTasks: completedTodos,
+            totalTasks: totalTodos, // Métricas baseadas em tarefas recentes
             pendingTasks: totalActiveTasks, // Mostrar tarefas ativas pendentes
             dailyScore: totalPoints,
             activeStreak,
@@ -214,12 +195,23 @@ export function IndicatorsDashboard() {
             inProgressGoals,
             breakdown: {
                 todos: { completed: completedTodos, total: totalTodos, rate: totalTodos > 0 ? (completedTodos / totalTodos) * 100 : 0 },
-                dailies: { completed: completedDailies, total: totalDailies, rate: totalDailies > 0 ? (completedDailies / totalDailies) * 100 : 0 },
                 habits: { active: activeHabits, completionRate: habitCompletionRate },
                 goals: { completed: completedGoals.length, total: totalGoals, rate: completedGoalsRate }
             }
         };
-    }, [todos, dailiesData, habitsAnalytics, goals]);
+    }, [todos, habitsAnalytics, goals]);
+
+    // Hábitos aproximando-se do êxito entre os que têm dados para comparar
+    // (adquirir: frequência em alta; abandonar: em queda).
+    const habitsOnTrack = useMemo(() => {
+        const totals = habitsAnalytics?.progress?.totals;
+        if (!totals) return { onTrack: 0, evaluated: 0, movingAway: 0 };
+        return {
+            onTrack: totals.aproximando,
+            evaluated: totals.aproximando + totals.afastando + totals.estavel,
+            movingAway: totals.afastando,
+        };
+    }, [habitsAnalytics]);
 
     // Dados para gráficos de hábitos
     const habitsChartData = useMemo(() => {
@@ -246,7 +238,8 @@ export function IndicatorsDashboard() {
 
     return (
         <div className="space-y-6">
-            {/* Header */}
+            {/* Header (a página do Dashboard usa o PageHeader no lugar) */}
+            {showHeader && (
             <div className="flex justify-between items-center">
                 <div>
                     <h2 className="font-bold text-gray-900 dark:text-gray-100 text-2xl">
@@ -257,99 +250,110 @@ export function IndicatorsDashboard() {
                     </p>
                 </div>
             </div>
+            )}
 
             {/* 🔥 Seção 1 — Resumo do Dia */}
             <div className="gap-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5">
-                <Card className="bg-gradient-to-br from-slate-50 to-slate-100 hover:shadow-md border-slate-200 transition-shadow">
+                <Reveal delay={0.00}>
+                <Card className="bg-gradient-to-br from-slate-50 to-slate-100 hover:shadow-md hover:-translate-y-0.5 transition-all border-slate-200 dark:from-slate-950/50 dark:to-slate-900/30 dark:border-slate-800">
                     <CardContent className="p-6">
                         <div className="flex items-center gap-3">
-                            <div className="bg-slate-200 p-3 rounded-xl">
-                                <CheckCircle className="w-6 h-6 text-slate-600" />
+                            <div className="bg-slate-200 p-3 rounded-xl dark:bg-slate-800/50">
+                                <CheckCircle className="w-6 h-6 text-slate-600 dark:text-slate-400" />
                             </div>
                             <div>
-                                <p className="font-medium text-slate-600 text-sm">Tarefas Hoje</p>
-                                <p className="font-bold text-slate-900 text-2xl">
-                                    {dailySummary.completedTasks} / {dailySummary.totalTasks}
+                                <p className="font-medium text-slate-600 text-sm dark:text-slate-400">Tarefas Hoje</p>
+                                <p className="font-bold text-slate-900 text-2xl dark:text-slate-100">
+                                    <RollingNumber value={dailySummary.completedTasks} /> / <RollingNumber value={dailySummary.totalTasks} />
                                 </p>
                             </div>
                         </div>
                     </CardContent>
                 </Card>
+                </Reveal>
 
-                <Card className="bg-gradient-to-br from-amber-50 to-amber-100 hover:shadow-md border-amber-200 transition-shadow">
+                <Reveal delay={0.06}>
+                <Card className="bg-gradient-to-br from-amber-50 to-amber-100 hover:shadow-md hover:-translate-y-0.5 transition-all border-amber-200 dark:from-amber-950/50 dark:to-amber-900/30 dark:border-amber-800">
                     <CardContent className="p-6">
                         <div className="flex items-center gap-3">
-                            <div className="bg-amber-200 p-3 rounded-xl">
-                                <Award className="w-6 h-6 text-amber-600" />
+                            <div className="bg-amber-200 p-3 rounded-xl dark:bg-amber-800/50">
+                                <Award className="w-6 h-6 text-amber-600 dark:text-amber-400" />
                             </div>
                             <div>
-                                <p className="font-medium text-amber-600 text-sm">Pontuação</p>
-                                <p className="font-bold text-amber-900 text-2xl">
-                                    {dailySummary.dailyScore} pts
+                                <p className="font-medium text-amber-600 text-sm dark:text-amber-400">Pontuação</p>
+                                <p className="font-bold text-amber-900 text-2xl dark:text-amber-100">
+                                    <RollingNumber value={dailySummary.dailyScore} /> pts
                                 </p>
                             </div>
                         </div>
                     </CardContent>
                 </Card>
+                </Reveal>
 
-                <Card className="bg-gradient-to-br from-orange-50 to-orange-100 hover:shadow-md border-orange-200 transition-shadow">
+                <Reveal delay={0.12}>
+                <Card className="bg-gradient-to-br from-orange-50 to-orange-100 hover:shadow-md hover:-translate-y-0.5 transition-all border-orange-200 dark:from-orange-950/50 dark:to-orange-900/30 dark:border-orange-800">
                     <CardContent className="p-6">
                         <div className="flex items-center gap-3">
-                            <div className="bg-orange-200 p-3 rounded-xl">
-                                <Flame className="w-6 h-6 text-orange-600" />
+                            <div className="bg-orange-200 p-3 rounded-xl dark:bg-orange-800/50">
+                                <Flame className="w-6 h-6 text-orange-600 dark:text-orange-400" />
                             </div>
                             <div>
-                                <p className="font-medium text-orange-600 text-sm">Streak Ativo</p>
-                                <p className="font-bold text-orange-900 text-2xl">
-                                    {dailySummary.activeStreak} dias
+                                <p className="font-medium text-orange-600 text-sm dark:text-orange-400">Streak Ativo</p>
+                                <p className="font-bold text-orange-900 text-2xl dark:text-orange-100">
+                                    <RollingNumber value={dailySummary.activeStreak} /> dias
                                 </p>
                             </div>
                         </div>
                     </CardContent>
                 </Card>
+                </Reveal>
 
-                <Card className="bg-gradient-to-br from-emerald-50 to-emerald-100 hover:shadow-md border-emerald-200 transition-shadow">
+                <Reveal delay={0.18}>
+                <Card className="bg-gradient-to-br from-emerald-50 to-emerald-100 hover:shadow-md hover:-translate-y-0.5 transition-all border-emerald-200 dark:from-emerald-950/50 dark:to-emerald-900/30 dark:border-emerald-800">
                     <CardContent className="p-6">
                         <div className="flex items-center gap-3">
-                            <div className="bg-emerald-200 p-3 rounded-xl">
-                                <BarChart3 className="w-6 h-6 text-emerald-600" />
+                            <div className="bg-emerald-200 p-3 rounded-xl dark:bg-emerald-800/50">
+                                <BarChart3 className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
                             </div>
                             <div>
-                                <p className="font-medium text-emerald-600 text-sm">Progresso</p>
-                                <p className="font-bold text-emerald-900 text-2xl">
-                                    {dailySummary.completionRate.toFixed(0)}%
+                                <p className="font-medium text-emerald-600 text-sm dark:text-emerald-400">Progresso</p>
+                                <p className="font-bold text-emerald-900 text-2xl dark:text-emerald-100">
+                                    <RollingNumber value={dailySummary.completionRate} />%
                                 </p>
                             </div>
                         </div>
                     </CardContent>
                 </Card>
+                </Reveal>
 
-                <Card className="bg-gradient-to-br from-purple-50 to-purple-100 hover:shadow-md border-purple-200 transition-shadow">
+                <Reveal delay={0.24}>
+                <Card className="bg-gradient-to-br from-purple-50 to-purple-100 hover:shadow-md hover:-translate-y-0.5 transition-all border-purple-200 dark:from-purple-950/50 dark:to-purple-900/30 dark:border-purple-800">
                     <CardContent className="p-6">
                         <div className="flex items-center gap-3">
-                            <div className="bg-purple-200 p-3 rounded-xl">
-                                <Target className="w-6 h-6 text-purple-600" />
+                            <div className="bg-purple-200 p-3 rounded-xl dark:bg-purple-800/50">
+                                <Target className="w-6 h-6 text-purple-600 dark:text-purple-400" />
                             </div>
                             <div>
-                                <p className="font-medium text-purple-600 text-sm">Produtividade</p>
-                                <p className="font-bold text-purple-900 text-2xl">
-                                    {dailySummary.generalProductivity.toFixed(0)}%
+                                <p className="font-medium text-purple-600 text-sm dark:text-purple-400">Produtividade</p>
+                                <p className="font-bold text-purple-900 text-2xl dark:text-purple-100">
+                                    <RollingNumber value={dailySummary.generalProductivity} />%
                                 </p>
                             </div>
                         </div>
                     </CardContent>
                 </Card>
+                </Reveal>
             </div>
 
             {/* Mensagem motivacional */}
-            <Card className="bg-gradient-to-r from-yellow-50 to-orange-50 border-yellow-200">
+            <Card className="bg-gradient-to-r from-yellow-50 to-orange-50 border-yellow-200 dark:from-yellow-950/50 dark:to-orange-900/30 dark:border-yellow-800">
                 <CardContent className="p-6">
                     <div className="flex items-center gap-3">
-                        <div className="bg-yellow-100 p-2 rounded-lg">
-                            <Trophy className="w-6 h-6 text-yellow-600" />
+                        <div className="bg-yellow-100 p-2 rounded-lg dark:bg-yellow-900/40">
+                            <Trophy className="w-6 h-6 text-yellow-600 dark:text-yellow-400" />
                         </div>
                         <div className="flex-1">
-                            <p className="font-medium text-yellow-800">
+                            <p className="font-medium text-yellow-800 dark:text-yellow-100">
                                 {dailySummary.completionRate >= 85
                                     ? "🎉 Excelente! Você está dominando suas rotinas!"
                                     : dailySummary.completionRate >= 70
@@ -358,14 +362,13 @@ export function IndicatorsDashboard() {
                                             ? "💪 Bom progresso! Vamos aumentar um pouco mais!"
                                             : "🎯 Cada pequena vitória conta! Vamos começar!"}
                             </p>
-                            <p className="mt-1 text-yellow-600 text-sm">
+                            <p className="mt-1 text-yellow-600 text-sm dark:text-yellow-400">
                                 {dailySummary.pendingTasks > 0
                                     ? `Você tem ${dailySummary.pendingTasks} tarefa${dailySummary.pendingTasks !== 1 ? 's' : ''} ativa${dailySummary.pendingTasks !== 1 ? 's' : ''} pendente${dailySummary.pendingTasks !== 1 ? 's' : ''}. Continue assim! 💪`
                                     : "Incrível! Todas as tarefas ativas foram concluídas! 🎯"}
                             </p>
-                            <div className="flex flex-wrap gap-4 mt-2 text-yellow-700 text-xs">
+                            <div className="flex flex-wrap gap-4 mt-2 text-yellow-700 text-xs dark:text-yellow-300">
                                 <span>✅ Todos: {dailySummary.breakdown.todos.completed}/{dailySummary.breakdown.todos.total}</span>
-                                <span>📅 Diárias: {dailySummary.breakdown.dailies.completed}/{dailySummary.breakdown.dailies.total}</span>
                                 <span>🏃 Hábitos: {dailySummary.breakdown.habits.completionRate.toFixed(0)}%</span>
                                 <span>🎯 Metas: {dailySummary.breakdown.goals.completed}/{dailySummary.breakdown.goals.total}</span>
                             </div>
@@ -384,27 +387,38 @@ export function IndicatorsDashboard() {
                 </CardHeader>
                 <CardContent>
                     <div className="space-y-4">
-                        <div className="gap-4 grid grid-cols-1 md:grid-cols-3">
+                        <div className="gap-4 grid grid-cols-1 md:grid-cols-4">
                             <div className="text-center">
-                                <p className="font-bold text-blue-600 text-2xl">
+                                <p className="font-bold text-blue-600 text-2xl dark:text-blue-400">
                                     {habitsAnalytics?.currentStreaks?.[0]?.streakDays || 0}
                                 </p>
-                                <p className="text-gray-600 text-sm">Dias seguidos</p>
-                                <p className="text-gray-500 text-xs">
+                                <p className="text-gray-600 text-sm dark:text-gray-400">Dias seguidos</p>
+                                <p className="text-gray-500 text-xs dark:text-gray-400">
                                     {habitsAnalytics?.currentStreaks?.[0]?.habitTitle || "Nenhum"}
                                 </p>
                             </div>
                             <div className="text-center">
-                                <p className="font-bold text-green-600 text-2xl">
+                                <p className="font-bold text-green-600 text-2xl dark:text-green-400">
                                     {habitsAnalytics?.completionRate.toFixed(1)}%
                                 </p>
-                                <p className="text-gray-600 text-sm">Taxa de conclusão</p>
+                                <p className="text-gray-600 text-sm dark:text-gray-400">Taxa de conclusão</p>
                             </div>
                             <div className="text-center">
-                                <p className="font-bold text-purple-600 text-2xl">
+                                <p className="font-bold text-purple-600 text-2xl dark:text-purple-400">
                                     {habitsAnalytics?.activeHabits || 0}
                                 </p>
-                                <p className="text-gray-600 text-sm">Hábitos ativos</p>
+                                <p className="text-gray-600 text-sm dark:text-gray-400">Hábitos ativos</p>
+                            </div>
+                            <div className="text-center">
+                                <p className="font-bold text-emerald-600 text-2xl dark:text-emerald-400 tabular-nums">
+                                    {habitsOnTrack.onTrack}/{habitsOnTrack.evaluated}
+                                </p>
+                                <p className="text-gray-600 text-sm dark:text-gray-400">No caminho certo</p>
+                                <p className="text-gray-500 text-xs dark:text-gray-400">
+                                    {habitsOnTrack.movingAway > 0
+                                        ? `${habitsOnTrack.movingAway} se afastando do êxito`
+                                        : "Nenhum se afastando do êxito"}
+                                </p>
                             </div>
                         </div>
 
@@ -435,40 +449,6 @@ export function IndicatorsDashboard() {
                 </CardContent>
             </Card>
 
-            {/* ✅ Seção 3 — Diárias */}
-            <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                        <Calendar className="w-5 h-5 text-green-500" />
-                        Diárias
-                    </CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <div className="gap-4 grid grid-cols-1 md:grid-cols-3">
-                        <div className="text-center">
-                            <p className="font-bold text-green-600 text-2xl">
-                                {dailiesData?.completedToday?.length || 0} / {dailiesData?.availableDailies?.length || 0}
-                            </p>
-                            <p className="text-gray-600 text-sm">Concluídas hoje</p>
-                        </div>
-                        <div className="text-center">
-                            <p className="font-bold text-blue-600 text-2xl">
-                                {dailiesData?.availableDailies && dailiesData.availableDailies.length > 0
-                                    ? ((dailiesData?.completedToday?.length || 0) / dailiesData.availableDailies.length * 100).toFixed(0)
-                                    : 0}%
-                            </p>
-                            <p className="text-gray-600 text-sm">Taxa de conclusão</p>
-                        </div>
-                        <div className="text-center">
-                            <p className="font-bold text-purple-600 text-2xl">
-                                {dailiesData?.availableDailies?.length || 0}
-                            </p>
-                            <p className="text-gray-600 text-sm">Diárias ativas</p>
-                        </div>
-                    </div>
-                </CardContent>
-            </Card>
-
             {/* 📌 Seção 4 — Tarefa */}
             <Card>
                 <CardHeader>
@@ -480,24 +460,24 @@ export function IndicatorsDashboard() {
                 <CardContent>
                     <div className="gap-4 grid grid-cols-1 md:grid-cols-3">
                         <div className="text-center">
-                            <p className="font-bold text-orange-600 text-2xl">
+                            <p className="font-bold text-orange-600 text-2xl dark:text-orange-400">
                                 {todos?.filter(todo => todo.lastCompletedDate).length || 0}
                             </p>
-                            <p className="text-gray-600 text-sm">Total concluídos</p>
+                            <p className="text-gray-600 text-sm dark:text-gray-400">Total concluídos</p>
                         </div>
                         <div className="text-center">
-                            <p className="font-bold text-red-600 text-2xl">
+                            <p className="font-bold text-red-600 text-2xl dark:text-red-400">
                                 {todos?.filter(todo => !todo.lastCompletedDate).length || 0}
                             </p>
-                            <p className="text-gray-600 text-sm">Ativos pendentes</p>
+                            <p className="text-gray-600 text-sm dark:text-gray-400">Ativos pendentes</p>
                         </div>
                         <div className="text-center">
-                            <p className="font-bold text-blue-600 text-2xl">
+                            <p className="font-bold text-blue-600 text-2xl dark:text-blue-400">
                                 {todos && todos.length > 0
                                     ? ((todos.filter(todo => todo.lastCompletedDate).length || 0) / todos.length * 100).toFixed(0)
                                     : 0}%
                             </p>
-                            <p className="text-gray-600 text-sm">Taxa geral</p>
+                            <p className="text-gray-600 text-sm dark:text-gray-400">Taxa geral</p>
                         </div>
                     </div>
 
@@ -537,61 +517,61 @@ export function IndicatorsDashboard() {
                 <CardContent>
                     <div className="gap-4 grid grid-cols-1 md:grid-cols-3">
                         <div className="text-center">
-                            <p className="font-bold text-purple-600 text-2xl">
+                            <p className="font-bold text-purple-600 text-2xl dark:text-purple-400">
                                 {goals.filter(goal => goal.status === "IN_PROGRESS").length}
                             </p>
-                            <p className="text-gray-600 text-sm">Metas ativas</p>
+                            <p className="text-gray-600 text-sm dark:text-gray-400">Metas ativas</p>
                         </div>
                         <div className="text-center">
-                            <p className="font-bold text-green-600 text-2xl">
+                            <p className="font-bold text-green-600 text-2xl dark:text-green-400">
                                 {goals.filter(goal => goal.status === "COMPLETED").length}
                             </p>
-                            <p className="text-gray-600 text-sm">Concluídas</p>
+                            <p className="text-gray-600 text-sm dark:text-gray-400">Concluídas</p>
                         </div>
                         <div className="text-center">
-                            <p className="font-bold text-blue-600 text-2xl">
+                            <p className="font-bold text-blue-600 text-2xl dark:text-blue-400">
                                 {goals.length > 0
                                     ? ((goals.filter(goal => goal.status === "COMPLETED").length) / goals.length * 100).toFixed(0)
                                     : 0}%
                             </p>
-                            <p className="text-gray-600 text-sm">Taxa de sucesso</p>
+                            <p className="text-gray-600 text-sm dark:text-gray-400">Taxa de sucesso</p>
                         </div>
                     </div>
                 </CardContent>
             </Card>
 
             {/* 🏆 Seção 6 — Gamificação */}
-            <Card className="bg-gradient-to-r from-yellow-50 to-orange-50 border-yellow-200">
+            <Card className="bg-gradient-to-r from-yellow-50 to-orange-50 border-yellow-200 dark:from-yellow-950/50 dark:to-orange-900/30 dark:border-yellow-800">
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">
-                        <Trophy className="w-5 h-5 text-yellow-600" />
+                        <Trophy className="w-5 h-5 text-yellow-600 dark:text-yellow-400" />
                         Gamificação
                     </CardTitle>
                 </CardHeader>
                 <CardContent>
                     <div className="space-y-4">
                         <div className="text-center">
-                            <p className="font-bold text-yellow-600 text-3xl">
+                            <p className="font-bold text-yellow-600 text-3xl dark:text-yellow-400">
                                 Nível {Math.floor(dailySummary.dailyScore / 150) + 1}
                             </p>
-                            <p className="text-yellow-700">
+                            <p className="text-yellow-700 dark:text-yellow-300">
                                 {dailySummary.dailyScore >= 500 ? "Mestre da Produtividade" :
                                     dailySummary.dailyScore >= 300 ? "Especialista em Hábitos" :
                                         dailySummary.dailyScore >= 150 ? "Construtor de Rotina" : "Iniciante Produtivo"}
                             </p>
-                            <p className="mt-2 text-yellow-600 text-sm">
+                            <p className="mt-2 text-yellow-600 text-sm dark:text-yellow-400">
                                 {dailySummary.dailyScore % 150}/150 pontos para o próximo nível
                             </p>
-                            <div className="flex justify-center gap-4 mt-2 text-yellow-700 text-xs">
+                            <div className="flex justify-center gap-4 mt-2 text-yellow-700 text-xs dark:text-yellow-300">
                                 <span>Streak: {dailySummary.activeStreak} dias</span>
                                 <span>Taxa: {dailySummary.completionRate.toFixed(0)}%</span>
                             </div>
                         </div>
 
                         <div className="gap-4 grid grid-cols-1 md:grid-cols-2">
-                            <div className="bg-white p-4 border rounded-lg">
-                                <h4 className="mb-2 font-medium text-gray-900">🏅 Conquistas Recentes</h4>
-                                <ul className="space-y-1 text-gray-600 text-sm">
+                            <div className="bg-white p-4 border rounded-lg dark:bg-card">
+                                <h4 className="mb-2 font-medium text-gray-900 dark:text-gray-100">🏅 Conquistas Recentes</h4>
+                                <ul className="space-y-1 text-gray-600 text-sm dark:text-gray-400">
                                     {dailySummary.activeStreak >= 7 && (
                                         <li>• 🔥 Mestre dos Streaks (7+ dias)</li>
                                     )}
@@ -611,16 +591,12 @@ export function IndicatorsDashboard() {
                                     {dailySummary.completedGoals.length > 0 && dailySummary.completedGoals.length < 3 && (
                                         <li>• 🎯 Primeira meta concluída</li>
                                     )}
-                                    {habitsAnalytics?.completionRate && habitsAnalytics.completionRate >= 80 && (
+                                    {(habitsAnalytics?.completionRate ?? 0) >= 80 && (
                                         <li>• 🏃 Hábito excepcional (80%+)</li>
                                     )}
-                                    {habitsAnalytics?.completionRate && habitsAnalytics.completionRate >= 70 &&
-                                        habitsAnalytics.completionRate < 80 && (
+                                    {(habitsAnalytics?.completionRate ?? 0) >= 70 &&
+                                        (habitsAnalytics?.completionRate ?? 0) < 80 && (
                                             <li>• 🏃 Hábito consistente (70%+)</li>
-                                        )}
-                                    {dailySummary.breakdown.dailies.completed === dailySummary.breakdown.dailies.total &&
-                                        dailySummary.breakdown.dailies.total > 0 && (
-                                            <li>• 📅 Dia perfeito nas diárias!</li>
                                         )}
                                     {dailySummary.breakdown.todos.completed >= 5 && (
                                         <li>• ✅ Mestre das Tarefas (5+ concluídas)</li>
@@ -631,20 +607,17 @@ export function IndicatorsDashboard() {
                                     {dailySummary.completedGoals.length >= 1 && dailySummary.inProgressGoals.length >= 2 && (
                                         <li>• 🎯 Equilibrista (1+ meta + 2+ ativas)</li>
                                     )}
-                                    {dailySummary.breakdown.dailies.completed >= 3 && (
-                                        <li>• 📅 Especialista em Rotina (3+ diárias)</li>
-                                    )}
                                 </ul>
                                 {(!dailySummary.activeStreak || dailySummary.activeStreak < 5) &&
                                     dailySummary.completionRate < 80 &&
                                     goals.filter(goal => goal.status === "COMPLETED").length === 0 && (
-                                        <p className="mt-2 text-gray-500 text-xs italic">Continue praticando para desbloquear medalhas! 💪</p>
+                                        <p className="mt-2 text-gray-500 text-xs italic dark:text-gray-400">Continue praticando para desbloquear medalhas! 💪</p>
                                     )}
                             </div>
 
-                            <div className="bg-white p-4 border rounded-lg">
-                                <h4 className="mb-2 font-medium text-gray-900">🎯 Próximas Conquistas</h4>
-                                <ul className="space-y-1 text-gray-600 text-sm">
+                            <div className="bg-white p-4 border rounded-lg dark:bg-card">
+                                <h4 className="mb-2 font-medium text-gray-900 dark:text-gray-100">🎯 Próximas Conquistas</h4>
+                                <ul className="space-y-1 text-gray-600 text-sm dark:text-gray-400">
                                     {dailySummary.activeStreak < 7 && (
                                         <li>• 🔥 7 dias seguidos (+{7 - dailySummary.activeStreak} dias)</li>
                                     )}
@@ -664,17 +637,14 @@ export function IndicatorsDashboard() {
                                         goals.filter(goal => goal.status === "COMPLETED").length > 0 && (
                                             <li>• 🎯 3 metas concluídas (+{3 - goals.filter(goal => goal.status === "COMPLETED").length} restantes)</li>
                                         )}
-                                    {habitsAnalytics?.completionRate && habitsAnalytics.completionRate < 80 && (
+                                    {habitsAnalytics?.completionRate != null && habitsAnalytics.completionRate > 0 && habitsAnalytics.completionRate < 80 && (
                                         <li>• 🏃 Hábito excepcional (+{Math.ceil(80 - habitsAnalytics.completionRate)}%)</li>
-                                    )}
-                                    {dailySummary.breakdown.dailies.completed < dailySummary.breakdown.dailies.total && (
-                                        <li>• 📅 Completar todas as diárias (+{dailySummary.breakdown.dailies.total - dailySummary.breakdown.dailies.completed} restantes)</li>
                                     )}
                                 </ul>
                                 {dailySummary.activeStreak >= 7 &&
                                     dailySummary.completionRate >= 90 &&
                                     goals.filter(goal => goal.status === "COMPLETED").length >= 5 && (
-                                        <p className="mt-2 text-green-600 text-xs italic">🎉 Você desbloqueou todas as conquistas básicas! Continue evoluindo! 🚀</p>
+                                        <p className="mt-2 text-green-600 text-xs italic dark:text-green-400">🎉 Você desbloqueou todas as conquistas básicas! Continue evoluindo! 🚀</p>
                                     )}
                             </div>
                         </div>

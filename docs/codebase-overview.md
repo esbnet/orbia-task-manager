@@ -1,375 +1,229 @@
 # Visão Geral da Codebase (Orbia)
 
+> Última revisão: dezembro de 2026. Reflete o código após a remoção do recurso Daily e a migração parcial para `src/modules/`.
+
 ## Resumo Executivo
 
-O projeto **Orbia** é uma aplicação full-stack de produtividade pessoal (tarefas, dailies, hábitos, metas e analytics) construída com **Next.js App Router**, **TypeScript**, **Prisma** e **NextAuth**, com forte orientação a **Clean Architecture**.
+O **Orbia** é uma aplicação full-stack de produtividade pessoal (tarefas, hábitos, metas e analytics) construída com **Next.js App Router**, **TypeScript**, **Prisma** e **NextAuth**, orientada a **Clean Architecture**.
 
-A codebase demonstra uma separação clara de camadas (`domain`, `application`, `infra`, `app`), boa cobertura de testes para casos de uso e uma modelagem de domínio relativamente rica (incluindo logs e períodos para dailies/hábitos). Ao mesmo tempo, o estado atual indica uma **transição arquitetural em andamento**, com coexistência de endpoints/fluxos legados e refatorados.
+O recurso **Daily** foi removido (commit `2c8e0d5`). Tarefas que se repetem agora são **Todos recorrentes** (`todoType = "recorrente"`, com `recurrence` diária, semanal, mensal ou custom).
 
-## Stack Real (estado atual)
+A arquitetura está em **transição**: os use cases granulares de `src/application/use-cases/` (uma pasta por caso de uso) estão sendo substituídos por **módulos por feature** em `src/modules/`, cada um com um facade que as rotas chamam diretamente. Todo, Habit, Goal e Tag já foram migrados; alguns fluxos ainda usam a abordagem antiga.
 
-Baseado no código atual (`package.json`, configs e entrypoints):
+## Stack
 
-- **Framework web**: `Next.js 15.3.6` (`package.json`)
-- **UI**: `React 19` + `react-dom 19` (`package.json`)
-- **Linguagem**: `TypeScript`
-- **Estilização**: `Tailwind CSS 4`, Radix UI, utilitários (`clsx`, `tailwind-merge`)
-- **Estado servidor/cache**: `@tanstack/react-query` (`src/components/providers/query-client-provider.tsx`)
-- **Autenticação**: `next-auth` v5 beta com Google Provider (`src/auth.ts`)
-- **ORM / Banco**: `Prisma 7` + PostgreSQL (`prisma/schema.prisma`, `src/infra/database/prisma/prisma-client.ts`)
-- **Documentação API**: Swagger (`next-swagger-doc`, `swagger-jsdoc`, `swagger-ui-react`)
-- **Testes**: `Vitest` (`vitest.config.ts`) com `jsdom`, além de libs de Testing Library
+- **Framework web**: Next.js 15.3.6 (App Router)
+- **UI**: React 19, Tailwind CSS 4, Radix UI / shadcn, Recharts, next-themes
+- **Estado servidor/cache**: TanStack Query (`src/components/providers/query-client-provider.tsx`)
+- **Autenticação**: NextAuth v5 beta com Google Provider e sessão JWT (`src/auth.ts`)
+- **ORM / Banco**: Prisma 7 + PostgreSQL (`prisma/schema.prisma`, `src/infra/database/prisma/prisma-client.ts`). Local via `docker-compose.yml`, produção no Supabase.
+- **Validação**: Zod (`src/infra/validation/schemas.ts`) e `InputSanitizer`
+- **Documentação da API**: Swagger (`next-swagger-doc`, `swagger-jsdoc`, `swagger-ui-react`), em `/docs`
+- **Testes**: Vitest com jsdom (`vitest.config.ts`)
 - **PWA**: `manifest.json`, `sw.js`, registro em `src/app/pwa-register.tsx`
-- **i18n**: providers e middleware de locale (`src/app/layout.tsx`, `middleware.ts`, `src/i18n/*`)
+- **i18n**: `src/i18n/*`, provider no layout raiz e cookie de locale na `middleware.ts`
 
 ## Arquitetura por Camadas
 
 ### 1. Domínio (`src/domain`)
 
-Responsável por entidades, contratos e regras de negócio centrais:
-
-- **Entidades**: `Daily`, `Todo`, `Habit`, `Goal`, `Tag`, `UserConfig`, logs/períodos/subtasks (`src/domain/entities/*`)
-- **Value Objects**: `EntityId`, `Priority`, `TaskTitle`, `TodoType`, `UserId` (`src/domain/value-objects/*`)
-- **Contratos de repositório**: interfaces para persistência e acesso a dados (`src/domain/repositories/*`)
+- **Entidades**: `Todo`, `TodoLog`, `TodoSubtask`, `Habit`, `HabitLog`, `HabitPeriod`, `HabitEntry`, `Goal`, `GoalMilestone`, `Tag`, `UserConfig`
+- **Value Objects**: `EntityId`, `Priority`, `Tag`, `TaskTitle`, `TodoType`, `UserId`
+- **Contratos de repositório**: `src/domain/repositories/*`
 - **Serviços de domínio**:
-  - cálculo de períodos de daily (`src/domain/services/daily-period-calculator.ts`)
-  - gerenciamento de períodos/streaks de hábitos (`src/domain/services/habit-period-manager.ts`, `src/domain/services/habit-streak-service.ts`)
-- **Validação de domínio** (`src/domain/validation/*`)
+  - `habit-period-manager.ts`: abertura e fechamento de períodos de hábitos
+  - `habit-streak-service.ts`: cálculo de sequências (streaks)
+  - `habit-progress-service.ts`: tendência rumo ao êxito. Compara a janela atual com a anterior (7 dias, 4 semanas ou ~3 meses, conforme a frequência); hábitos a **adquirir** (`direction = "adquirir"`) progridem com mais registros, hábitos a **abandonar** com menos. Variação abaixo de 10% é estável. Também calcula os dias sem ocorrência dos hábitos a abandonar
+  - `habit-period-rollover.ts`: quando um período de hábito termina (dia, 7 dias ou mês), no calendário de São Paulo
+  - `weekly-report-service.ts`: resumo semanal (conclusões, tempo estimado, melhor e pior dia) usado por `/api/analytics/advanced`
+  - `habit-domain-service.ts`
+  - `initial-dialog-manager.ts`
+- **Validação, erros e factories**: `src/domain/validation`, `src/domain/errors`, `src/domain/factories`
 
-Observação: há uso consistente de tipos/interfaces de domínio, mas parte da lógica ainda está descentralizada em camadas superiores/infra (ver seção de transição arquitetural).
+### 2. Módulos por feature (`src/modules`) — arquitetura atual
 
-### 2. Aplicação (`src/application`)
+Cada módulo segue o mesmo formato:
 
-Camada de orquestração de regras de negócio via **use cases**:
+| Arquivo | Papel |
+|---|---|
+| `index.ts` | Facade (`TodoModule`, `HabitModule`, `GoalModule`, `TagModule`). Instancia os repositórios Prisma e expõe as operações. |
+| `use-cases.ts` | Regras de negócio do módulo, como funções que recebem o repositório |
+| `types.ts` | Tipos canônicos do módulo |
+| `repository.ts` | Interfaces de repositório usadas pelos use cases |
+| `adapters.ts` | (só em `todo`) conversão entre a entidade de domínio e o tipo do módulo |
 
-- Estrutura granular por feature e ação (`create`, `list`, `update`, `delete`, `complete`, `archive`, etc.)
-- Features cobertas:
-  - `daily`
-  - `todo`
-  - `habit`
-  - `tag`
-  - `goal`
-  - `user-config`
-  - `task` (agregações como tarefas ativas)
-  - `daily-subtask` e `todo-subtask`
-- Presença de `DTOs` e alguns serviços de aplicação (`src/application/services/*`)
+Objetivo declarado em `src/modules/todo/index.ts`: alterar uma regra de Todo deve exigir mexer em no máximo dois arquivos (`use-cases.ts` e `types.ts`).
 
-Exemplos:
+### 3. Aplicação (`src/application`) — abordagem antiga, ainda em uso
 
-- `src/application/use-cases/daily/get-available-dailies/get-available-dailies-use-case.ts`
-- `src/application/use-cases/habit/complete-habit-with-log/complete-habit-with-log-use-case.ts`
-- `src/application/use-cases/todo/complete-todo-with-log/complete-todo-with-log-use-case.ts`
-- `src/application/use-cases/user-config/update-user-config/update-user-config-use-case.ts`
+Restam apenas os use cases que ainda não foram migrados:
 
-### 3. Infraestrutura (`src/infra`)
+- `habit/get-habits-analytics-use-case` (usado pelo `HabitModule`)
+- `task/get-active-tasks` (usado por `/api/active-tasks` via `UseCaseFactory`)
+- `todo-subtask/*` (create, list, update, delete, verify ownership)
+- `user-config/*` (get, update; usados por `/api/user/config` e pela home)
+- `dto/`
 
-Implementa detalhes técnicos e integrações:
+### 4. Infraestrutura (`src/infra`)
 
-- **Prisma repositories** (`src/infra/database/prisma/*`)
-  - persistência principal da aplicação
-- **HTTP repositories/adapters** (`src/infra/repositories/http/*`, `src/infra/adapters/http/*`)
-  - usados em alguns fluxos/abstrações específicas
-- **Memory repositories** (`src/infra/repositories/memory/*`)
-  - úteis para testes e cenários isolados
-- **DI / factories** (`src/infra/di/container.ts`, `src/infra/di/use-case-factory.ts`)
-- **Validação/sanitização** (`src/infra/validation/*`)
-- **Serviços auxiliares** (`src/infra/services/*`)
+- **Repositórios Prisma** (`src/infra/database/prisma/*`): persistência principal
+- **Repositórios HTTP** (`src/infra/repositories/http/api-todo-subtask-repository.ts`) e **adapters HTTP** (`src/infra/adapters/http`)
+- **Repositórios em memória** (`src/infra/repositories/memory/*`): para testes
+- **DI**: `src/infra/di/use-case-factory.ts` (hoje usado só por `/api/active-tasks` e internamente pelo `TodoModule`)
+- **Validação/sanitização**: `src/infra/validation/*`
+- **Serviços auxiliares**: `src/infra/services/*` (cliente HTTP, tratamento de erros)
 
-### 4. Apresentação / Interface (`src/app`, `src/components`, `src/hooks`, `src/contexts`)
+### 5. Apresentação (`src/app`, `src/components`, `src/hooks`, `src/contexts`)
 
-- **Next.js App Router** em `src/app/*`
 - **API Routes** em `src/app/api/*`
-- **Páginas autenticadas** agrupadas em `src/app/(home)/*`
-- **Componentes UI e de feature** em `src/components/*`
-- **Hooks de dados/ações** em `src/hooks/*`
-- **Contexts** para estado local/coordenação entre componentes (`src/contexts/*`)
+- **Páginas autenticadas** em `src/app/(home)/*`
+- **Componentes** por feature em `src/components/*`
+- **Hooks de dados** em `src/hooks/*` (React Query)
+- **Contexts** em `src/contexts/*`: goal, habit, tags, todo state, todo subtask
 
 ## Modelo de Domínio e Persistência (Prisma)
 
-O schema Prisma (`prisma/schema.prisma`) mostra um domínio mais rico do que um simples CRUD:
+- **Todos**: `Todo`, `TodoLog`, `TodoSubtask`
+  - `todoType`: `pontual` ou `recorrente`
+  - `recurrence`: `none`, `daily`, `weekly`, `monthly`, `custom` (com `recurrenceInterval` em dias)
+  - `startDate` e `lastCompletedDate` controlam se a tarefa já foi feita no período atual
+  - plano do dia: `dueDate` (AAAA-MM-DD, só pontuais), `estimatedMinutes` e `focusDate` (dia em que a tarefa é foco; máx. 3 por dia). As regras ficam em `src/domain/services/day-plan-service.ts`; a carga soma só as estimativas informadas e compara com `UserConfig.dailyAvailableMinutes` (padrão 240). Pontuais sem prazo e fora do foco não pesam no dia
+- **Hábitos**: `Habit`, `HabitLog`, `HabitPeriod`, `HabitEntry`
+  - `reset` define o ciclo (`Diariamente`, `Semanalmente`, `Mensalmente`)
+  - cada ciclo é um `HabitPeriod` com contador e meta opcional; cada registro é um `HabitEntry`
+  - `status`: `active` ou `archived`
+- **Metas**: `Goal`, `GoalMilestone`, `GoalTask` (vincula um `habit` ou `todo` a uma meta)
+  - o progresso vem das etapas (`GoalMilestone`), calculado em `src/domain/services/goal-progress-service.ts`: % de etapas concluídas e ritmo (`adiantada`, `no-ritmo`, `atrasada`, `sem-medida`) comparando as concluídas com as que têm data até hoje
+  - `GET /api/goals` devolve cada meta com `milestones` e `progress`; concluir a meta continua sendo ação do usuário
+  - plano de ação opcional em `obstacle` e `actionPlan` (até 500 caracteres cada), editado no formulário da meta; o card fechado mostra o plano só quando a meta está atrasada
+  - `PUT /api/goals/{id}` valida o corpo com `updateGoalSchema` e ignora campos desconhecidos
+  - status: `IN_PROGRESS`, `COMPLETED`, `NOT_ACHIEVED` (encerrada sem ser alcançada) e `CANCELLED` (desistência). `POST /api/goals/{id}/finish` encerra a meta em andamento como concluída ou não alcançada, com `closingNote` opcional; `finishedAt` guarda a data de encerramento, também ao cancelar, e é limpo se a meta voltar a ficar em andamento
+- **Organização**: `Tag`
+- **Usuário e auth**: `User`, `Account`, `Session`, `VerificationToken` (NextAuth) e `UserConfig` (tema, idioma, `homeLayout`, notificações, timezone)
 
-- **Todos**
-  - `Todo`
-  - `TodoLog`
-  - `TodoSubtask`
-- **Dailies**
-  - `Daily`
-  - `DailyLog`
-  - `DailySubtask`
-  - `DailyPeriod` (controle de ciclo e reativação)
-- **Hábitos**
-  - `Habit`
-  - `HabitLog`
-  - `HabitPeriod`
-  - `HabitEntry`
-- **Organização**
-  - `Tag`
-  - `Goal` (e relacionamentos com tarefas)
-- **Usuário e auth**
-  - `User`, `Account`, `Session` (NextAuth)
-  - `UserConfig`
+Pontos relevantes:
 
-Pontos relevantes do modelo:
+- Todas as entidades principais são vinculadas por `userId`, com `onDelete: Cascade`
+- Arrays de string (`tags`, `tasks`) em várias tabelas
+- Dificuldade e prioridade são strings em português (`Trivial`, `Fácil`, `Média`, `Difícil`)
+- Datas de conclusão e recorrência usam o fuso **America/Sao_Paulo** fixo (`src/lib/date-utils.ts`, `src/lib/todo-recurrence.ts`)
 
-- Entidades são vinculadas por `userId` (escopo multiusuário)
-- Uso de arrays (`tags`, `tasks`) em várias tabelas
-- Logs e períodos permitem histórico e regras temporais (principalmente em `Daily` e `Habit`)
-- Estados como `status = active/archived` aparecem nas entidades de rotina
+## Fluxo de uma Requisição
 
-## Fluxo Aplicacional (Frontend -> API -> Use Cases -> Repositórios)
+```
+Página / componente
+  → hook (src/hooks, React Query)
+  → API Route (src/app/api)            # auth, Zod, InputSanitizer
+  → Module facade (src/modules/<x>)    # use-cases.ts
+  → Repositório Prisma (src/infra/database/prisma)
+  → PostgreSQL
+```
 
-### Frontend (App Router + Providers)
+Exemplo (listar tarefas):
 
-O layout raiz (`src/app/layout.tsx`) injeta os providers principais:
+1. `src/hooks/use-todos.ts` chama `GET /api/todos` (`staleTime` de 30 s)
+2. `src/app/api/todos/route.ts` verifica o usuário e chama `TodoModule.list()`
+3. `listTodos()` em `src/modules/todo/use-cases.ts` reabre tarefas recorrentes que entraram num novo período
+4. `PrismaTodoRepository.list()` lê o `userId` da sessão e filtra por ele
 
-- `I18nProvider`
-- `AuthProvider` (`next-auth`)
-- `QueryClientProviderWrapper` (React Query)
-- `ThemeProviderWrapper`
-- `Toaster`
-- `PWARegister`
+### Providers (layout raiz `src/app/layout.tsx`)
 
-### Hooks e consumo de API
+`I18nProvider` → `AuthProvider` (NextAuth) → `QueryClientProviderWrapper` (React Query) → `ThemeProviderWrapper`, além de `Toaster` e `PWARegister`.
 
-Os hooks em `src/hooks/*` usam `fetch` + React Query para leitura/mutação e invalidação de cache. Exemplo representativo:
+### Início e quadro de tarefas
 
-- `src/hooks/use-dailies.ts`
+`src/app/(home)/page.tsx` (`/`) é o painel inicial (`OverviewPage`, em `src/components/overview`): só leitura, cabe na tela sem rolagem e mostra progresso do dia, foco, atividade dos últimos 7 dias, prazos e metas. Os indicadores vêm de `computeOverview` (`src/lib/overview-stats.ts`), alimentado pelo hook `useOverview`, que reaproveita as mesmas queries do quadro. Um botão leva ao quadro de tarefas.
 
-Características observadas:
+`src/app/(home)/tasks/page.tsx` (`/tasks`) é o quadro de tarefas e escolhe entre dois layouts: `HomePage` (padrão) e `HomeOpenclawAlternative`. A alternativa é usada se qualquer uma destas fontes pedir `openclaw`: parâmetro `?layout=` (também aceita `alt`) ou `?variant=`, variável `HOME_LAYOUT_VARIANT` ou `homeLayout` salvo em `UserConfig`.
 
-- query keys organizadas por feature
-- invalidação entre domínios (ex.: dailies afetando contagens, metas e tarefas do dia)
-- políticas de `staleTime`, `refetchOnWindowFocus`, `refetchInterval` ajustadas por caso
+## Rotas de API
 
-### API Routes
+| Área | Rotas | Implementação |
+|---|---|---|
+| Todos | `/api/todos`, `/api/todos/[id]/complete`, `/api/todos/[id]/complete-pontual`, `/api/todos/[id]/end-recurrence` e `resume-recurrence`, `/api/todos/ended` (tarefas com `endedAt` saem das listas e podem ser retomadas), `/api/todos/day-plan`, `/api/todos/[id]/focus` | `TodoModule` |
+| Logs de todo | `/api/todo-logs` (só leitura; `since` limita o período), `/api/todos/logs/count` — ambos só do usuário | `TodoModule` |
+| Subtarefas | `/api/todo-subtasks` | Use cases de `application/todo-subtask` + repositórios Prisma |
+| Hábitos | `/api/habits`, `/api/habits/[id]` e subrotas (`archive`, `complete`, `register`, `stats`), `available`, `reorder`, `register`, `tags`, `tags/stats`, `cleanup-periods` | `HabitModule` |
+| Logs/períodos de hábito | `/api/habit-logs`, `/api/habit-periods` (só do usuário; `since` limita os registros) | `HabitModule` |
+| Metas | `/api/goals`, `/api/goals/[id]`, `/api/goals/[id]/finish`, `/api/goals/[id]/tasks`, `/api/goals/[id]/tasks/[taskId]`, `/api/goals/[id]/milestones`, `/api/goals/[id]/milestones/[milestoneId]`, `/api/goals/[id]/milestones/reorder` | `GoalModule` |
+| Tags | `/api/tags` (GET, POST, PATCH, DELETE) | `TagModule` |
+| Analytics | `/api/analytics/habits` (módulo; inclui o bloco `progress` com a tendência de cada hábito), `/api/analytics/performance` e `/api/analytics/advanced` (Prisma direto; ignoram registros de hábitos a abandonar) | misto |
+| Outros | `/api/active-tasks` (`UseCaseFactory`), `/api/time-tracking`, `/api/user/config`, `/api/docs` | variado |
 
-As rotas em `src/app/api/*` fazem, em geral:
-
-1. autenticação/autorização
-2. parse/validação (`zod`)
-3. sanitização de input (`InputSanitizer`)
-4. instanciação de repositório/use case
-5. retorno HTTP/JSON
-
-Exemplo:
-
-- `src/app/api/daily/route.ts`
-
-### Use Cases / Services / Repositórios
-
-O desenho-alvo fica mais claro nas rotas e factories mais recentes:
-
-- `src/infra/di/use-case-factory.ts` cria use cases por composição
-- use cases orquestram regras de negócio
-- repositórios Prisma persistem dados no PostgreSQL
-
-Entretanto, ainda há casos em que regras de negócio/orquestração continuam na camada de infraestrutura (ver seção abaixo).
-
-## Estado Arquitetural Atual (maturidade e transição)
-
-A codebase tem uma base arquitetural forte, mas com **estilos coexistindo**.
-
-### Sinais de maturidade
-
-- Separação explícita por camadas (`domain`, `application`, `infra`, `app`)
-- Muitos use cases pequenos e específicos
-- Repositórios por contrato/implementação
-- Testes organizados por nível
-- Modelagem de domínio rica (períodos/logs/subtarefas)
-
-### Sinais de transição/refatoração em andamento
-
-- **Coexistência de endpoints duplicados/convergentes**
-  - `/api/daily/*`
-  - `/api/dailies/*`
-  - ambos aparecem em `src/app/api/*`
-- **Rotas ainda com lógica de negócio**
-  - exemplo: `src/app/api/daily/available/route.ts` ainda calcula disponibilidade de dailies na própria rota
-- **Repositórios Prisma com orquestração de domínio**
-  - exemplo: `src/infra/database/prisma/prisma-daily-repository.ts` executa fluxo de conclusão com criação/finalização de período + criação de log em `markComplete`
-- **Convivência de abordagens**
-  - parte do sistema usa `UseCaseFactory`
-  - parte instancia repositórios/use cases diretamente em rotas
-  - parte ainda usa serviços de aplicação com responsabilidades amplas
-
-Em resumo: a direção arquitetural é correta, mas a consolidação ainda não está completa.
-
-### Atualização de status (após refactors executados)
-
-Desde a criação desta visão, alguns pontos já foram parcialmente endereçados:
-
-- `src/app/api/dailies/*` foi consolidado como alias de `src/app/api/daily/*` (redução de duplicação de rotas)
-- `src/app/api/daily/available/route.ts` passou a usar `UseCaseFactory` + `ReactivateDailyPeriodsUseCase` + `GetAvailableDailiesUseCase`
-- fluxo de conclusão de daily foi consolidado nas rotas para usar `DailyApplicationService`
-- `DailyApplicationService.completeDaily()` passou a concentrar a orquestração principal (período + log + próximo período)
-- `PrismaDailyRepository.markComplete()` foi reduzido para caminho legado/minimalista
-- rotas de `habits` e `todos` receberam endurecimento de `auth`, sanitização de IDs e padronização de erros
-- `UseCaseFactory` e `src/infra/di/container.ts` foram ampliados para cobrir mais casos de `habit` e `todo`
-- rotas de debug/migração (`debug-session`, `auth-test`, `test-auth`, `migrate-*`) receberam guardrails por ambiente (`ENABLE_DEBUG_API`, `ENABLE_MIGRATION_API`)
+As rotas temporárias de debug e migração citadas em versões anteriores deste documento (`debug-session`, `auth-test`, `migrate-*`, `habits-temp`, `habits-admin`) e as rotas de daily (`/api/daily`, `/api/dailies`, `/api/daily-logs`, `/api/daily-subtasks`) **não existem mais**.
 
 ## Autenticação e Segurança
 
-### NextAuth
-
-Configuração principal em `src/auth.ts`:
+### NextAuth (`src/auth.ts`)
 
 - `PrismaAdapter(prisma)`
-- Google Provider (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`)
-- estratégia de sessão JWT
-- callbacks ajustando `session.user.id`
-- página customizada de login em `/auth/signin`
+- Google Provider (`GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` ou `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET`)
+- Sessão JWT, com callbacks que preenchem `session.user.id`
+- Página de login em `/auth/signin`
 
-### Middleware
+### Middleware (`middleware.ts`)
 
-`middleware.ts`:
+- Protege todas as rotas fora da lista pública (`/auth/signin`, `/api/auth`, `/_next`, arquivos estáticos)
+- APIs sem sessão recebem `401`; páginas redirecionam para `/auth/signin?callbackUrl=...`
+- Define o cookie de locale
 
-- protege rotas privadas (páginas e APIs)
-- retorna `401` para APIs não autenticadas
-- redireciona páginas para `/auth/signin`
-- também configura cookie de locale e alguns headers de segurança
+### Fallback de desenvolvimento
 
-### Ponto de atenção (fallback de desenvolvimento)
+`src/hooks/use-current-user.ts` tem `getCurrentUserIdWithFallback()`, que fora de produção devolve `DEV_FALLBACK_USER_ID` (padrão `temp-dev-user`) quando não há sessão. Pode ser desligado com `ENABLE_DEV_AUTH_FALLBACK=false`.
 
-Em `src/hooks/use-current-user.ts` existe fallback temporário com `temp-dev-user`:
+Apesar da pasta, esse arquivo não contém hooks React: são funções de servidor usadas pelas API Routes.
 
-- `getCurrentUserIdSafe()`
-- `getCurrentUserIdWithFallback()`
+## Testes
 
-Isso é útil para desenvolvimento, mas é um ponto sensível:
+Hoje existem **11 arquivos de teste**:
 
-- pode mascarar problemas de auth em runtime
-- amplia risco de comportamento divergente entre desenvolvimento e produção se não for bem isolado
+- `src/__tests__/use-cases/create-task/create-task.spec.ts`
+- `src/__tests__/use-cases/list-tasks/ListTasksUseCase.spec.ts`
+- `src/__tests__/use-cases/todo-recurrence/todo-recurrence.spec.ts`
+- `src/__tests__/use-cases/habit/register-habit.spec.ts`
+- `src/__tests__/use-cases/habit/habit-progress.spec.ts`
+- `src/__tests__/use-cases/habit/habit-status.spec.ts`
+- `src/__tests__/use-cases/todo/end-todo-recurrence.spec.ts`
+- `src/__tests__/use-cases/todo/day-plan.spec.ts`
+- `src/__tests__/services/day-plan-service.spec.ts`
+- `src/__tests__/services/habit-progress-service.spec.ts`
+- `src/__tests__/use-cases/goal/goal-milestones.spec.ts`
+- `src/__tests__/use-cases/goal/update-goal.spec.ts`
+- `src/__tests__/use-cases/goal/finish-goal.spec.ts`
+- `src/__tests__/services/goal-progress-service.spec.ts`
+- `src/domain/services/__tests__/habit-streak-service.test.ts`
+- `src/domain/services/__tests__/weekly-report-service.test.ts`
+- `src/domain/services/__tests__/habit-period-rollover.test.ts`
 
-## Frontend (componentes, hooks, providers, contexts)
+As pastas em `src/__tests__/` para outros use cases (goal, todo-subtask, integration, repositories) existem, mas estão vazias: os testes foram removidos junto com os use cases granulares e ainda não foram reescritos para `src/modules/`.
 
-### Estrutura
+Configuração (`vitest.config.ts`): ambiente `jsdom`, `setupFiles: ./src/setupTests.ts`, plugins de React e paths do TypeScript.
 
-- `src/components/*`: componentes de UI e features (analytics, daily, habit, todo, dashboard, navigation, settings etc.)
-- `src/hooks/*`: hooks de dados e comportamento
-- `src/contexts/*`: contexts para estados/fluxos específicos
+## Documentação Interna
 
-### Layout e áreas principais
+Em `docs/`:
 
-Páginas principais sob `src/app/(home)/*`:
-
-- `dashboard`
-- `analytics`
-- `metrics`
-- `organize`
-- `settings`
-
-O layout autenticado (`src/app/(home)/layout.tsx`) valida sessão e organiza o shell da área logada.
-
-### Providers
-
-- `src/components/providers/session-provider.tsx` (SessionProvider do NextAuth)
-- `src/components/providers/query-client-provider.tsx` (React Query + `GoalProvider`)
-- `src/components/providers/i18n-provider.tsx`
-- `src/components/providers/theme-provider-wrapper.tsx`
-
-### Observação de desenho frontend
-
-Há uso combinado de:
-
-- React Query (estado servidor/cache)
-- Contexts (estado de UI/feature)
-- hooks por feature
-
-Isso é coerente com uma UI mais complexa, mas exige disciplina de fronteiras para evitar duplicação de estado ao longo do tempo.
-
-## Backend / API (organização e endpoints)
-
-A pasta `src/app/api/*` está extensa e cobre várias áreas:
-
-- `daily`, `dailies`
-- `todos`
-- `habits`
-- `goals`
-- `tags`
-- `logs` (`daily-logs`, `todo-logs`, `habit-logs`)
-- analytics (`analytics/*`)
-- `time-tracking`
-- `user/config`
-- `docs` (Swagger)
-
-Também existem rotas de suporte/diagnóstico/migração:
-
-- `debug-session`
-- `auth-test`, `test-auth`
-- `migrate-all-data`, `migrate-habits`
-- `habits-temp`, `habits-admin`
-
-### Observação operacional
-
-A presença dessas rotas indica um projeto em evolução ativa, com endpoints de produto convivendo com endpoints temporários/administrativos. Para manutenção futura, vale manter uma convenção explícita para rotas experimentais e rotas de produção.
-
-## Testes e Qualidade
-
-### Cobertura estrutural observada
-
-Foram identificados **45 arquivos de teste** em `src/__tests__`, organizados em:
-
-- `use-cases`
-- `services`
-- `repositories`
-- `integration`
-
-### Configuração de testes
-
-`vitest.config.ts`:
-
-- `environment: "jsdom"`
-- `setupFiles: "./src/setupTests.ts"`
-- plugins de React e paths TS
-
-### Leitura de maturidade
-
-Pontos positivos:
-
-- boa presença de testes em casos de uso
-- testes de integração para fluxos específicos (ex.: daily reactivation)
-- estrutura de pastas orientada por responsabilidade
-
-Risco residual:
-
-- devido à coexistência de rotas/fluxos legados e refatorados, pode haver comportamento duplicado/inconsistente entre endpoints equivalentes se a cobertura não incluir ambos.
-
-## Documentação Interna Existente
-
-Além do `README.md`, a codebase possui documentos de suporte e revisão, por exemplo:
-
-- `ARCHITECTURE_REVIEW.md`
-- `HABIT_REQUIREMENTS_REVIEW.md`
-- `docs/DAILY_REQUIREMENTS_REVIEW.md`
-- `docs/STATUS_FIELD_FIX.md`
-- `docs/STREAK_FUNCTIONALITY.md`
-
-Isso é um ponto forte: o repositório preserva contexto de decisões e refatorações, não apenas o código final.
+- `ARCHITECTURE_REVIEW.md`, `architecture-refactor-log.md`: revisões e histórico de refatoração
+- `HABIT_REQUIREMENTS_REVIEW.md`, `STREAK_FUNCTIONALITY.md`, `STATUS_FIELD_FIX.md`
+- `habit-update-flow.excalidraw`, `todo-lifecycle-flow.excalidraw`: diagramas de fluxo
+- `DAILY_REQUIREMENTS_REVIEW.md`: **histórico**, descreve o recurso Daily já removido
+- `ai-workflow.md`: onde ficam as regras e skills usadas pelo Claude Code e pelo GitHub Copilot
+- `history/PROMPT.md`: **histórico**, prompt original de criação do projeto
 
 ## Pontos Fortes
 
-- Arquitetura em camadas bem explícita e consistente em boa parte da base
-- Domínio rico (logs, períodos, subtarefas, metas, config de usuário)
-- Forte uso de use cases para isolamento de regras
-- Boa organização de componentes/hooks por feature
-- Cobertura de testes relevante (especialmente em casos de uso)
-- Integração de PWA, i18n, auth e analytics em uma única base
-- Documentação interna de revisão arquitetural e funcional
+- Camadas explícitas e formato uniforme nos módulos migrados
+- Domínio rico (logs, períodos, entradas, subtarefas, metas, configuração de usuário)
+- Rotas com validação Zod e sanitização de entrada
+- PWA, i18n, autenticação e analytics na mesma base
+- Documentação de decisões e revisões preservada em `docs/`
 
 ## Pontos de Atenção / Dívida Técnica
 
-- **Coexistência de rotas duplicadas** (`/api/daily/*` e `/api/dailies/*`) ainda existe no namespace, embora os handlers de `dailies` já estejam reexportando/aliasando `daily` em pontos-chave
-- **Lógica de negócio em rotas** ainda aparece em alguns endpoints (ex.: disponibilidade de dailies)
-- **Regra de negócio/orquestração em repositórios Prisma** ainda existe em alguns casos, embora o fluxo principal de `daily` tenha sido movido para `DailyApplicationService`
-- **Fallback temporário de usuário (`temp-dev-user`)** pode mascarar bugs de autenticação
-- **Mistura de estilos de composição** (factory, instanciação direta, application service) aumenta custo cognitivo
-- **Rotas experimentais/admin** convivem com rotas de produto, agora com guardrails básicos por ambiente, mas ainda sem uma política de ciclo de vida/documentação centralizada
-
-## Observações de Atualização
-
-- O `README.md` descreve corretamente a intenção e o escopo do projeto, mas há itens desatualizados em relação ao código atual.
-- Exemplo claro:
-  - README menciona **Next.js 14**
-  - código atual está em **Next.js 15.3.6**
-  - código atual usa **React 19**
-- Para consultas futuras, esta visão deve ser considerada mais fiel ao estado atual da implementação do que o README (até que o README seja atualizado).
+- **Migração incompleta**: convivem facades de `modules/`, use cases de `application/`, `UseCaseFactory` e rotas que acessam o Prisma diretamente (`analytics/performance`, `analytics/advanced`).
+- **Cobertura de testes baixa**: 11 arquivos; a maior parte dos módulos ainda não tem testes.
+- **Sem persistência de tempo**: `/api/time-tracking` não grava nada (o POST simula sucesso e o GET devolve um registro fixo). As telas de Tempo, Organizador, Modo Foco e Estimador usam tempos estimados pela dificuldade (`src/lib/todo-estimate.ts`), e as tarefas do Estimador ficam só na memória da página.
+- **Renomear tag não atualiza os vínculos**: todos, hábitos e metas guardam o *nome* da tag (arrays de string), não o id. Ao renomear ou excluir uma tag, os itens continuam com o nome antigo.
+- **Fallback de usuário em dev** (`temp-dev-user`) pode esconder problemas de autenticação.
+- **Funções de servidor em `src/hooks/`** (`use-current-user.ts`) confundem a fronteira cliente/servidor.
+- **Fuso horário fixo** em America/Sao_Paulo, embora `UserConfig` tenha campo `timezone`.

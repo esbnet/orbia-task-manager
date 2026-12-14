@@ -1,4 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
+import type { WeeklyReport } from "@/domain/services/weekly-report-service";
+import { useAuthenticatedApi } from "./use-authenticated-api";
 
 export interface ProductiveHour {
   hour: number;
@@ -16,16 +18,7 @@ export interface CategoryAnalysis {
   trend: "up" | "down" | "stable";
 }
 
-export interface WeeklyReport {
-  week: string;
-  totalTasks: number;
-  completedTasks: number;
-  totalTime: number;
-  averageDaily: number;
-  bestDay: string;
-  worstDay: string;
-  topCategories: string[];
-}
+export type { WeeklyReport };
 
 export interface AdvancedAnalyticsData {
   productiveHours: ProductiveHour[];
@@ -47,6 +40,8 @@ export interface AdvancedAnalyticsData {
 }
 
 export function useAdvancedAnalytics(timeRange: "week" | "month" | "quarter" = "month") {
+  const { isAuthenticated } = useAuthenticatedApi();
+
   return useQuery({
     queryKey: ["advanced-analytics", timeRange],
     queryFn: async (): Promise<AdvancedAnalyticsData> => {
@@ -56,6 +51,7 @@ export function useAdvancedAnalytics(timeRange: "week" | "month" | "quarter" = "
       }
       return response.json();
     },
+    enabled: isAuthenticated,
     staleTime: 10 * 60 * 1000, // 10 minutos
   });
 }

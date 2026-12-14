@@ -2,30 +2,32 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
-  BarChart3,
-  Clock,
-  Pause,
-  Play,
-  Square,
-  Target,
-  Timer
+    BarChart3,
+    Clock,
+    Pause,
+    Play,
+    Square,
+    Target,
+    Timer
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import {
-  Cell,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip
+    Cell,
+    Pie,
+    PieChart,
+    ResponsiveContainer,
+    Tooltip
 } from "recharts";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { useAnalyticsTags } from "@/hooks/use-analytics-tags";
+import { useAuthenticatedApi } from "@/hooks/use-authenticated-api";
 import { useGoals } from "@/hooks/use-goals";
 import { useHabits } from "@/hooks/use-habits";
 import { useTodos } from "@/hooks/use-todos";
+import { estimateTodoMinutes } from "@/lib/todo-estimate";
 
 const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4'];
 
@@ -55,6 +57,7 @@ export function TimeTrackingDashboard() {
   const { data: habits } = useHabits();
   const { data: goals } = useGoals();
   const { data: userTags } = useAnalyticsTags();
+  const { isAuthenticated } = useAuthenticatedApi();
 
   // Dados reais de registros de tempo (temporariamente mock até resolver problema dos hooks)
   const realTimeEntries: any[] = [];
@@ -79,65 +82,39 @@ export function TimeTrackingDashboard() {
       todos.forEach((todo: any) => {
         if (todo.lastCompletedDate) {
           const category = todo.tags?.[0] || "Geral";
-          const duration = todo.difficulty === "Difícil" ? 45 :
-            todo.difficulty === "Médio" ? 25 : 15;
+          const duration = estimateTodoMinutes(todo.difficulty);
 
           entries.push({
             category,
             task: todo.title,
             duration,
-            date: new Date(todo.lastCompletedDate)
+            // lastCompletedDate é uma data ISO (AAAA-MM-DD) de São Paulo; meio-dia evita cair no dia anterior.
+            date: new Date(`${todo.lastCompletedDate}T12:00:00`)
           });
         }
       });
     }
 
-    // Adicionar entradas baseadas em hábitos (estimativa)
+    // Hábitos registrados hoje: tempo estimado pela dificuldade, por registro.
     if (habits) {
       habits.forEach((habit: any) => {
-        // Estimar tempo baseado na frequência
-        const duration = habit.frequency === "Diária" ? 10 :
-          habit.frequency === "Semanal" ? 30 : 60;
+        if (!habit.todayEntries) return;
 
         entries.push({
           category: habit.tags?.[0] || "Hábitos",
           task: habit.title,
-          duration,
-          date: new Date() // Hábitos não têm data específica, usar hoje
+          duration: estimateTodoMinutes(habit.difficulty) * habit.todayEntries,
+          date: new Date()
         });
       });
     }
 
-    // Adicionar entradas baseadas em goals (estimativa)
-    if (goals) {
-      goals.forEach((goal: any) => {
-        // Estimar tempo baseado na prioridade
-        const duration = goal.priority === "URGENT" ? 120 :
-          goal.priority === "HIGH" ? 90 :
-            goal.priority === "MEDIUM" ? 60 : 30;
+    // Metas ficam de fora: não têm duração nem data de execução.
 
-        entries.push({
-          category: goal.category || "Metas",
-          task: goal.title,
-          duration,
-          date: new Date() // Goals não têm data específica, usar hoje
-        });
-      });
-    }
-
-    // Se não houver dados, criar entradas de exemplo
-    if (entries.length === 0) {
-      return [
-        { category: "Trabalho", task: "Desenvolvimento", duration: 180, date: new Date() },
-        { category: "Pessoal", task: "Exercícios", duration: 60, date: new Date() },
-        { category: "Estudos", task: "Leitura", duration: 90, date: new Date() },
-        { category: "Casa", task: "Limpeza", duration: 45, date: new Date() },
-        { category: "Saúde", task: "Consulta", duration: 30, date: new Date() },
-      ];
-    }
+    entries.sort((a, b) => b.date.getTime() - a.date.getTime());
 
     return entries.slice(0, 20); // Limitar a 20 entradas mais recentes
-  }, [realTimeEntries, todos, habits, goals]);
+  }, [realTimeEntries, todos, habits]);
 
   // Timer effect
   useEffect(() => {
@@ -253,7 +230,7 @@ export function TimeTrackingDashboard() {
   const stopTracking = async () => {
     setIsTracking(false);
 
-    if (currentTask && elapsedTime > 0) {
+    if (isAuthenticated && currentTask && elapsedTime > 0) {
       try {
         // Extrair informações da tarefa selecionada
         const [taskType, taskId] = currentTask.split('-');
@@ -296,7 +273,7 @@ export function TimeTrackingDashboard() {
         <CardContent>
           <div className="space-y-4">
             <div className="text-center">
-              <div className="mb-2 font-mono font-bold text-blue-600 text-4xl">
+              <div className="mb-2 font-mono font-bold text-blue-600 text-4xl dark:text-blue-400">
                 {formatTime(elapsedTime)}
               </div>
               <p className="text-muted-foreground text-sm">
@@ -306,7 +283,7 @@ export function TimeTrackingDashboard() {
 
             <div className="flex justify-center gap-2">
               {!isTracking ? (
-                <Button onClick={startTracking} className="bg-green-600 hover:bg-green-700">
+                <Button onClick={startTracking} className="bg-green-600 hover:bg-green-700 text-white">
                   <Play className="mr-2 w-4 h-4" />
                   Iniciar
                 </Button>
@@ -328,7 +305,7 @@ export function TimeTrackingDashboard() {
                 <select
                   value={currentTask}
                   onChange={(e) => setCurrentTask(e.target.value)}
-                  className="bg-background dark:bg-gray-800 mt-1 px-3 py-2 border border-input dark:border-gray-600 focus:border-transparent rounded-md focus:outline-none focus:ring-2 focus:ring-ring w-full text-foreground dark:text-gray-100 text-sm"
+                  className="bg-background dark:bg-gray-800 mt-1 px-3 py-2 border border-input focus:border-transparent dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-ring w-full text-foreground dark:text-gray-100 text-sm"
                 >
                   <option value="">Selecione uma tarefa...</option>
                   {taskOptions.map(task => (
@@ -343,7 +320,7 @@ export function TimeTrackingDashboard() {
                 <select
                   value={currentCategory}
                   onChange={(e) => setCurrentCategory(e.target.value)}
-                  className="bg-background dark:bg-gray-800 mt-1 px-3 py-2 border border-input dark:border-gray-600 focus:border-transparent rounded-md focus:outline-none focus:ring-2 focus:ring-ring w-full text-foreground dark:text-gray-100 text-sm"
+                  className="bg-background dark:bg-gray-800 mt-1 px-3 py-2 border border-input focus:border-transparent dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-ring w-full text-foreground dark:text-gray-100 text-sm"
                 >
                   {categoryOptions.map(category => (
                     <option key={category} value={category}>{category}</option>
@@ -366,6 +343,9 @@ export function TimeTrackingDashboard() {
             </CardTitle>
           </CardHeader>
           <CardContent>
+            {categoryStats.length === 0 ? (
+              <EmptyTime />
+            ) : (
             <div className="h-80">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
@@ -387,6 +367,7 @@ export function TimeTrackingDashboard() {
                 </PieChart>
               </ResponsiveContainer>
             </div>
+            )}
           </CardContent>
         </Card>
 
@@ -399,6 +380,7 @@ export function TimeTrackingDashboard() {
             </CardTitle>
           </CardHeader>
           <CardContent>
+            {categoryStats.length === 0 && <EmptyTime />}
             <div className="space-y-4">
               {categoryStats.map((category) => (
                 <div key={category.category} className="space-y-2">
@@ -430,8 +412,12 @@ export function TimeTrackingDashboard() {
             <Clock className="w-5 h-5" />
             Registros Recentes
           </CardTitle>
+          <p className="text-muted-foreground text-sm">
+            Tempo estimado pela dificuldade das tarefas e hábitos concluídos.
+          </p>
         </CardHeader>
         <CardContent>
+          {timeEntries.length === 0 && <EmptyTime />}
           <div className="space-y-3">
             {timeEntries.map((entry: TimeEntry, index: number) => (
               <div key={index} className="flex justify-between items-center bg-gray-50 dark:bg-gray-800 p-3 rounded-lg">
@@ -451,5 +437,13 @@ export function TimeTrackingDashboard() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+function EmptyTime() {
+  return (
+    <p className="py-10 text-muted-foreground text-sm text-center">
+      Nenhum registro ainda. Conclua tarefas e hábitos para ver seu tempo aqui.
+    </p>
   );
 }

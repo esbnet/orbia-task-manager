@@ -149,6 +149,8 @@ export class PrismaGoalRepository implements GoalRepository {
 				status: data.status,
 				priority: data.priority,
 				tags: data.tags,
+				obstacle: data.obstacle ?? "",
+				actionPlan: data.actionPlan ?? "",
 				userId,
 			},
 		});
@@ -169,6 +171,12 @@ export class PrismaGoalRepository implements GoalRepository {
 				status: goal.status,
 				priority: goal.priority,
 				tags: goal.tags,
+				// undefined mantém o valor gravado
+				obstacle: goal.obstacle,
+				actionPlan: goal.actionPlan,
+				closingNote: goal.closingNote,
+				// a meta reaberta perde a data de encerramento
+				finishedAt: goal.finishedAt ?? null,
 			},
 		});
 
@@ -224,7 +232,7 @@ export class PrismaGoalRepository implements GoalRepository {
 
 	async findByUserIdAndStatus(
 		userId: string,
-		status: Goal["status"] ,
+		status: Goal["status"],
 	): Promise<Goal[]> {
 		const goals = await prisma.goal.findMany({
 			where: { userId, status },
@@ -295,7 +303,7 @@ export class PrismaGoalRepository implements GoalRepository {
 	}
 
 	// Métodos para tarefas anexadas
-	async attachTask(goalId: string, taskId: string, taskType: "habit" | "daily" | "todo"): Promise<void> {
+	async attachTask(goalId: string, taskId: string, taskType: "habit" | "todo"): Promise<void> {
 		const userId = await getCurrentUserId();
 		if (!userId) throw new Error("User not authenticated");
 
@@ -318,15 +326,6 @@ export class PrismaGoalRepository implements GoalRepository {
 				taskExists = true;
 				taskTitle = habit.title;
 				taskDifficulty = habit.difficulty;
-			}
-		} else if (taskType === "daily") {
-			const daily = await prisma.daily.findUnique({
-				where: { id: taskId, userId },
-			});
-			if (daily) {
-				taskExists = true;
-				taskTitle = daily.title;
-				taskDifficulty = daily.difficulty;
 			}
 		} else if (taskType === "todo") {
 			const todo = await prisma.todo.findUnique({
@@ -351,7 +350,7 @@ export class PrismaGoalRepository implements GoalRepository {
 		});
 	}
 
-	async detachTask(goalId: string, taskId: string, taskType: "habit" | "daily" | "todo"): Promise<void> {
+	async detachTask(goalId: string, taskId: string, taskType: "habit" | "todo"): Promise<void> {
 		const userId = await getCurrentUserId();
 		if (!userId) throw new Error("User not authenticated");
 
@@ -399,14 +398,6 @@ export class PrismaGoalRepository implements GoalRepository {
 					taskTitle = habit.title;
 					taskDifficulty = habit.difficulty;
 				}
-			} else if (goalTask.taskType === "daily") {
-				const daily = await prisma.daily.findUnique({
-					where: { id: goalTask.taskId },
-				});
-				if (daily) {
-					taskTitle = daily.title;
-					taskDifficulty = daily.difficulty;
-				}
 			} else if (goalTask.taskType === "todo") {
 				const todo = await prisma.todo.findUnique({
 					where: { id: goalTask.taskId },
@@ -421,7 +412,7 @@ export class PrismaGoalRepository implements GoalRepository {
 				attachedTasks.push({
 					id: goalTask.id,
 					taskId: goalTask.taskId,
-					taskType: goalTask.taskType as "habit" | "daily" | "todo",
+					taskType: goalTask.taskType as "habit" | "todo",
 					taskTitle,
 					taskDifficulty,
 				});
@@ -431,7 +422,7 @@ export class PrismaGoalRepository implements GoalRepository {
 		return attachedTasks;
 	}
 
-	async updateAttachedTasks(goalId: string, tasks: Array<{ taskId: string; taskType: "habit" | "daily" | "todo" }>): Promise<void> {
+	async updateAttachedTasks(goalId: string, tasks: Array<{ taskId: string; taskType: "habit" | "todo" }>): Promise<void> {
 		const userId = await getCurrentUserId();
 		if (!userId) throw new Error("User not authenticated");
 
@@ -456,11 +447,6 @@ export class PrismaGoalRepository implements GoalRepository {
 					where: { id: task.taskId, userId },
 				});
 				if (habit) taskExists = true;
-			} else if (task.taskType === "daily") {
-				const daily = await prisma.daily.findUnique({
-					where: { id: task.taskId, userId },
-				});
-				if (daily) taskExists = true;
 			} else if (task.taskType === "todo") {
 				const todo = await prisma.todo.findUnique({
 					where: { id: task.taskId, userId },
@@ -489,6 +475,10 @@ export class PrismaGoalRepository implements GoalRepository {
 		status: string;
 		priority: string;
 		tags: string[];
+		obstacle: string;
+		actionPlan: string;
+		finishedAt: Date | null;
+		closingNote: string;
 		userId: string;
 		createdAt: Date;
 		updatedAt: Date;
@@ -501,6 +491,10 @@ export class PrismaGoalRepository implements GoalRepository {
 			status: goal.status as Goal["status"],
 			priority: goal.priority as Goal["priority"],
 			tags: goal.tags,
+			obstacle: goal.obstacle,
+			actionPlan: goal.actionPlan,
+			finishedAt: goal.finishedAt ?? undefined,
+			closingNote: goal.closingNote,
 			userId: goal.userId,
 			createdAt: goal.createdAt,
 			updatedAt: goal.updatedAt,

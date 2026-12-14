@@ -1,5 +1,6 @@
 import type { HabitPeriod } from "../entities/habit-period";
 import type { HabitPeriodRepository } from "../repositories/habit-period-repository";
+import { isHabitPeriodExpired } from "./habit-period-rollover";
 
 export class HabitPeriodManager {
 	constructor(private habitPeriodRepository: HabitPeriodRepository) {}
@@ -8,8 +9,11 @@ export class HabitPeriodManager {
 	 * Finaliza períodos expirados e cria novos períodos ativos
 	 */
 	async finalizeExpiredPeriods(): Promise<void> {
-		const expiredPeriods = await this.habitPeriodRepository.findPeriodsToFinalize();
-		
+		// A consulta usa durações fixas como pré-filtro; a regra de calendário de
+		// São Paulo decide, para não fechar um período antes da virada.
+		const candidates = await this.habitPeriodRepository.findPeriodsToFinalize();
+		const expiredPeriods = candidates.filter((period) => isHabitPeriodExpired(period));
+
 		for (const period of expiredPeriods) {
 			await this.habitPeriodRepository.finalizePeriod(period.id);
 		}
@@ -19,26 +23,7 @@ export class HabitPeriodManager {
 	 * Verifica se um período deve ser finalizado baseado no tipo e data de início
 	 */
 	shouldFinalizePeriod(period: HabitPeriod): boolean {
-		const now = new Date();
-		const startDate = new Date(period.startDate);
-		const timeDiff = now.getTime() - startDate.getTime();
-
-		switch (period.periodType) {
-			case "Diariamente":
-				// Finalizar se passou de 1 dia
-				return timeDiff > 24 * 60 * 60 * 1000;
-			
-			case "Semanalmente":
-				// Finalizar se passou de 7 dias
-				return timeDiff > 7 * 24 * 60 * 60 * 1000;
-			
-			case "Mensalmente":
-				// Finalizar se passou de 30 dias
-				return timeDiff > 30 * 24 * 60 * 60 * 1000;
-			
-			default:
-				return false;
-		}
+		return isHabitPeriodExpired(period);
 	}
 
 	/**

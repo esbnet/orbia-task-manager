@@ -1,13 +1,14 @@
-import { HeaderWrapper } from "@/components/layout/header-wrapper";
-import { UserWidget } from "@/components/navigation/user-widget";
+import { Header } from "@/components/layout/header";
+import { MotionProvider } from "@/components/motion/motion-provider";
+import { GoalProvider } from "@/contexts/goal-context";
 import { getCurrentUserId } from "@/hooks/use-current-user";
-import { Metadata } from "next";
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 export const metadata: Metadata = {
 	title: {
-		template: '%s | Orbia',
-		default: 'Orbia', // a default is required when creating a template
+		template: "%s | Orbia",
+		default: "Orbia", // a default is required when creating a template
 	},
 	description: "Rotina, foco e progresso em um só lugar",
 	manifest: "/manifest.json",
@@ -31,12 +32,11 @@ export default async function RootLayout({
 	}
 
 	return (
-		<div className="m-auto">
-			<HeaderWrapper />
-			<div className="flex-1">
-				<UserWidget />
-				{children}
-			</div>
-		</div>
+		<MotionProvider>
+			<GoalProvider>
+				<Header />
+				<main className="flex-1">{children}</main>
+			</GoalProvider>
+		</MotionProvider>
 	);
 }

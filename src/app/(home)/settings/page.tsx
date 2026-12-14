@@ -1,6 +1,6 @@
 export const metadata: Metadata = {
     title: "Configurações",
-    description: "Análise detalhada do seu desempenho e progresso"
+    description: "Configure suas preferências e opções do sistema"
 };
 
 import type { Metadata } from "next";

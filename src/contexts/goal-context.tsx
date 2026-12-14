@@ -1,10 +1,11 @@
 "use client";
 
-import { useCreateGoal, useDeleteGoal, useGoals as useGoalsQuery, useUpdateGoal } from "@/hooks/use-goals";
+import { useCreateGoal, useDeleteGoal, useFinishGoal, useGoals as useGoalsQuery, useUpdateGoal } from "@/hooks/use-goals";
 import React, { createContext, useContext } from "react";
 
 import type { Goal } from "@/domain/entities/goal";
 import { taskCountKeys } from "@/hooks/use-task-counts";
+import type { GoalProgressFields } from "@/types";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -14,16 +15,25 @@ interface GoalFormData {
 	targetDate: Date;
 	priority: Goal["priority"];
 	tags: string[];
-	attachedTasks?: Array<{ taskId: string; taskType: "habit" | "daily" | "todo" }>;
+	attachedTasks?: Array<{ taskId: string; taskType: "habit" | "todo" }>;
+	obstacle?: string;
+	actionPlan?: string;
+	/** Etapas iniciais, só na criação. Data em AAAA-MM-DD; sem data vale o prazo da meta. */
+	milestones?: Array<{ title: string; targetDate?: string }>;
 }
 
+/** Meta da listagem, com etapas e progresso calculado no servidor. */
+export type GoalListItem = Goal & GoalProgressFields;
+
 interface GoalContextType {
-	goals: Goal[];
+	goals: GoalListItem[];
 	loading: boolean;
 	error: string | null;
 	createGoal: (data: GoalFormData) => Promise<void>;
 	updateGoal: (id: string, data: Partial<Goal>) => Promise<void>;
 	deleteGoal: (id: string) => Promise<void>;
+	/** Encerra a meta: alcançada (concluída) ou não, com comentário opcional. */
+	finishGoal: (id: string, result: { achieved: boolean; note?: string }) => Promise<void>;
 	refreshGoals: () => Promise<void>;
 }
 
@@ -39,6 +49,7 @@ export function GoalProvider({ children }: { children: React.ReactNode }) {
 	const createMutation = useCreateGoal();
 	const updateMutation = useUpdateGoal();
 	const deleteMutation = useDeleteGoal();
+	const finishMutation = useFinishGoal();
 
 	// Converter erro do React Query para formato compatível
 	const error = queryError?.message || null;
@@ -52,6 +63,9 @@ export function GoalProvider({ children }: { children: React.ReactNode }) {
 				targetDate: data.targetDate,
 				priority: data.priority,
 				tags: data.tags,
+				milestones: data.milestones,
+				obstacle: data.obstacle,
+				actionPlan: data.actionPlan,
 				status: "IN_PROGRESS" as const,
 				userId: "", // Será preenchido pelo servidor
 				category: "PERSONAL" as const, // Valor padrão
@@ -96,6 +110,18 @@ export function GoalProvider({ children }: { children: React.ReactNode }) {
 		}
 	};
 
+	const finishGoal = async (id: string, result: { achieved: boolean; note?: string }) => {
+		try {
+			await finishMutation.mutateAsync({ id, ...result });
+			toast.success(
+				result.achieved ? "Meta concluída!" : "Meta encerrada como não alcançada.",
+			);
+		} catch (err) {
+			toast.error(err instanceof Error ? err.message : "Erro ao finalizar meta");
+			throw err;
+		}
+	};
+
 	const refreshGoals = async () => {
 		queryClient.invalidateQueries({ queryKey: ["goals"] });
 	};
@@ -107,6 +133,7 @@ export function GoalProvider({ children }: { children: React.ReactNode }) {
 		createGoal,
 		updateGoal,
 		deleteGoal,
+		finishGoal,
 		refreshGoals,
 	};
 

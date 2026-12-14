@@ -54,9 +54,9 @@ export function AdvancedInsights() {
 
   const getImpactColor = (impact: string) => {
     switch (impact) {
-      case "high": return "bg-red-50 text-red-700 border-red-200";
-      case "medium": return "bg-yellow-50 text-yellow-700 border-yellow-200";
-      default: return "bg-blue-50 text-blue-700 border-blue-200";
+      case "high": return "bg-red-50 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-800";
+      case "medium": return "bg-yellow-50 text-yellow-700 border-yellow-200 dark:bg-yellow-950/40 dark:text-yellow-300 dark:border-yellow-800";
+      default: return "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800";
     }
   };
 
@@ -277,7 +277,7 @@ export function AdvancedInsights() {
           <CardContent>
             <div className="h-80">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={weeklyReports}>
+                <LineChart data={[...weeklyReports].reverse()}>
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="week" />
                   <YAxis />
@@ -287,12 +287,6 @@ export function AdvancedInsights() {
                     dataKey="completedTasks"
                     stroke="#10b981"
                     name="Tarefas Concluídas"
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="totalTasks"
-                    stroke="#3b82f6"
-                    name="Total de Tarefas"
                   />
                 </LineChart>
               </ResponsiveContainer>
@@ -354,25 +348,25 @@ export function AdvancedInsights() {
         </CardHeader>
         <CardContent>
           <div className="gap-6 grid grid-cols-1 md:grid-cols-3">
-            {weeklyReports.slice(0, 3).map((report, index) => (
-              <div key={index} className="space-y-3">
+            {weeklyReports.slice(0, 3).map((report) => (
+              <div key={report.week} className="space-y-3">
                 <h4 className="font-medium">{report.week}</h4>
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between">
-                    <span>Tarefas concluídas:</span>
-                    <span className="font-medium">{report.completedTasks}/{report.totalTasks}</span>
+                    <span>Conclusões:</span>
+                    <span className="font-medium">{report.completedTasks}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Tempo total:</span>
+                    <span>Tempo estimado:</span>
                     <span className="font-medium">{report.totalTime}min</span>
                   </div>
                   <div className="flex justify-between">
                     <span>Melhor dia:</span>
-                    <span className="font-medium text-green-600 dark:text-green-400">{report.bestDay}</span>
+                    <span className="font-medium text-green-600 dark:text-green-400">{report.bestDay ?? "—"}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>Pior dia:</span>
-                    <span className="font-medium text-red-600 dark:text-red-400">{report.worstDay}</span>
+                    <span className="font-medium text-red-600 dark:text-red-400">{report.worstDay ?? "—"}</span>
                   </div>
                 </div>
               </div>

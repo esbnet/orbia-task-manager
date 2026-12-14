@@ -3,29 +3,32 @@ generator client {
 }
 
 datasource db {
-            provider  = "postgresql"
-        }
+    provider = "postgresql"
+}
 
 model Habit {
-    id                String   @id @default(cuid())
+    id                String    @id @default(cuid())
     title             String
-    observations      String   @default("")
+    observations      String    @default("")
     difficulty        String
-    status            String   @default("active") // "active", "archived"
-    priority          String   @default("Média")
+    status            String    @default("Em Andamento") // "Em Andamento", "archived" ("active" é legado)
+    priority          String    @default("Média")
     tags              String[]
     reset             String
-    order             Int      @default(0)
+    direction         String    @default("adquirir") // "adquirir", "abandonar"
+    order             Int       @default(0)
     lastCompletedDate String?
+    lastCompletedAt   DateTime?
     userId            String
-    createdAt         DateTime @default(now())
-    updatedAt         DateTime @default(now()) @updatedAt
+    createdAt         DateTime  @default(now())
+    updatedAt         DateTime  @default(now()) @updatedAt
 
     user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
     logs        HabitLog[]
     HabitPeriod HabitPeriod[]
     HabitEntry  HabitEntry[]
 
+    @@index([userId])
     @@map("habits")
 }
 
@@ -39,6 +42,7 @@ model HabitLog {
 
     habit Habit @relation(fields: [habitId], references: [id], onDelete: Cascade)
 
+    @@index([habitId])
     @@map("habit_logs")
 }
 
@@ -57,6 +61,7 @@ model HabitPeriod {
     habit      Habit        @relation(fields: [habitId], references: [id], onDelete: Cascade)
     HabitEntry HabitEntry[]
 
+    @@index([habitId])
     @@map("habit_periods")
 }
 
@@ -71,98 +76,36 @@ model HabitEntry {
     habit  Habit       @relation(fields: [habitId], references: [id], onDelete: Cascade)
     period HabitPeriod @relation(fields: [periodId], references: [id], onDelete: Cascade)
 
+    @@index([habitId])
     @@map("habit_entries")
 }
 
-model Daily {
-    id                String   @id @default(cuid())
-    title             String
-    observations      String   @default("")
-    tasks             String[]
-    difficulty        String
-    startDate         DateTime
-    repeatType        String
-    repeatFrequency   Int      @default(1)
-    tags              String[]
-    order             Int      @default(0)
-    lastCompletedDate String?
-    status            String   @default("active") // "active", "archived"
-    userId            String
-    createdAt         DateTime @default(now())
-
-    user     User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-    logs     DailyLog[]
-    subtasks DailySubtask[]
-    periods  DailyPeriod[]
-
-    @@map("dailies")
-}
-
-model DailySubtask {
-    id        String   @id @default(cuid())
-    title     String
-    completed Boolean  @default(false)
-    dailyId   String
-    order     Int      @default(0)
-    createdAt DateTime @default(now())
-
-    daily Daily @relation(fields: [dailyId], references: [id], onDelete: Cascade)
-
-    @@map("daily_subtasks")
-}
-
-model DailyPeriod {
-    id          String    @id @default(cuid())
-    dailyId     String
-    periodType  String // "Diariamente", "Semanalmente", "Mensalmente"
-    startDate   DateTime
-    endDate     DateTime?
-    isCompleted Boolean   @default(false)
-    isActive    Boolean   @default(true)
-    createdAt   DateTime  @default(now())
-    updatedAt   DateTime  @updatedAt
-
-    daily Daily @relation(fields: [dailyId], references: [id], onDelete: Cascade)
-
-    @@map("daily_periods")
-}
-
-model DailyLog {
-    id          String   @id @default(cuid())
-    dailyId     String
-    periodId    String? // Referência ao período
-    dailyTitle  String
-    difficulty  String
-    tags        String[]
-    status      String   @default("success") // "success" | "fail"
-    completedAt DateTime @default(now())
-    createdAt   DateTime @default(now())
-
-    daily Daily @relation(fields: [dailyId], references: [id], onDelete: Cascade)
-
-    @@map("daily_logs")
-}
-
 model Todo {
-    id                 String   @id @default(cuid())
+    id                 String    @id @default(cuid())
     title              String
-    observations       String   @default("")
+    observations       String    @default("")
     tasks              String[]
     difficulty         String
     startDate          DateTime
     tags               String[]
-    order              Int      @default(0)
+    order              Int       @default(0)
     lastCompletedDate  String?
-    recurrence         String   @default("none") // "none", "daily", "weekly", "monthly", "custom"
+    lastCompletedAt    DateTime?
+    recurrence         String    @default("none") // "none", "daily", "weekly", "monthly", "custom"
     recurrenceInterval Int? // Para recorrência customizada (ex: a cada 3 dias)
-    todoType           String   @default("pontual") // "pontual", "recorrente"
+    todoType           String    @default("pontual") // "pontual", "recorrente"
+    endedAt            DateTime? // Recorrência interrompida: a tarefa sai das listas, o histórico fica
+    dueDate            String? // Prazo (AAAA-MM-DD), só em tarefas pontuais
+    estimatedMinutes   Int? // Duração estimada, em minutos
+    focusDate          String? // Dia (AAAA-MM-DD) em que a tarefa é foco; vale só para aquele dia
     userId             String
-    createdAt          DateTime @default(now())
+    createdAt          DateTime  @default(now())
 
     user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
     logs     TodoLog[]
     subtasks TodoSubtask[]
 
+    @@index([userId])
     @@map("todos")
 }
 
@@ -176,6 +119,7 @@ model TodoLog {
 
     todo Todo @relation(fields: [todoId], references: [id], onDelete: Cascade)
 
+    @@index([todoId])
     @@map("todo_logs")
 }
 
@@ -244,7 +188,6 @@ model User {
     accounts      Account[]
     sessions      Session[]
     habits        Habit[]
-    dailies       Daily[]
     todos         Todo[]
     tags          Tag[]
     goals         Goal[]
@@ -258,8 +201,10 @@ model UserConfig {
     userId        String   @unique
     theme         String   @default("light") // "light", "dark", "system"
     language      String   @default("pt-BR") // idioma do usuário
+    homeLayout    String   @default("default") // "default", "openclaw"
     notifications Boolean  @default(true) // notificações habilitadas
     timezone      String   @default("America/Sao_Paulo")
+    dailyAvailableMinutes Int @default(240) // Tempo livre por dia para tarefas (plano do dia)
     createdAt     DateTime @default(now())
     updatedAt     DateTime @updatedAt
 
@@ -282,9 +227,15 @@ model Goal {
     title       String
     description String   @default("")
     targetDate  DateTime
-    status      String   @default("IN_PROGRESS") // IN_PROGRESS, COMPLETED, CANCELLED
+    status      String   @default("IN_PROGRESS") // IN_PROGRESS, COMPLETED, NOT_ACHIEVED, CANCELLED
     priority    String   @default("MEDIUM") // LOW, MEDIUM, HIGH, URGENT
     tags        String[]
+    /// Plano de ação (WOOP): obstáculo provável e reação "se… então…"
+    obstacle    String   @default("")
+    actionPlan  String   @default("")
+    /// Encerramento: quando a meta deixou de estar em andamento e o comentário de quem a encerrou
+    finishedAt  DateTime?
+    closingNote String   @default("")
     userId      String
     createdAt   DateTime @default(now())
     updatedAt   DateTime @updatedAt
@@ -293,6 +244,7 @@ model Goal {
     milestones GoalMilestone[]
     goalTasks  GoalTask[]
 
+    @@index([userId])
     @@map("goals")
 }
 
@@ -317,7 +269,7 @@ model GoalTask {
     id        String   @id @default(cuid())
     goalId    String
     taskId    String
-    taskType  String // "habit", "daily", "todo"
+    taskType  String // "habit", "todo"
     createdAt DateTime @default(now())
 
     goal Goal @relation(fields: [goalId], references: [id], onDelete: Cascade)

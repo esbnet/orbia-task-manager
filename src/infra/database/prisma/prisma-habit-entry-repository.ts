@@ -2,6 +2,7 @@ import type { CreateHabitEntryData, HabitEntry, HabitEntryWithPeriod } from "@/d
 
 import type { HabitEntryRepository } from "@/domain/repositories/habit-entry-repository";
 import { prisma } from "@/infra/database/prisma/prisma-client";
+import { getStartOfTodayInSaoPaulo } from "@/lib/date-utils";
 
 export class PrismaHabitEntryRepository implements HabitEntryRepository {
 	async create(data: CreateHabitEntryData): Promise<HabitEntry> {
@@ -86,9 +87,9 @@ export class PrismaHabitEntryRepository implements HabitEntryRepository {
 	}
 
 	async findTodayByHabitId(habitId: string): Promise<HabitEntry[]> {
-		const today = new Date();
-		const startOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-		const endOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+		// "Hoje" no fuso de São Paulo, não no fuso do servidor.
+		const startOfDay = getStartOfTodayInSaoPaulo();
+		const endOfDay = new Date(startOfDay.getTime() + 24 * 60 * 60 * 1000);
 
 		const entries = await prisma.habitEntry.findMany({
 			where: {

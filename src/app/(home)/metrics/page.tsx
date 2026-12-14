@@ -1,4 +1,5 @@
 import { auth } from "@/auth";
+import { PageHeader } from "@/components/layout/page-header";
 import { MetricsDashboard } from "@/components/metrics/metrics-dashboard";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
@@ -19,18 +20,12 @@ export default async function MetricsPage() {
     }
 
     return (
-        <main className="relative flex flex-col gap-4 mx-auto p-2 lg:max-w-[90vw] min-h-screen">
-            <div className="flex shadow-sm border rounded-lg text-center animate-[fadeIn_1s_ease-in-out_forwards]">
-                <div className="flex justify-between items-center p-4 w-full">
-                    <div className="flex-1 font-bold text-4xl md:text-6xl text-center">
-                        Métricas & Insights
-                    </div>
-                </div>
-            </div>
-
-            <div className="flex flex-col flex-1 gap-4 shadow-md p-4 border rounded-lg animate-[fadeIn_1s_ease-in-out_forwards]">
-                <MetricsDashboard />
-            </div>
-        </main>
+        <div className="flex flex-col gap-6 mx-auto p-4 md:p-6 max-w-7xl">
+            <PageHeader
+                title="Métricas & Insights"
+                description="Métricas e insights sobre seu progresso"
+            />
+            <MetricsDashboard />
+        </div>
     );
 }

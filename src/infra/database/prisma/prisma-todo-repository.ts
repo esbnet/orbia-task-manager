@@ -2,18 +2,35 @@ import type { Todo } from "@/domain/entities/todo";
 import type { TodoRepository } from "@/domain/repositories/all-repository";
 import { TodoTypeValueObject } from "@/domain/value-objects/todo-type";
 import { getCurrentUserId } from "@/hooks/use-current-user";
+import { getTodayDateInSaoPaulo } from "@/lib/date-utils";
 import { prisma } from "@/infra/database/prisma/prisma-client";
 
 export class PrismaTodoRepository implements TodoRepository {
 	async findByUserId(userId: string): Promise<Todo[]> {
 		const todos = await prisma.todo.findMany({
-			where: { userId },
+			where: { userId, endedAt: null },
 			include: {
 				subtasks: {
 					orderBy: { order: "asc" },
 				},
 			},
 			orderBy: { order: "asc" },
+		});
+		return todos.map(this.toDomain);
+	}
+	/** Tarefas com recorrência interrompida, da mais recente para a mais antiga. */
+	async listEnded(): Promise<Todo[]> {
+		const userId = await getCurrentUserId();
+		if (!userId) return [];
+
+		const todos = await prisma.todo.findMany({
+			where: { userId, endedAt: { not: null } },
+			include: {
+				subtasks: {
+					orderBy: { order: "asc" },
+				},
+			},
+			orderBy: { endedAt: "desc" },
 		});
 		return todos.map(this.toDomain);
 	}
@@ -44,7 +61,10 @@ export class PrismaTodoRepository implements TodoRepository {
 
 		const updated = await prisma.todo.update({
 			where: { id, userId },
-			data: { lastCompletedDate: null },
+			data: {
+				lastCompletedDate: null,
+				lastCompletedAt: null,
+			},
 		});
 		return this.toDomain(updated);
 	}
@@ -78,6 +98,7 @@ export class PrismaTodoRepository implements TodoRepository {
 		const todos = await prisma.todo.findMany({
 			where: {
 				userId,
+				endedAt: null,
 				tags: {
 					hasSome: tags,
 				},
@@ -115,25 +136,21 @@ export class PrismaTodoRepository implements TodoRepository {
 		}));
 	}
 	async list(): Promise<Todo[]> {
-		try {
-			const userId = await getCurrentUserId();
-			if (!userId) {
-				return [];
-			}
-
-			const todos = await prisma.todo.findMany({
-				where: { userId },
-				include: {
-					subtasks: {
-						orderBy: { order: "asc" },
-					},
-				},
-				orderBy: { order: "asc" },
-			});
-			return todos.map(this.toDomain);
-		} catch (error) {
+		const userId = await getCurrentUserId();
+		if (!userId) {
 			return [];
 		}
+
+		const todos = await prisma.todo.findMany({
+			where: { userId, endedAt: null },
+			include: {
+				subtasks: {
+					orderBy: { order: "asc" },
+				},
+			},
+			orderBy: { order: "asc" },
+		});
+		return todos.map(this.toDomain);
 	}
 
 	async create(
@@ -175,9 +192,14 @@ export class PrismaTodoRepository implements TodoRepository {
 				tags: todo.tags,
 				order: todo.order,
 				lastCompletedDate: todo.lastCompletedDate,
+				lastCompletedAt: todo.lastCompletedAt,
 				recurrence: todo.recurrence,
 				recurrenceInterval: todo.recurrenceInterval,
 				todoType: todo.todoType.getValue(),
+				endedAt: todo.endedAt ?? null,
+				dueDate: todo.dueDate ?? null,
+				estimatedMinutes: todo.estimatedMinutes ?? null,
+				focusDate: todo.focusDate ?? null,
 			},
 		});
 		return this.toDomain(updated);
@@ -192,7 +214,10 @@ export class PrismaTodoRepository implements TodoRepository {
 
 		const updated = await prisma.todo.update({
 			where: { id, userId },
-			data: { lastCompletedDate: new Date().toISOString().split("T")[0] },
+			data: {
+				lastCompletedDate: getTodayDateInSaoPaulo(),
+				lastCompletedAt: new Date(),
+			},
 		});
 		return this.toDomain(updated);
 	}
@@ -215,10 +240,15 @@ export class PrismaTodoRepository implements TodoRepository {
 		tags: string[];
 		order: number;
 		lastCompletedDate: string | null;
+		lastCompletedAt: Date | null;
 		createdAt: Date;
 		recurrence: string;
 		recurrenceInterval: number | null;
 		todoType?: string;
+		endedAt?: Date | null;
+		dueDate?: string | null;
+		estimatedMinutes?: number | null;
+		focusDate?: string | null;
 		subtasks?: Array<{
 			id: string;
 			title: string;
@@ -239,10 +269,15 @@ export class PrismaTodoRepository implements TodoRepository {
 			tags: todo.tags,
 			order: todo.order,
 			lastCompletedDate: todo.lastCompletedDate || undefined,
+			lastCompletedAt: todo.lastCompletedAt || undefined,
 			createdAt: todo.createdAt,
 			recurrence: todo.recurrence as Todo["recurrence"],
 			recurrenceInterval: todo.recurrenceInterval || undefined,
 			todoType: TodoTypeValueObject.create(((todo.todoType as string) || "pontual") as "pontual" | "recorrente"),
+			endedAt: todo.endedAt || undefined,
+			dueDate: todo.dueDate ?? undefined,
+			estimatedMinutes: todo.estimatedMinutes ?? undefined,
+			focusDate: todo.focusDate ?? undefined,
 			subtasks:
 				todo.subtasks?.map((s) => ({
 					id: s.id,

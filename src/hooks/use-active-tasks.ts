@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { InputSanitizer } from "@/infra/validation/input-sanitizer";
+import { useAuthenticatedApi } from "./use-authenticated-api";
 
 // Tipos para tarefas ativas
 export interface ActiveTask {
 	id: string;
 	title: string;
-	type: "habit" | "daily" | "todo";
+	type: "habit" | "todo";
 	difficulty: string;
 	icon: string;
 }
@@ -15,8 +15,10 @@ export const activeTasksKeys = {
 	all: ["active-tasks"] as const,
 };
 
-// Hook para buscar todas as tarefas ativas (habits, dailies, todos)
+// Hook para buscar todas as tarefas ativas (habits e todos)
 export function useActiveTasks() {
+	const { isAuthenticated } = useAuthenticatedApi();
+
 	return useQuery({
 		queryKey: activeTasksKeys.all,
 		queryFn: async (): Promise<ActiveTask[]> => {
@@ -41,6 +43,7 @@ export function useActiveTasks() {
 		},
 		staleTime: 5 * 60 * 1000, // 5 minutos
 		gcTime: 10 * 60 * 1000, // 10 minutos
+		enabled: isAuthenticated,
 		retry: 1,
 		refetchOnWindowFocus: false,
 		refetchOnMount: false

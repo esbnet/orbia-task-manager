@@ -1,111 +1,102 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { cn } from "@/lib/utils"
+import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
+import type * as React from "react";
 
-const DropdownMenuContext = React.createContext<{
-  isOpen: boolean;
-  setIsOpen: (open: boolean) => void;
-}>({ isOpen: false, setIsOpen: () => {} });
+import { cn } from "@/lib/utils";
 
-const DropdownMenu = ({ children }: { children: React.ReactNode }) => {
-  const [isOpen, setIsOpen] = React.useState(false);
-  
-  return (
-    <DropdownMenuContext.Provider value={{ isOpen, setIsOpen }}>
-      <div className="relative inline-block">{children}</div>
-    </DropdownMenuContext.Provider>
-  );
-};
+function DropdownMenu(
+	props: React.ComponentProps<typeof DropdownMenuPrimitive.Root>,
+) {
+	return <DropdownMenuPrimitive.Root data-slot="dropdown-menu" {...props} />;
+}
 
-const DropdownMenuTrigger = React.forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement> & { asChild?: boolean }
->(({ className, children, asChild, ...props }, ref) => {
-  const { isOpen, setIsOpen } = React.useContext(DropdownMenuContext);
-  
-  return (
-    <div
-      ref={ref}
-      className={cn("cursor-pointer", className)}
-      onClick={() => setIsOpen(!isOpen)}
-      {...props}
-    >
-      {children}
-    </div>
-  );
-});
-DropdownMenuTrigger.displayName = "DropdownMenuTrigger";
+function DropdownMenuTrigger(
+	props: React.ComponentProps<typeof DropdownMenuPrimitive.Trigger>,
+) {
+	return (
+		<DropdownMenuPrimitive.Trigger
+			data-slot="dropdown-menu-trigger"
+			{...props}
+		/>
+	);
+}
 
-const DropdownMenuContent = React.forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement> & { align?: "start" | "center" | "end" }
->(({ className, align = "center", children, ...props }, ref) => {
-  const { isOpen } = React.useContext(DropdownMenuContext);
-  const alignClass = align === "end" ? "right-0" : align === "start" ? "left-0" : "left-1/2 -translate-x-1/2";
-  
-  if (!isOpen) return null;
-  
-  return (
-    <div
-      ref={ref}
-      className={cn(
-        "absolute top-full mt-2 z-50 min-w-[8rem] overflow-hidden rounded-md border bg-white dark:bg-gray-800 p-1 shadow-md",
-        alignClass,
-        className
-      )}
-      {...props}
-    >
-      {children}
-    </div>
-  );
-});
-DropdownMenuContent.displayName = "DropdownMenuContent"
+function DropdownMenuContent({
+	className,
+	sideOffset = 4,
+	...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.Content>) {
+	return (
+		<DropdownMenuPrimitive.Portal>
+			<DropdownMenuPrimitive.Content
+				data-slot="dropdown-menu-content"
+				sideOffset={sideOffset}
+				className={cn(
+					"z-50 bg-popover shadow-md p-1 border rounded-md min-w-[8rem] max-h-(--radix-dropdown-menu-content-available-height) overflow-x-hidden overflow-y-auto text-popover-foreground origin-(--radix-dropdown-menu-content-transform-origin)",
+					"data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
+					className,
+				)}
+				{...props}
+			/>
+		</DropdownMenuPrimitive.Portal>
+	);
+}
 
-const DropdownMenuItem = React.forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) => (
-  <div
-    ref={ref}
-    className={cn(
-      "relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
-      className
-    )}
-    {...props}
-  />
-))
-DropdownMenuItem.displayName = "DropdownMenuItem"
+function DropdownMenuItem({
+	className,
+	variant = "default",
+	...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.Item> & {
+	variant?: "default" | "destructive";
+}) {
+	return (
+		<DropdownMenuPrimitive.Item
+			data-slot="dropdown-menu-item"
+			data-variant={variant}
+			className={cn(
+				"relative flex items-center gap-2 data-[disabled]:opacity-50 px-2 py-1.5 rounded-sm outline-hidden text-sm cursor-default data-[disabled]:pointer-events-none select-none",
+				"focus:bg-accent focus:text-accent-foreground",
+				"data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 data-[variant=destructive]:focus:text-destructive",
+				"[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+				className,
+			)}
+			{...props}
+		/>
+	);
+}
 
-const DropdownMenuSeparator = React.forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) => (
-  <div
-    ref={ref}
-    className={cn("-mx-1 my-1 h-px bg-muted", className)}
-    {...props}
-  />
-))
-DropdownMenuSeparator.displayName = "DropdownMenuSeparator"
+function DropdownMenuLabel({
+	className,
+	...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.Label>) {
+	return (
+		<DropdownMenuPrimitive.Label
+			data-slot="dropdown-menu-label"
+			className={cn("px-2 py-1.5 font-semibold text-sm", className)}
+			{...props}
+		/>
+	);
+}
 
-const DropdownMenuLabel = React.forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) => (
-  <div
-    ref={ref}
-    className={cn("px-2 py-1.5 text-sm font-semibold", className)}
-    {...props}
-  />
-))
-DropdownMenuLabel.displayName = "DropdownMenuLabel"
+function DropdownMenuSeparator({
+	className,
+	...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.Separator>) {
+	return (
+		<DropdownMenuPrimitive.Separator
+			data-slot="dropdown-menu-separator"
+			className={cn("bg-border -mx-1 my-1 h-px", className)}
+			{...props}
+		/>
+	);
+}
 
 export {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuLabel,
-}
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuLabel,
+	DropdownMenuSeparator,
+	DropdownMenuTrigger,
+};

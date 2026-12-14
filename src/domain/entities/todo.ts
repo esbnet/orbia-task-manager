@@ -1,6 +1,6 @@
 import { TodoTypeValueObject } from "../value-objects/todo-type";
 
-type TodoDifficulty = "Trivial" | "Fácil" | "Médio" | "Difícil";
+type TodoDifficulty = "Trivial" | "Fácil" | "Média" | "Difícil";
 type TodoRecurrence = "none" | "daily" | "weekly" | "monthly" | "custom";
 
 export interface Todo {
@@ -15,9 +15,18 @@ export interface Todo {
 	order?: number;
 	userId: string;
 	lastCompletedDate?: string;
+	lastCompletedAt?: Date;
 	recurrence: TodoRecurrence;
 	recurrenceInterval?: number;
 	todoType: TodoTypeValueObject;
+	/** Quando a recorrência foi interrompida. Tarefas encerradas saem das listas; os logs ficam. */
+	endedAt?: Date;
+	/** Prazo (AAAA-MM-DD). Só em tarefas pontuais. */
+	dueDate?: string;
+	/** Duração estimada, em minutos. */
+	estimatedMinutes?: number;
+	/** Dia (AAAA-MM-DD) em que a tarefa é foco. Vale só para aquele dia. */
+	focusDate?: string;
 	subtasks?: TodoSubtask[];
 }
 
