@@ -199,6 +199,27 @@ export function isTodoPendingForToday(
     return todayIso >= nextDueIso;
 }
 
+/**
+ * Próxima data (YYYY-MM-DD, depois de hoje) em que a tarefa volta a ficar pendente.
+ * Devolve null para tarefa pontual já concluída ou sem ocorrência no próximo ano.
+ */
+export function getTodoNextOccurrenceIso(
+    todo: TodoRecurrenceLike,
+    todayIso: string = getTodayDateInSaoPaulo(),
+): string | null {
+    if (todo.recurrence === "none") {
+        if (todo.lastCompletedDate) return null;
+        const startIso = getStartDateIso(todo);
+        return startIso > todayIso ? startIso : null;
+    }
+
+    for (let days = 1; days <= 366; days++) {
+        const candidate = addDaysToIsoDate(todayIso, days);
+        if (isTodoPendingForToday(todo, candidate)) return candidate;
+    }
+    return null;
+}
+
 /** Rótulo da recorrência para a interface: "Diária", "Semanal", "Mensal" ou "A cada N dias". */
 export function describeTodoRecurrence(
     recurrence: string,

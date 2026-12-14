@@ -17,6 +17,16 @@ import { useState } from "react";
 import { GoalCard } from "./goal-card";
 import { GoalForm } from "./goal-form";
 
+/** "Você tem 2 metas encerradas, 1 delas concluída." */
+function describeClosedGoals(completed: number, closed: number): string {
+	const total = closed === 1 ? "1 meta encerrada" : `${closed} metas encerradas`;
+	if (completed === 0) return `Você tem ${total}.`;
+	if (completed === closed) {
+		return closed === 1 ? "Você tem 1 meta concluída." : `Você tem ${closed} metas concluídas.`;
+	}
+	return `Você tem ${total}, ${completed} delas concluída${completed > 1 ? "s" : ""}.`;
+}
+
 export function GoalColumn() {
 	const { goals, loading, error, createGoal, updateGoal, deleteGoal, finishGoal } = useGoals();
 	const [isFormOpen, setIsFormOpen] = useState(false);
@@ -28,6 +38,8 @@ export function GoalColumn() {
 		(goal) => goal.status === "IN_PROGRESS",
 	);
 	const completedGoals = goals.filter((goal) => goal.status === "COMPLETED");
+	// Metas encerradas sem sucesso ou canceladas continuam cadastradas.
+	const closedGoalsCount = goals.length - inProgressGoals.length;
 	const overdueGoals = goals.filter(
 		(goal) => goal.status === "IN_PROGRESS" && new Date(goal.targetDate) < new Date(),
 	);
@@ -249,13 +261,26 @@ export function GoalColumn() {
 						<Card className="bg-muted/40 border-border border-dashed">
 							<CardContent className="py-8 text-center">
 								<Target className="mx-auto mb-3 w-12 h-12 text-muted-foreground/60" />
-								<h3 className="mb-2 font-medium text-foreground/80 text-lg">
-									Nenhuma meta definida
-								</h3>
-								<p className="mb-4 text-muted-foreground">
-									Comece criando sua primeira meta para organizar
-									seus objetivos
-								</p>
+								{closedGoalsCount > 0 ? (
+									<>
+										<h3 className="mb-2 font-medium text-foreground/80 text-lg">
+											Nenhuma meta em andamento
+										</h3>
+										<p className="mb-4 text-muted-foreground">
+											{describeClosedGoals(completedGoals.length, closedGoalsCount)}
+										</p>
+									</>
+								) : (
+									<>
+										<h3 className="mb-2 font-medium text-foreground/80 text-lg">
+											Nenhuma meta definida
+										</h3>
+										<p className="mb-4 text-muted-foreground">
+											Comece criando sua primeira meta para organizar
+											seus objetivos
+										</p>
+									</>
+								)}
 								<Button
 									onClick={() => {
 										setEditingGoal(null);
@@ -264,7 +289,7 @@ export function GoalColumn() {
 									className="bg-purple-600 hover:bg-purple-700 text-white"
 								>
 									<Plus className="mr-2 w-4 h-4" />
-									Criar Primeira Meta
+									{closedGoalsCount > 0 ? "Nova Meta" : "Criar Primeira Meta"}
 								</Button>
 							</CardContent>
 						</Card>
