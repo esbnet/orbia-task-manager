@@ -2,7 +2,7 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { useAvailableHabits, useCreateHabit, useDeleteHabit, useRegisterHabit, useUpdateHabit } from "@/hooks/use-habits";
+import { useAvailableHabits, useCreateHabit, useDeleteHabit, useHabits, useRegisterHabit, useUpdateHabit } from "@/hooks/use-habits";
 import { Dumbbell, Info, Plus, RefreshCcw, TrendingUp } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -29,6 +29,10 @@ export function HabitColumn() {
 	const availableHabits = habitsData?.availableHabits || [];
 	const completedInCurrentPeriod = habitsData?.completedInCurrentPeriod || [];
 	const totalHabits = habitsData?.totalHabits || 0;
+	// Hábitos encerrados (cancelados ou completos) não aparecem na coluna,
+	// mas existem: o estado vazio não pode dizer que nada foi cadastrado.
+	const { data: allHabits = [] } = useHabits();
+	const inactiveHabitsCount = allHabits.length - totalHabits;
 
 	// Carregar estatísticas para todos os hábitos disponíveis
 	const habitIds = availableHabits.map(habit => habit.id);
@@ -204,19 +208,34 @@ export function HabitColumn() {
 					<Card className="bg-muted/40 border-border border-dashed">
 						<CardContent className="py-8 text-center">
 							<Dumbbell className="mx-auto mb-3 w-12 h-12 text-muted-foreground/60" />
-							<h3 className="mb-2 font-medium text-foreground/80 text-lg">
-								Nenhum hábito definido
-							</h3>
-							<p className="mb-4 text-muted-foreground">
-								Comece criando seu primeiro hábito para organizar
-								sua rotina
-							</p>
+							{inactiveHabitsCount > 0 ? (
+								<>
+									<h3 className="mb-2 font-medium text-foreground/80 text-lg">
+										Nenhum hábito em andamento
+									</h3>
+									<p className="mb-4 text-muted-foreground">
+										{inactiveHabitsCount === 1
+											? "Você tem 1 hábito encerrado."
+											: `Você tem ${inactiveHabitsCount} hábitos encerrados.`}
+									</p>
+								</>
+							) : (
+								<>
+									<h3 className="mb-2 font-medium text-foreground/80 text-lg">
+										Nenhum hábito definido
+									</h3>
+									<p className="mb-4 text-muted-foreground">
+										Comece criando seu primeiro hábito para organizar
+										sua rotina
+									</p>
+								</>
+							)}
 							<Button
 								onClick={() => setIsFormOpen(true)}
 								className="bg-green-600 hover:bg-green-700 text-white"
 							>
 								<Plus className="mr-2 w-4 h-4" />
-								Criar Primeiro Hábito
+								{inactiveHabitsCount > 0 ? "Novo Hábito" : "Criar Primeiro Hábito"}
 							</Button>
 						</CardContent>
 					</Card>

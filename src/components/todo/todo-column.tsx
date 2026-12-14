@@ -1,9 +1,10 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useCreateTodo, useDeleteTodo, useTodos } from "@/hooks/use-todos";
-import { isTodoPendingForToday } from "@/lib/todo-recurrence";
+import { diffDaysBetweenIsoDates, getTodayDateInSaoPaulo } from "@/lib/date-utils";
+import { getTodoNextOccurrenceIso, isTodoPendingForToday } from "@/lib/todo-recurrence";
 import type { Todo, TodoDifficulty } from "@/types/todo";
-import { Info, ListChecks, Plus, SquareCheckBig } from "lucide-react";
+import { CalendarClock, Info, ListChecks, Plus, SquareCheckBig } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
@@ -27,6 +28,13 @@ const defaultTodo: Todo = {
 	todoType: { isPontual: () => true, isRecorrente: () => false } as any,
 };
 
+/** "amanhã" ou "em 18/12", a partir de datas YYYY-MM-DD. */
+function formatUpcomingDate(isoDate: string, todayIso: string): string {
+	if (diffDaysBetweenIsoDates(todayIso, isoDate) === 1) return "amanhã";
+	const [, month, day] = isoDate.split("-");
+	return `em ${day}/${month}`;
+}
+
 export const TodoColumn = () => {
 	const { data: todos = [], isLoading } = useTodos();
 	const createTodoMutation = useCreateTodo();
@@ -41,6 +49,15 @@ export const TodoColumn = () => {
 	const shouldShowTodo = (todo: any): boolean => isTodoPendingForToday(todo);
 
 	const inProgressTodos = todos.filter(shouldShowTodo).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+
+	// Quando nada está pendente hoje, o estado vazio diz o que existe fora do dia.
+	const todayIso = getTodayDateInSaoPaulo();
+	const completedTodayCount = todos.filter((todo) => todo.lastCompletedDate === todayIso).length;
+	const upcomingTodos = todos
+		.map((todo) => ({ todo, nextIso: getTodoNextOccurrenceIso(todo, todayIso) }))
+		.filter((item): item is { todo: Todo; nextIso: string } => item.nextIso !== null)
+		.sort((a, b) => a.nextIso.localeCompare(b.nextIso));
+	const nextUpcoming = upcomingTodos[0];
 
 	// Funções de controle do formulário
 	const openEditForm = (todo: any) => {
@@ -115,7 +132,7 @@ export const TodoColumn = () => {
 								className="bg-blue-600 hover:bg-blue-700 text-white"
 							>
 								<Plus className="mr-1 w-4 h-4" />
-								Novo Tarefa
+								Nova Tarefa
 							</Button>
 						</div>
 					</div>
@@ -123,7 +140,7 @@ export const TodoColumn = () => {
 				<CardContent className="pt-0">
 					<div className="flex justify-between items-center gap-4 text-blue-700 dark:text-blue-300 text-sm">
 						<div className="flex items-center gap-1">
-							<span>{inProgressTodos.length} ativos</span>
+							<span>{inProgressTodos.length} para hoje</span>
 						</div>
 						<Tooltip>
 							<TooltipTrigger asChild>
@@ -166,27 +183,63 @@ export const TodoColumn = () => {
 						/>
 					))
 				) : (
-					!isLoading && (
+					!isLoading &&
+					(todos.length === 0 ? (
 						<Card className="bg-muted/40 border-border border-dashed">
 							<CardContent className="py-8 text-center">
 								<ListChecks className="mx-auto mb-3 w-12 h-12 text-muted-foreground/60" />
 								<h3 className="mb-2 font-medium text-foreground/80 text-lg">
-									Nenhum tarefa cadastrado
+									Nenhuma tarefa cadastrada
 								</h3>
 								<p className="mb-4 text-muted-foreground">
-									Comece criando seu primeiro tarefa para
-									organizar suas tarefas
+									Comece criando sua primeira tarefa para organizar
+									seu dia
 								</p>
 								<Button
 									onClick={() => setIsFormOpen(true)}
 									className="bg-blue-600 hover:bg-blue-700 text-white"
 								>
 									<Plus className="mr-2 w-4 h-4" />
-									Criar Primeiro Tarefa
+									Criar Primeira Tarefa
 								</Button>
 							</CardContent>
 						</Card>
-					)
+					) : (
+						<Card className="bg-muted/40 border-border border-dashed">
+							<CardContent className="py-8 text-center">
+								<SquareCheckBig className="mx-auto mb-3 w-12 h-12 text-muted-foreground/60" />
+								<h3 className="mb-2 font-medium text-foreground/80 text-lg">
+									Nenhuma tarefa pendente para hoje
+								</h3>
+								{completedTodayCount > 0 && (
+									<p className="text-muted-foreground">
+										{completedTodayCount === 1
+											? "1 tarefa concluída hoje."
+											: `${completedTodayCount} tarefas concluídas hoje.`}
+									</p>
+								)}
+								{nextUpcoming && (
+									<p className="flex justify-center items-center gap-1.5 mt-1 text-muted-foreground">
+										<CalendarClock className="w-4 h-4 shrink-0" />
+										<span>
+											Próxima: <strong className="font-medium text-foreground/80">{nextUpcoming.todo.title}</strong>{" "}
+											{formatUpcomingDate(nextUpcoming.nextIso, todayIso)}
+											{upcomingTodos.length > 1 &&
+												` (+${upcomingTodos.length - 1} agendada${upcomingTodos.length > 2 ? "s" : ""})`}
+										</span>
+									</p>
+								)}
+								<Button
+									onClick={() => setIsFormOpen(true)}
+									variant="outline"
+									className="mt-4"
+								>
+									<Plus className="mr-2 w-4 h-4" />
+									Nova Tarefa
+								</Button>
+							</CardContent>
+						</Card>
+					))
 				)}
 			</div>
 
