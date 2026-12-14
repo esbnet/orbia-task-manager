@@ -130,9 +130,11 @@ Exemplo (listar tarefas):
 
 `I18nProvider` → `AuthProvider` (NextAuth) → `QueryClientProviderWrapper` (React Query) → `ThemeProviderWrapper`, além de `Toaster` e `PWARegister`.
 
-### Home
+### Início e quadro de tarefas
 
-`src/app/(home)/page.tsx` escolhe entre dois layouts: `HomePage` (padrão) e `HomeOpenclawAlternative`. A alternativa é usada se qualquer uma destas fontes pedir `openclaw`: parâmetro `?layout=` (também aceita `alt`) ou `?variant=`, variável `HOME_LAYOUT_VARIANT` ou `homeLayout` salvo em `UserConfig`.
+`src/app/(home)/page.tsx` (`/`) é o painel inicial (`OverviewPage`, em `src/components/overview`): só leitura, cabe na tela sem rolagem e mostra progresso do dia, foco, atividade dos últimos 7 dias, prazos e metas. Os indicadores vêm de `computeOverview` (`src/lib/overview-stats.ts`), alimentado pelo hook `useOverview`, que reaproveita as mesmas queries do quadro. Um botão leva ao quadro de tarefas.
+
+`src/app/(home)/tasks/page.tsx` (`/tasks`) é o quadro de tarefas e escolhe entre dois layouts: `HomePage` (padrão) e `HomeOpenclawAlternative`. A alternativa é usada se qualquer uma destas fontes pedir `openclaw`: parâmetro `?layout=` (também aceita `alt`) ou `?variant=`, variável `HOME_LAYOUT_VARIANT` ou `homeLayout` salvo em `UserConfig`.
 
 ## Rotas de API
 
