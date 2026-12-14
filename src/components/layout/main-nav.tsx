@@ -1,6 +1,7 @@
 "use client";
 
 import { ChartColumn } from "@/components/animate-ui/icons/chart-column";
+import { CheckCheck } from "@/components/animate-ui/icons/check-check";
 import { Gauge } from "@/components/animate-ui/icons/gauge";
 import { House } from "@/components/animate-ui/icons/house";
 import { Kanban } from "@/components/animate-ui/icons/kanban";
@@ -13,7 +14,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const NAV_ITEMS = [
-	{ href: "/", labelKey: "navigation.tasks", Icon: House },
+	{ href: "/", labelKey: "navigation.home", Icon: House },
+	{ href: "/tasks", labelKey: "navigation.tasks", Icon: CheckCheck },
 	{
 		href: "/dashboard",
 		labelKey: "navigation.dashboard",

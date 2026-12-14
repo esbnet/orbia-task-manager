@@ -58,6 +58,7 @@ const dictionaries: Record<Locale, Dict> = {
             cannotUndo: "Confirmando a exclusão, você não poderá desfazer essa ação.",
         },
         navigation: {
+            home: "Início",
             tasks: "Tarefas",
             performance: "Desempenho",
             metrics: "Métricas",
@@ -221,6 +222,7 @@ const dictionaries: Record<Locale, Dict> = {
             cannotUndo: "By confirming the deletion, you will not be able to undo this action.",
         },
         navigation: {
+            home: "Home",
             tasks: "Tasks",
             performance: "Performance",
             metrics: "Metrics",
@@ -382,6 +384,7 @@ const dictionaries: Record<Locale, Dict> = {
             cannotUndo: "Al confirmar la eliminación, no podrás deshacer esta acción.",
         },
         navigation: {
+            home: "Inicio",
             tasks: "Tareas",
             performance: "Rendimiento",
             metrics: "Métricas",
