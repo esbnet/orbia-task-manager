@@ -19,11 +19,18 @@ export type OverviewTodo = TodoRecurrenceLike & {
 	title: string;
 };
 
+export interface OverviewHabit {
+	/** Registros feitos hoje (São Paulo). */
+	todayEntries: number;
+	direction?: string;
+}
+
 export interface OverviewInput {
 	/** Hoje, AAAA-MM-DD (São Paulo). */
 	today: string;
 	todos: OverviewTodo[];
-	habits: { pending: number; done: number };
+	/** Hábitos em andamento, com os registros feitos hoje. */
+	habits: OverviewHabit[];
 	todoLogs: Array<{ completedAt: string | Date }>;
 	habitEntries: Array<{ timestamp: string | Date }>;
 	goals: GoalWithProgress[];
@@ -111,8 +118,15 @@ export function computeOverview(input: OverviewInput): Overview {
 		(todo) => todo.lastCompletedDate === today,
 	).length;
 	const todosTotal = pendingTodos.length + todosDone;
-	const habitsDone = input.habits.done;
-	const habitsTotal = input.habits.pending + input.habits.done;
+	// Hábito a adquirir conta como feito quando tem registro hoje. Hábito a abandonar
+	// fica de fora: nele cada registro é uma recaída, não algo a cumprir.
+	const habitsToDo = input.habits.filter(
+		(habit) => habit.direction !== "abandonar",
+	);
+	const habitsDone = habitsToDo.filter(
+		(habit) => habit.todayEntries > 0,
+	).length;
+	const habitsTotal = habitsToDo.length;
 	const done = todosDone + habitsDone;
 	const total = todosTotal + habitsTotal;
 

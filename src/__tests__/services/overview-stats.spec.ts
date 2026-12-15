@@ -42,7 +42,7 @@ function input(overrides: Partial<OverviewInput> = {}): OverviewInput {
 	return {
 		today: TODAY,
 		todos: [],
-		habits: { pending: 0, done: 0 },
+		habits: [],
 		todoLogs: [],
 		habitEntries: [],
 		goals: [],
@@ -52,7 +52,7 @@ function input(overrides: Partial<OverviewInput> = {}): OverviewInput {
 
 describe("computeOverview", () => {
 	describe("progresso de hoje", () => {
-		it("soma tarefas pendentes, feitas hoje e hábitos do período", () => {
+		it("soma tarefas pendentes, feitas hoje e hábitos registrados hoje", () => {
 			const overview = computeOverview(
 				input({
 					todos: [
@@ -60,7 +60,11 @@ describe("computeOverview", () => {
 						todo({ recurrence: "daily", lastCompletedDate: TODAY }),
 						todo({ lastCompletedDate: "2026-12-10" }),
 					],
-					habits: { pending: 1, done: 2 },
+					habits: [
+						{ todayEntries: 0, direction: "adquirir" },
+						{ todayEntries: 1, direction: "adquirir" },
+						{ todayEntries: 3, direction: "adquirir" },
+					],
 				}),
 			);
 
@@ -74,6 +78,23 @@ describe("computeOverview", () => {
 				percent: 60,
 			});
 			expect(overview.pendingTodos).toHaveLength(1);
+		});
+
+		it("não conta hábitos a abandonar, em que o registro é uma recaída", () => {
+			const overview = computeOverview(
+				input({
+					habits: [
+						{ todayEntries: 1, direction: "adquirir" },
+						{ todayEntries: 2, direction: "abandonar" },
+						{ todayEntries: 0, direction: "abandonar" },
+					],
+				}),
+			);
+
+			expect(overview.today).toMatchObject({
+				habitsDone: 1,
+				habitsTotal: 1,
+			});
 		});
 
 		it("fica em 0% quando não há nada para hoje", () => {

@@ -26,10 +26,7 @@ export function useOverview() {
 			computeOverview({
 				today: getTodayDateInSaoPaulo(),
 				todos: (todos.data ?? []) as unknown as OverviewTodo[],
-				habits: {
-					pending: habits.data?.availableHabits.length ?? 0,
-					done: habits.data?.completedInCurrentPeriod.length ?? 0,
-				},
+				habits: habits.data?.availableHabits ?? [],
 				todoLogs: todoLogs.data ?? [],
 				habitEntries: (habitPeriods.data ?? []).flatMap(
 					(period) => period.HabitEntry,

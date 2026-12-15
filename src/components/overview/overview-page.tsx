@@ -217,13 +217,13 @@ export function OverviewPage({ firstName }: { firstName?: string }) {
 					<StatCard
 						delay={0.15}
 						icon={<Repeat className="size-3.5" />}
-						label="Hábitos no período"
+						label="Hábitos hoje"
 						value={today.habitsDone}
 						suffix={`/ ${today.habitsTotal}`}
 						accent="bg-emerald-500"
 						detail={
 							today.habitsTotal === 0
-								? "Nenhum hábito ativo"
+								? "Nenhum hábito para hoje"
 								: today.habitsDone === today.habitsTotal
 									? "Todos em dia"
 									: `${today.habitsTotal - today.habitsDone} por fazer`
