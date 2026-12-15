@@ -1,4 +1,5 @@
 import type { HomeLayout, Language, Theme, UserConfig } from "@/domain/entities/user-config";
+import { playAppSound } from "@/lib/sounds";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useAuthenticatedApi } from "./use-authenticated-api";
@@ -124,6 +125,7 @@ export function useUserConfig() {
 			return result.config;
 		},
 		onSuccess: (data) => {
+			void playAppSound("update");
 			// Atualizar cache do React Query
 			queryClient.setQueryData(userConfigKeys.current(), data);
 

@@ -4,10 +4,11 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { useTodoSubtaskContext } from "@/contexts/todo-subtask-context";
 import { useAuthenticatedApi } from "@/hooks/use-authenticated-api";
+import { playAppSound } from "@/lib/sounds";
 import type { TodoSubtask } from "@/types";
 import { toast } from "sonner";
-import { useTodoSubtaskContext } from "@/contexts/todo-subtask-context";
 
 interface TodoSubtaskListProps {
 	todoId: string;
@@ -81,6 +82,7 @@ export function TodoSubtaskList({
 			setSubtasks(updatedSubtasks);
 			onSubtasksChange?.(updatedSubtasks);
 			setNewTaskTitle("");
+			void playAppSound("create");
 		} catch (error) {
 			toast.error("Erro ao criar tarefa");
 		}
@@ -93,6 +95,7 @@ export function TodoSubtaskList({
 			const updatedSubtasks = subtasks.map((s) => (s.id === subtask.id ? updated : s));
 			setSubtasks(updatedSubtasks);
 			onSubtasksChange?.(updatedSubtasks);
+			void playAppSound(updated.completed ? "complete" : "update");
 			toast.success(
 				`Tarefa "${subtask.title}" ${updated.completed ? "concluída" : "reaberta"}!`,
 			);
@@ -108,6 +111,7 @@ export function TodoSubtaskList({
 			const updatedSubtasks = subtasks.map((s) => (s.id === updatedSubtask.id ? updatedSubtask : s));
 			setSubtasks(updatedSubtasks);
 			onSubtasksChange?.(updatedSubtasks);
+			void playAppSound("update");
 			toast.success(
 				`Tarefa "${updatedSubtask.title}" atualizada com sucesso!`,
 			);
@@ -122,6 +126,7 @@ export function TodoSubtaskList({
 			const updatedSubtasks = subtasks.filter((s) => s.id !== id);
 			setSubtasks(updatedSubtasks);
 			onSubtasksChange?.(updatedSubtasks);
+			void playAppSound("delete");
 			toast.success(`Tarefa "${title}" removida com sucesso!`);
 		} catch (error) {
 			toast.error("Erro ao deletar tarefa");
@@ -182,7 +187,10 @@ export function TodoSubtaskList({
 								</Button>
 								<Button
 									variant="outline"
-									onClick={() => setEditingTodoSubtask(null)}
+									onClick={() => {
+										void playAppSound("cancel");
+										setEditingTodoSubtask(null);
+									}}
 									size="sm"
 								>
 									Cancelar

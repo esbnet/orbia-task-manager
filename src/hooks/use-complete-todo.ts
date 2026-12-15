@@ -1,4 +1,5 @@
 import type { Todo } from "@/domain/entities/todo";
+import { playAppSound } from "@/lib/sounds";
 import {
 	type QueryClient,
 	useMutation,
@@ -148,6 +149,7 @@ export function useEndTodoRecurrence() {
 			return postRecurrenceAction(id, "end-recurrence", END_ERROR);
 		},
 		onSuccess: async (_todo, id) => {
+			void playAppSound("archive");
 			toast.success("Recorrência interrompida. A tarefa saiu da lista.", {
 				duration: 8000,
 				action: { label: "Desfazer", onClick: () => void undo(id) },
@@ -173,6 +175,7 @@ export function useResumeTodoRecurrence() {
 			return postRecurrenceAction(id, "resume-recurrence", RESUME_ERROR);
 		},
 		onSuccess: async () => {
+			void playAppSound("update");
 			toast.success("Recorrência retomada. A tarefa voltou para a lista.");
 			await refreshTodoQueries(queryClient);
 		},

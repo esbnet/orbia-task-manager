@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
+import { playAppSound } from "@/lib/sounds";
 import type { GoalMilestone } from "@/types";
 import { toast } from "sonner";
 import { goalKeys } from "./use-goals";
@@ -61,7 +62,10 @@ export function useCreateMilestone() {
 			return data.milestone;
 		},
 		retry: false,
-		onSuccess: () => refreshGoals(),
+		onSuccess: () => {
+			void playAppSound("create");
+			return refreshGoals();
+		},
 		onError: (error) => toast.error(error.message),
 	});
 }
@@ -90,7 +94,10 @@ export function useUpdateMilestone() {
 			return data.milestone;
 		},
 		retry: false,
-		onSuccess: () => refreshGoals(),
+		onSuccess: () => {
+			void playAppSound("update");
+			return refreshGoals();
+		},
 		onError: async (error) => {
 			toast.error(error.message);
 			await refreshGoals();
@@ -112,7 +119,10 @@ export function useDeleteMilestone() {
 			);
 		},
 		retry: false,
-		onSuccess: () => refreshGoals(),
+		onSuccess: () => {
+			void playAppSound("delete");
+			return refreshGoals();
+		},
 		onError: (error) => toast.error(error.message),
 	});
 }

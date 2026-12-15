@@ -21,6 +21,7 @@ import {
 	useUpdateMilestone,
 } from "@/hooks/use-goal-milestones";
 import { getDateInSaoPaulo, getTodayDateInSaoPaulo } from "@/lib/date-utils";
+import { playAppSound } from "@/lib/sounds";
 import type { GoalMilestone } from "@/types";
 
 interface GoalMilestoneListProps {
@@ -166,7 +167,10 @@ export function GoalMilestoneList({
 									className="w-7 h-7"
 									title="Cancelar edição"
 									aria-label="Cancelar edição"
-									onClick={() => setEditingId(null)}
+									onClick={() => {
+										void playAppSound("cancel");
+										setEditingId(null);
+									}}
 								>
 									<X className="w-3 h-3" />
 								</Button>

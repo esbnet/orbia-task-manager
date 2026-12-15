@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import type { DayPlan } from "@/lib/day-plan-display";
+import { playAppSound } from "@/lib/sounds";
 import { useAuthenticatedApi } from "./use-authenticated-api";
 import { todoKeys } from "./use-todos";
 import { userConfigKeys } from "./use-user-config";
@@ -59,8 +60,10 @@ export function useToggleTodoFocus() {
 			return data.todo;
 		},
 		retry: false,
-		onSuccess: () =>
-			queryClient.invalidateQueries({ queryKey: todoKeys.all }),
+		onSuccess: () => {
+			void playAppSound("update");
+			return queryClient.invalidateQueries({ queryKey: todoKeys.all });
+		},
 		onError: (error) => toast.error(error.message),
 	});
 }
@@ -80,11 +83,13 @@ export function useUpdateDailyAvailableMinutes() {
 				throw await readError(response, "Erro ao salvar o tempo livre");
 		},
 		retry: false,
-		onSuccess: () =>
-			Promise.all([
+		onSuccess: () => {
+			void playAppSound("update");
+			return Promise.all([
 				queryClient.invalidateQueries({ queryKey: dayPlanKey }),
 				queryClient.invalidateQueries({ queryKey: userConfigKeys.all }),
-			]),
+			]);
+		},
 		onError: (error) => toast.error(error.message),
 	});
 }
