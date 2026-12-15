@@ -6,6 +6,7 @@ import { I18nProvider } from "@/components/providers/i18n-provider";
 import { QueryClientProviderWrapper } from "@/components/providers/query-client-provider";
 import { AuthProvider } from "@/components/providers/session-provider";
 import { ThemeProviderWrapper } from "@/components/providers/theme-provider-wrapper";
+import { AppSplash } from "@/components/splash/app-splash";
 import { Toaster } from "@/components/ui/sonner";
 import { getRequestLocale } from "@/i18n/index";
 import { getDictionary } from "@/i18n/shared";
@@ -54,6 +55,7 @@ export default async function RootLayout({
 				<body
 					className="antialiased flex min-h-screen flex-col"
 				>
+					<AppSplash />
 					<I18nProvider locale={locale} dict={dict}>
 						<AuthProvider>
 							<QueryClientProviderWrapper>
@@ -76,6 +78,7 @@ export default async function RootLayout({
 				<body
 					className="antialiased flex min-h-screen flex-col"
 				>
+					<AppSplash />
 					<I18nProvider locale="pt-BR" dict={dict}>
 						<AuthProvider>
 							<QueryClientProviderWrapper>
