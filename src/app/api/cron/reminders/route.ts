@@ -11,16 +11,41 @@ export const maxDuration = 60;
 
 const slotSchema = z.enum(["morning", "evening"]);
 
+/**
+ * Remove espaços, quebras de linha e aspas em volta do segredo: valores colados
+ * no painel da Vercel costumam trazê-los. Vale para os dois lados, porque o cron
+ * da Vercel envia o valor bruto da variável.
+ */
+function normalizeSecret(value: string): string {
+	return value
+		.trim()
+		.replace(/^(["'])([\s\S]*)\1$/, "$2")
+		.trim();
+}
+
 /** A Vercel envia "Authorization: Bearer <CRON_SECRET>" nas chamadas dos crons. */
 function isAuthorizedCron(request: NextRequest): boolean {
-	const secret = process.env.CRON_SECRET;
-	if (!secret) return false;
-	const received = Buffer.from(request.headers.get("authorization") ?? "");
-	const expected = Buffer.from(`Bearer ${secret}`);
-	return (
+	const secret = normalizeSecret(process.env.CRON_SECRET ?? "");
+	if (!secret) {
+		console.warn("Cron recusado: CRON_SECRET ausente no ambiente");
+		return false;
+	}
+	const header = request.headers.get("authorization") ?? "";
+	const token = header.startsWith("Bearer ")
+		? normalizeSecret(header.slice("Bearer ".length))
+		: "";
+	const received = Buffer.from(token);
+	const expected = Buffer.from(secret);
+	const authorized =
 		received.length === expected.length &&
-		timingSafeEqual(received, expected)
-	);
+		timingSafeEqual(received, expected);
+	if (!authorized) {
+		// Só tamanhos: o valor do segredo nunca vai para o log.
+		console.warn(
+			`Cron recusado: segredo recebido com ${received.length} caracteres, esperado ${expected.length}`,
+		);
+	}
+	return authorized;
 }
 
 /**
