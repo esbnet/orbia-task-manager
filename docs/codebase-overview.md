@@ -45,7 +45,7 @@ Cada módulo segue o mesmo formato:
 
 | Arquivo | Papel |
 |---|---|
-| `index.ts` | Facade (`TodoModule`, `HabitModule`, `GoalModule`, `TagModule`, `AnalyticsModule`). Instancia os repositórios Prisma e expõe as operações. |
+| `index.ts` | Facade (`TodoModule`, `HabitModule`, `GoalModule`, `TagModule`, `AnalyticsModule`, `NotificationModule`). Instancia os repositórios Prisma e expõe as operações. |
 | `use-cases.ts` | Regras de negócio do módulo, como funções que recebem o repositório |
 | `types.ts` | Tipos canônicos do módulo |
 | `repository.ts` | Interfaces de repositório usadas pelos use cases |
@@ -147,6 +147,7 @@ Exemplo (listar tarefas):
 | Metas | `/api/goals`, `/api/goals/[id]`, `/api/goals/[id]/finish`, `/api/goals/[id]/tasks`, `/api/goals/[id]/tasks/[taskId]`, `/api/goals/[id]/milestones`, `/api/goals/[id]/milestones/[milestoneId]`, `/api/goals/[id]/milestones/reorder` | `GoalModule` |
 | Tags | `/api/tags` (GET, POST, PATCH, DELETE) | `TagModule` |
 | Analytics | `/api/analytics?range=week\|month\|quarter`: retrato do período calculado do histórico real (`TodoLog`, `HabitEntry`, metas) no calendário de São Paulo, com conclusões por dia, consistência, sequência, cumprimento das recorrentes (feitas ÷ previstas), pontualidade, aderência por hábito, metas, tempo estimado, padrões por dia/hora, tags e sugestões de gestão. `/api/analytics/habits` (inclui o bloco `progress` com a tendência de cada hábito) | `AnalyticsModule`, `HabitModule` |
+| Notificações push | `/api/push/subscription` (GET chave pública VAPID, POST inscrever o aparelho, DELETE cancelar; inscrições em `push_subscriptions`, uma por aparelho). `/api/cron/reminders?slot=morning\|evening`: chamada pelos crons de `vercel.json` (8h e 18h em São Paulo), pública na `middleware.ts` e protegida pelo `CRON_SECRET`. O texto do lembrete sai de `buildReminder` em `src/modules/notification/use-cases.ts`; o envio usa `web-push` (`src/infra/push/web-push-sender.ts`) e apaga inscrições expiradas (404/410). O service worker (`public/sw.js`) mostra a notificação e abre `/tasks` ao tocar | `NotificationModule` |
 | Outros | `/api/active-tasks` (`UseCaseFactory`), `/api/user/config`, `/api/docs` | variado |
 
 As rotas temporárias de debug e migração citadas em versões anteriores deste documento (`debug-session`, `auth-test`, `migrate-*`, `habits-temp`, `habits-admin`) e as rotas de daily (`/api/daily`, `/api/dailies`, `/api/daily-logs`, `/api/daily-subtasks`) **não existem mais**.
@@ -192,6 +193,7 @@ Hoje existem **11 arquivos de teste**:
 - `src/__tests__/services/goal-progress-service.spec.ts`
 - `src/domain/services/__tests__/habit-streak-service.test.ts`
 - `src/__tests__/use-cases/analytics/compute-analytics.spec.ts`
+- `src/__tests__/use-cases/notification/build-reminder.spec.ts`
 - `src/domain/services/__tests__/habit-period-rollover.test.ts`
 
 As pastas em `src/__tests__/` para outros use cases (goal, todo-subtask, integration, repositories) existem, mas estão vazias: os testes foram removidos junto com os use cases granulares e ainda não foram reescritos para `src/modules/`.

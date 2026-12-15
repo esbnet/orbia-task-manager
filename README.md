@@ -144,7 +144,7 @@ Página / componente
 
 ## 🔗 API Endpoints
 
-Todas as rotas exigem login (a `middleware.ts` responde `401` sem sessão).
+Todas as rotas exigem login (a `middleware.ts` responde `401` sem sessão), exceto `/api/cron/*`, protegida pelo `CRON_SECRET`.
 
 ### 📝 Todos
 ```http
@@ -233,6 +233,16 @@ GET      /api/analytics/habits             # Analytics de hábitos (inclui tend�
 GET|PUT  /api/user/config                  # Configurações do usuário
 ```
 
+### 🔔 Notificações push
+```http
+GET    /api/push/subscription              # Chave pública VAPID (null se o servidor não estiver configurado)
+POST   /api/push/subscription              # Inscrever este aparelho (PushSubscription do navegador)
+DELETE /api/push/subscription              # Cancelar a inscrição deste aparelho ({ endpoint })
+GET    /api/cron/reminders?slot=morning|evening  # Lembretes das 8h e das 18h (só o cron da Vercel, com CRON_SECRET)
+```
+
+O usuário ativa e desativa as notificações de cada aparelho no menu do usuário. Os crons estão em `vercel.json` (11h e 21h UTC, ou seja, 8h e 18h em São Paulo). De manhã o lembrete traz tarefas atrasadas, o que vence hoje, recorrentes do dia e metas e marcos vencidos ou nos próximos 3 dias; no fim da tarde, o que falta hoje, o que vence amanhã, hábitos de adquirir sem registro e as atrasadas.
+
 ### 📚 Documentação da API
 
 A documentação completa da API está disponível via Swagger:
@@ -281,6 +291,12 @@ AUTH_SECRET="sua-chave-secreta"
 NEXTAUTH_URL="http://localhost:3000"
 GOOGLE_CLIENT_ID="..."
 GOOGLE_CLIENT_SECRET="..."
+
+# Notificações push (gere as chaves com: npx web-push generate-vapid-keys)
+VAPID_PUBLIC_KEY="..."
+VAPID_PRIVATE_KEY="..."
+VAPID_SUBJECT="https://seu-dominio"   # URL https do site ou mailto:
+CRON_SECRET="..."                     # A Vercel envia em Authorization: Bearer nas chamadas dos crons
 ```
 
 O script `scripts/db-config.js` escolhe as URLs de desenvolvimento ou produção e é executado automaticamente por `pnpm dev` e `pnpm build`.

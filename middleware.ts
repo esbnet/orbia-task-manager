@@ -10,6 +10,7 @@ export async function middleware(req: NextRequest) {
   const publicPaths = [
     "/auth/signin",
     "/api/auth",
+    "/api/cron", // Protegida pelo CRON_SECRET na própria rota
     "/_next",
     "/favicon.ico",
     "/sitemap.xml",
