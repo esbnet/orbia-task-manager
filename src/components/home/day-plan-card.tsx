@@ -30,6 +30,7 @@ import {
 } from "@/hooks/use-day-plan";
 import { useTodos } from "@/hooks/use-todos";
 import { formatMinutes, loadDisplay } from "@/lib/day-plan-display";
+import { playAppSound } from "@/lib/sounds";
 import { toast } from "sonner";
 
 const MIN_HOURS = 0.5;
@@ -305,7 +306,10 @@ export function DayPlanCard() {
 									className="w-6 h-6"
 									title="Cancelar"
 									aria-label="Cancelar edição"
-									onClick={() => setIsEditingTime(false)}
+									onClick={() => {
+										void playAppSound("cancel");
+										setIsEditingTime(false);
+									}}
 								>
 									<X className="w-3 h-3" />
 								</Button>

@@ -80,7 +80,7 @@ function StatCard({
 	return (
 		<motion.div
 			{...appear(delay)}
-			className="relative flex items-center gap-3 bg-card/70 backdrop-blur p-3 md:p-4 [@media(max-height:700px)]:py-2 border rounded-2xl overflow-hidden"
+			className="relative flex items-center gap-3 bg-card/50 backdrop-blur-[2px] p-3 md:p-4 [@media(max-height:700px)]:py-2 border rounded-2xl overflow-hidden"
 		>
 			<div
 				aria-hidden

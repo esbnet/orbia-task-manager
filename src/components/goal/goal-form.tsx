@@ -36,6 +36,7 @@ import { useActiveTasks } from "@/hooks/use-active-tasks";
 import { useAuthenticatedApi } from "@/hooks/use-authenticated-api";
 import { useTags } from "@/hooks/use-tags";
 import { getDateInSaoPaulo } from "@/lib/date-utils";
+import { playAppSound } from "@/lib/sounds";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -197,6 +198,7 @@ export function GoalForm({ goal, onSubmit, onCancel, open = true, isLoading = fa
 	}, [formData, onSubmit, goal?.id, isEditing, milestoneDrafts]);
 
 	const handleCancel = useCallback(() => {
+		void playAppSound("cancel");
 		onCancel();
 	}, [onCancel]);
 

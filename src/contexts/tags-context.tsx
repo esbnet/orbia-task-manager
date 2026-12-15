@@ -1,7 +1,8 @@
 "use client";
 
-import type { Tag } from "@/types";
 import { useAuthenticatedApi } from "@/hooks/use-authenticated-api";
+import { playAppSound } from "@/lib/sounds";
+import type { Tag } from "@/types";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
 	type ReactNode,
@@ -63,6 +64,7 @@ export function TagsProvider({ children }: TagsProviderProps) {
 			body: JSON.stringify(data),
 		});
 		const { tag: newTag } = await response.json();
+		if (response.ok) void playAppSound("create");
 		queryClient.setQueryData<Tag[]>(["tags"], (previous = []) => [...previous, newTag]);
 		await queryClient.invalidateQueries({ queryKey: ["tags"] });
 		return newTag;
@@ -83,6 +85,7 @@ export function TagsProvider({ children }: TagsProviderProps) {
 			throw new Error("Erro ao atualizar tag");
 		}
 		const { tag: updatedTag } = await response.json();
+		void playAppSound("update");
 		queryClient.setQueryData<Tag[]>(["tags"], (previous = []) =>
 			previous.map((tag) => (tag.id === updatedTag.id ? updatedTag : tag)),
 		);
@@ -98,6 +101,7 @@ export function TagsProvider({ children }: TagsProviderProps) {
 		if (!response.ok) {
 			throw new Error("Erro ao remover tag");
 		}
+		void playAppSound("delete");
 		queryClient.setQueryData<Tag[]>(["tags"], (previous = []) =>
 			previous.filter((tag) => tag.id !== id),
 		);

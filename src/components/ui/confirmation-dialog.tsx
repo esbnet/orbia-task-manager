@@ -9,6 +9,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
+import { playAppSound } from "@/lib/sounds";
 
 interface ConfirmationDialogProps {
 	open: boolean;
@@ -44,7 +45,13 @@ export function ConfirmationDialog({
 					<DialogDescription>{description}</DialogDescription>
 				</DialogHeader>
 				<DialogFooter>
-					<Button variant="outline" onClick={() => onOpenChange(false)}>
+					<Button
+						variant="outline"
+						onClick={() => {
+							void playAppSound("cancel");
+							onOpenChange(false);
+						}}
+					>
 						{cancelText}
 					</Button>
 					<Button

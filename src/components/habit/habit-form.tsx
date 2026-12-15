@@ -29,6 +29,7 @@ import type { Habit } from "@/domain/entities/habit";
 import { useButtonLoading } from "@/hooks/use-button-loading";
 import { useDeleteHabit } from "@/hooks/use-habits";
 import { useTags } from "@/hooks/use-tags";
+import { playAppSound } from "@/lib/sounds";
 import type { HabitFormData } from "@/types/habit";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -124,6 +125,7 @@ export function HabitForm({ habit, onSubmit, onCancel, open = true }: HabitFormP
 	};
 
 	const handleCancel = () => {
+		void playAppSound("cancel");
 		onCancel();
 	};
 

@@ -1,13 +1,18 @@
 "use client";
 
 import Logo from "@/components/logo";
+import { playStartupSoundOnce } from "@/lib/sounds";
 import { motion } from "motion/react";
+import { useEffect } from "react";
 import { MainNav } from "./main-nav";
 import { ThemeSwitch } from "./theme-switch";
 import { UserMenu } from "./user-menu";
 
 /** Header fixo da área logada: logo, navegação principal, tema e menu do usuário. */
 export function Header() {
+	// O header só aparece na área logada: é o "início" do app para o som de abertura.
+	useEffect(() => playStartupSoundOnce(), []);
+
 	return (
 		<motion.header
 			initial={{ opacity: 0, y: -12 }}

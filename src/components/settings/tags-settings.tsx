@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useTags } from "@/hooks/use-tags";
+import { playAppSound } from "@/lib/sounds";
 import type { Tag } from "@/types";
 import { useSession } from "next-auth/react";
 import { useState } from "react";
@@ -230,6 +231,7 @@ export function TagsSettings() {
 									</Button>
 									<Button
 										onClick={() => {
+											void playAppSound("cancel");
 											setEditingTag(null);
 											setValidationErrors({});
 										}}
