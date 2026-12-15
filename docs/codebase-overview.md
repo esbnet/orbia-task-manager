@@ -35,7 +35,6 @@ A arquitetura está em **transição**: os use cases granulares de `src/applicat
   - `habit-streak-service.ts`: cálculo de sequências (streaks)
   - `habit-progress-service.ts`: tendência rumo ao êxito. Compara a janela atual com a anterior (7 dias, 4 semanas ou ~3 meses, conforme a frequência); hábitos a **adquirir** (`direction = "adquirir"`) progridem com mais registros, hábitos a **abandonar** com menos. Variação abaixo de 10% é estável. Também calcula os dias sem ocorrência dos hábitos a abandonar
   - `habit-period-rollover.ts`: quando um período de hábito termina (dia, 7 dias ou mês), no calendário de São Paulo
-  - `weekly-report-service.ts`: resumo semanal (conclusões, tempo estimado, melhor e pior dia) usado por `/api/analytics/advanced`
   - `habit-domain-service.ts`
   - `initial-dialog-manager.ts`
 - **Validação, erros e factories**: `src/domain/validation`, `src/domain/errors`, `src/domain/factories`
@@ -46,7 +45,7 @@ Cada módulo segue o mesmo formato:
 
 | Arquivo | Papel |
 |---|---|
-| `index.ts` | Facade (`TodoModule`, `HabitModule`, `GoalModule`, `TagModule`). Instancia os repositórios Prisma e expõe as operações. |
+| `index.ts` | Facade (`TodoModule`, `HabitModule`, `GoalModule`, `TagModule`, `AnalyticsModule`). Instancia os repositórios Prisma e expõe as operações. |
 | `use-cases.ts` | Regras de negócio do módulo, como funções que recebem o repositório |
 | `types.ts` | Tipos canônicos do módulo |
 | `repository.ts` | Interfaces de repositório usadas pelos use cases |
@@ -147,8 +146,8 @@ Exemplo (listar tarefas):
 | Logs/períodos de hábito | `/api/habit-logs`, `/api/habit-periods` (só do usuário; `since` limita os registros) | `HabitModule` |
 | Metas | `/api/goals`, `/api/goals/[id]`, `/api/goals/[id]/finish`, `/api/goals/[id]/tasks`, `/api/goals/[id]/tasks/[taskId]`, `/api/goals/[id]/milestones`, `/api/goals/[id]/milestones/[milestoneId]`, `/api/goals/[id]/milestones/reorder` | `GoalModule` |
 | Tags | `/api/tags` (GET, POST, PATCH, DELETE) | `TagModule` |
-| Analytics | `/api/analytics/habits` (módulo; inclui o bloco `progress` com a tendência de cada hábito), `/api/analytics/performance` e `/api/analytics/advanced` (Prisma direto; ignoram registros de hábitos a abandonar) | misto |
-| Outros | `/api/active-tasks` (`UseCaseFactory`), `/api/time-tracking`, `/api/user/config`, `/api/docs` | variado |
+| Analytics | `/api/analytics?range=week\|month\|quarter`: retrato do período calculado do histórico real (`TodoLog`, `HabitEntry`, metas) no calendário de São Paulo, com conclusões por dia, consistência, sequência, cumprimento das recorrentes (feitas ÷ previstas), pontualidade, aderência por hábito, metas, tempo estimado, padrões por dia/hora, tags e sugestões de gestão. `/api/analytics/habits` (inclui o bloco `progress` com a tendência de cada hábito) | `AnalyticsModule`, `HabitModule` |
+| Outros | `/api/active-tasks` (`UseCaseFactory`), `/api/user/config`, `/api/docs` | variado |
 
 As rotas temporárias de debug e migração citadas em versões anteriores deste documento (`debug-session`, `auth-test`, `migrate-*`, `habits-temp`, `habits-admin`) e as rotas de daily (`/api/daily`, `/api/dailies`, `/api/daily-logs`, `/api/daily-subtasks`) **não existem mais**.
 
@@ -192,7 +191,7 @@ Hoje existem **11 arquivos de teste**:
 - `src/__tests__/use-cases/goal/finish-goal.spec.ts`
 - `src/__tests__/services/goal-progress-service.spec.ts`
 - `src/domain/services/__tests__/habit-streak-service.test.ts`
-- `src/domain/services/__tests__/weekly-report-service.test.ts`
+- `src/__tests__/use-cases/analytics/compute-analytics.spec.ts`
 - `src/domain/services/__tests__/habit-period-rollover.test.ts`
 
 As pastas em `src/__tests__/` para outros use cases (goal, todo-subtask, integration, repositories) existem, mas estão vazias: os testes foram removidos junto com os use cases granulares e ainda não foram reescritos para `src/modules/`.
@@ -220,9 +219,10 @@ Em `docs/`:
 
 ## Pontos de Atenção / Dívida Técnica
 
-- **Migração incompleta**: convivem facades de `modules/`, use cases de `application/`, `UseCaseFactory` e rotas que acessam o Prisma diretamente (`analytics/performance`, `analytics/advanced`).
+- **Migração incompleta**: convivem facades de `modules/`, use cases de `application/`, `UseCaseFactory` e rotas antigas que ainda concentram lógica fora dos módulos.
 - **Cobertura de testes baixa**: 11 arquivos; a maior parte dos módulos ainda não tem testes.
-- **Sem persistência de tempo**: `/api/time-tracking` não grava nada (o POST simula sucesso e o GET devolve um registro fixo). As telas de Tempo, Organizador, Modo Foco e Estimador usam tempos estimados pela dificuldade (`src/lib/todo-estimate.ts`), e as tarefas do Estimador ficam só na memória da página.
+- **Sem registro de tempo real**: não há tabela de tempo gasto. O Analytics soma o tempo estimado de cada tarefa concluída (`estimatedMinutes` ou, sem ele, a dificuldade via `src/lib/todo-estimate.ts`); Organizador, Modo Foco e Estimador também usam estimativas, e as tarefas do Estimador ficam só na memória da página.
+- **`/api/analytics/habits`**: o `completionRate` do use case legado conta hábitos com status "Completo" e fica perto de 0%. As telas não usam mais essa rota; o Analytics calcula a aderência por hábito em `src/modules/analytics`.
 - **Renomear tag não atualiza os vínculos**: todos, hábitos e metas guardam o *nome* da tag (arrays de string), não o id. Ao renomear ou excluir uma tag, os itens continuam com o nome antigo.
 - **Fallback de usuário em dev** (`temp-dev-user`) pode esconder problemas de autenticação.
 - **Funções de servidor em `src/hooks/`** (`use-current-user.ts`) confundem a fronteira cliente/servidor.

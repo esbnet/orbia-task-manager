@@ -228,10 +228,8 @@ DELETE /api/todo-subtasks?id={id}          # Deletar subtarefa
 GET    /api/todo-logs?since=AAAA-MM-DD     # Conclusões de tarefas do usuário (criadas ao concluir a tarefa)
 GET|POST /api/habit-logs                   # Logs de conclusão de hábitos
 GET      /api/active-tasks                 # Tarefas ativas
+GET      /api/analytics?range=week|month|quarter  # Analytics do período (histórico real) com sugestões de gestão
 GET      /api/analytics/habits             # Analytics de hábitos (inclui tendência rumo ao êxito)
-GET      /api/analytics/performance        # Desempenho
-GET      /api/analytics/advanced           # Analytics avançado
-GET|POST /api/time-tracking                # Tracking de tempo
 GET|PUT  /api/user/config                  # Configurações do usuário
 ```
 

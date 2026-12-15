@@ -134,7 +134,7 @@ export class PrismaHabitPeriodRepository implements HabitPeriodRepository {
 				...(entryFilter && { HabitEntry: { some: entryFilter } }),
 			},
 			include: {
-				habit: { select: { title: true, difficulty: true, tags: true } },
+				habit: { select: { title: true, difficulty: true, tags: true, direction: true } },
 				HabitEntry: {
 					where: entryFilter,
 					select: { timestamp: true },

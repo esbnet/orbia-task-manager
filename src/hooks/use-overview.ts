@@ -28,9 +28,10 @@ export function useOverview() {
 				todos: (todos.data ?? []) as unknown as OverviewTodo[],
 				habits: habits.data?.availableHabits ?? [],
 				todoLogs: todoLogs.data ?? [],
-				habitEntries: (habitPeriods.data ?? []).flatMap(
-					(period) => period.HabitEntry,
-				),
+				// Registro de hábito a abandonar é recaída, não conclusão.
+				habitEntries: (habitPeriods.data ?? [])
+					.filter((period) => period.habit.direction !== "abandonar")
+					.flatMap((period) => period.HabitEntry),
 				goals: goals.data ?? [],
 			}),
 		[todos.data, habits.data, goals.data, todoLogs.data, habitPeriods.data],

@@ -23,6 +23,7 @@ interface HabitPeriod {
         title: string;
         difficulty: string;
         tags: string[];
+        direction: string;
     };
     HabitEntry: {
         timestamp: Date;
