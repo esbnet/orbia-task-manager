@@ -1,3 +1,4 @@
+import { OrbitBackground } from "@/components/layout/orbit-background";
 import { ListTodo, Repeat, ShieldCheck, Target } from "lucide-react";
 import Image from "next/image";
 import { GoogleSignInButton } from "./google-signin-button";
@@ -12,23 +13,7 @@ export default function SignInForm() {
 	return (
 		<div className="relative flex justify-center items-center bg-background px-5 py-12 w-full min-h-dvh overflow-hidden isolate">
 			{/* Fundo: brilho e órbitas decorativas */}
-			<div
-				aria-hidden
-				className="-z-10 absolute inset-0 pointer-events-none"
-			>
-				<div className="top-1/2 left-1/2 absolute bg-primary/20 blur-3xl rounded-full size-[28rem] -translate-x-1/2 -translate-y-1/2" />
-				<div className="top-1/2 left-1/2 absolute border border-foreground/[0.06] rounded-full size-[36rem] -translate-x-1/2 -translate-y-1/2" />
-				<div className="top-1/2 left-1/2 absolute size-[52rem] -translate-x-1/2 -translate-y-1/2">
-					<div className="border border-foreground/[0.05] rounded-full size-full motion-safe:animate-[spin_60s_linear_infinite]">
-						<span className="top-1/2 -left-1 absolute bg-primary shadow-[0_0_16px_4px] shadow-primary/50 rounded-full size-2" />
-					</div>
-				</div>
-				<div className="top-1/2 left-1/2 absolute size-[24rem] -translate-x-1/2 -translate-y-1/2">
-					<div className="border border-foreground/[0.08] border-dashed rounded-full size-full motion-safe:animate-[spin_40s_linear_infinite_reverse]">
-						<span className="-top-1 left-1/2 absolute bg-foreground/40 rounded-full size-1.5" />
-					</div>
-				</div>
-			</div>
+			<OrbitBackground />
 
 			<div className="flex flex-col items-center w-full max-w-sm sm:max-w-md text-center motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-4 motion-safe:duration-700">
 				<Image

@@ -138,6 +138,12 @@
 		margin: 0 auto;
 		overflow-x: hidden;
 	}
+	/* Páginas que ocupam exatamente a tela (painel inicial) não rolam nem "puxam" no celular. */
+	html:has([data-scroll-lock]),
+	html:has([data-scroll-lock]) body {
+		overflow: hidden;
+		overscroll-behavior: none;
+	}
 }
 
 /* Gráficos do Recharts: a grade e os eixos usam cinza fixo (#ccc), forte demais no tema escuro. */
