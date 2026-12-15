@@ -14,12 +14,13 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { usePushNotifications } from "@/hooks/use-push-notifications";
 import { useTranslation } from "@/hooks/use-translation";
 import { useUserConfig } from "@/hooks/use-user-config";
 import { LOCALE_COOKIE, type Locale } from "@/i18n/shared";
 import { cn } from "@/lib/utils";
 import { AnimateIcon } from "@animate-ui/react/icons";
-import { Check } from "lucide-react";
+import { Bell, BellOff, Check } from "lucide-react";
 import { motion } from "motion/react";
 import { signOut, useSession } from "next-auth/react";
 import { useTheme } from "next-themes";
@@ -38,6 +39,7 @@ export function UserMenu() {
 	const { theme, setTheme, resolvedTheme } = useTheme();
 	const { t, changeLocale, locale } = useTranslation();
 	const { config, updateConfig } = useUserConfig();
+	const push = usePushNotifications();
 	const router = useRouter();
 	const [open, setOpen] = useState(false);
 
@@ -137,6 +139,39 @@ export function UserMenu() {
 						)}
 					</DropdownMenuItem>
 				</AnimateIcon>
+
+				<DropdownMenuItem
+					disabled={
+						push.busy ||
+						push.status === "checking" ||
+						push.status === "unsupported" ||
+						push.status === "blocked"
+					}
+					onSelect={(event) => {
+						event.preventDefault();
+						void push.toggle();
+					}}
+				>
+					{push.status === "enabled" ? (
+						<Bell className="w-4 h-4" />
+					) : (
+						<BellOff className="w-4 h-4" />
+					)}
+					<span className="flex flex-col flex-1">
+						{t("navigation.notifications")}
+						{(push.status === "blocked" ||
+							push.status === "unsupported") && (
+							<span className="text-muted-foreground text-xs">
+								{push.status === "blocked"
+									? t("navigation.notificationsBlocked")
+									: t("navigation.notificationsUnsupported")}
+							</span>
+						)}
+					</span>
+					{push.status === "enabled" && (
+						<Check className="w-4 h-4 text-primary" />
+					)}
+				</DropdownMenuItem>
 
 				<DropdownMenuSeparator />
 

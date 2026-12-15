@@ -73,6 +73,9 @@ const dictionaries: Record<Locale, Dict> = {
             systemTheme: "Seguir o sistema",
             mainMenu: "Navegação principal",
             userMenu: "Menu do usuário",
+            notifications: "Notificações",
+            notificationsBlocked: "Bloqueadas no navegador",
+            notificationsUnsupported: "Indisponível neste navegador",
         },
         home: {
             title: "Painel Orbial",
@@ -237,6 +240,9 @@ const dictionaries: Record<Locale, Dict> = {
             systemTheme: "Follow system",
             mainMenu: "Main navigation",
             userMenu: "User menu",
+            notifications: "Notifications",
+            notificationsBlocked: "Blocked in the browser",
+            notificationsUnsupported: "Not available in this browser",
         },
         home: {
             title: "Orbital Dashboard",
@@ -399,6 +405,9 @@ const dictionaries: Record<Locale, Dict> = {
             systemTheme: "Seguir el sistema",
             mainMenu: "Navegación principal",
             userMenu: "Menú de usuario",
+            notifications: "Notificaciones",
+            notificationsBlocked: "Bloqueadas en el navegador",
+            notificationsUnsupported: "No disponible en este navegador",
         },
         home: {
             title: "Panel Orbital",

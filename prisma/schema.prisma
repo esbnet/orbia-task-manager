@@ -192,6 +192,7 @@ model User {
     tags          Tag[]
     goals         Goal[]
     config        UserConfig?
+    pushSubscriptions PushSubscription[]
 
     @@map("users")
 }
@@ -276,4 +277,21 @@ model GoalTask {
 
     @@unique([goalId, taskId, taskType])
     @@map("goal_tasks")
+}
+
+/// Inscrição de um aparelho para receber notificações push (Web Push).
+model PushSubscription {
+    id         String    @id @default(cuid())
+    userId     String
+    endpoint   String    @unique
+    p256dh     String
+    auth       String
+    userAgent  String    @default("")
+    createdAt  DateTime  @default(now())
+    lastSentAt DateTime?
+
+    user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    @@index([userId])
+    @@map("push_subscriptions")
 }
