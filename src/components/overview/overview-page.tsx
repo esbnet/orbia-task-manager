@@ -13,6 +13,7 @@ import { motion } from "motion/react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { OrbitBackground } from "@/components/layout/orbit-background";
 import { RollingNumber } from "@/components/motion/rolling-number";
 import { Button } from "@/components/ui/button";
 import { useOverview } from "@/hooks/use-overview";
@@ -130,11 +131,13 @@ export function OverviewPage({ firstName }: { firstName?: string }) {
 	const overdueTodos = dayPlan?.overdue.length ?? 0;
 
 	return (
-		<div className="relative flex flex-col gap-3 md:gap-4 mx-auto p-3 md:p-5 w-full max-w-7xl h-[calc(100dvh-4rem-1px)] overflow-hidden isolate">
-			<div
-				aria-hidden
-				className="-top-32 left-1/2 -z-10 absolute bg-primary/10 blur-3xl rounded-full w-[40rem] h-64 -translate-x-1/2 pointer-events-none"
-			/>
+		// data-scroll-lock: o painel ocupa exatamente a tela, então a página não rola
+		// (no celular, 100vh passa da área visível e o conteúdo deslizava sob o menu).
+		<div
+			data-scroll-lock
+			className="relative flex flex-col gap-3 md:gap-4 mx-auto p-3 md:p-5 w-full max-w-7xl h-[calc(100dvh-4rem-1px)] overflow-hidden isolate"
+		>
+			<OrbitBackground className="opacity-70" />
 
 			{/* Saudação e acesso ao quadro */}
 			<motion.header
