@@ -4,6 +4,7 @@ import {
 	AlertTriangle,
 	ArrowRight,
 	CheckCircle2,
+	Lightbulb,
 	ListTodo,
 	Repeat,
 	Target,
@@ -16,6 +17,7 @@ import type { ReactNode } from "react";
 import { OrbitBackground } from "@/components/layout/orbit-background";
 import { RollingNumber } from "@/components/motion/rolling-number";
 import { Button } from "@/components/ui/button";
+import { useAnalytics } from "@/hooks/use-analytics";
 import { useOverview } from "@/hooks/use-overview";
 import { cn } from "@/lib/utils";
 import {
@@ -117,6 +119,51 @@ function StatCard({
  * Painel inicial: um resumo do dia que cabe na tela, sem rolagem.
  * O trabalho com as tarefas acontece no quadro (/tasks).
  */
+/** Faixa com a sugestão mais urgente dos últimos 7 dias; some quando não há nenhuma. */
+function TopSuggestion() {
+	const { data } = useAnalytics("week");
+	const suggestion = data?.suggestions[0];
+	if (!suggestion) return null;
+	const urgent = suggestion.level === "alta";
+
+	return (
+		<motion.div {...appear(0.2)} className="shrink-0">
+			<Link
+				href="/analytics"
+				className={cn(
+					"flex items-center gap-3 bg-card/50 backdrop-blur-[2px] px-3 md:px-4 py-2.5 border rounded-2xl transition-colors hover:bg-card/80",
+					urgent && "border-red-500/40",
+				)}
+			>
+				<span
+					className={cn(
+						"flex justify-center items-center rounded-lg size-7 shrink-0",
+						urgent
+							? "bg-red-500/10 text-red-600 dark:text-red-400"
+							: "bg-primary/10 text-primary",
+					)}
+				>
+					<Lightbulb className="size-4" />
+				</span>
+				<span className="flex-1 min-w-0">
+					<span className="block font-medium text-sm truncate">
+						{suggestion.title}
+					</span>
+					<span className="hidden md:block text-muted-foreground text-xs truncate">
+						{suggestion.detail}
+					</span>
+				</span>
+				<span className="flex items-center gap-1 text-muted-foreground text-xs whitespace-nowrap">
+					{data.suggestions.length > 1
+						? `+${data.suggestions.length - 1} sugestões`
+						: "Ver análise"}
+					<ArrowRight className="size-3.5" />
+				</span>
+			</Link>
+		</motion.div>
+	);
+}
+
 export function OverviewPage({ firstName }: { firstName?: string }) {
 	const {
 		overview,
@@ -251,6 +298,9 @@ export function OverviewPage({ firstName }: { firstName?: string }) {
 					/>
 				</div>
 			)}
+
+			{/* Sugestão de gestão mais importante, calculada pelo Analytics. */}
+			<TopSuggestion />
 
 			{/* Painéis: no celular, foco + gráfico; no tablet e desktop, tudo. */}
 			<motion.div

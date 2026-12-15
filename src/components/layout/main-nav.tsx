@@ -2,10 +2,8 @@
 
 import { ChartColumn } from "@/components/animate-ui/icons/chart-column";
 import { CheckCheck } from "@/components/animate-ui/icons/check-check";
-import { Gauge } from "@/components/animate-ui/icons/gauge";
 import { House } from "@/components/animate-ui/icons/house";
 import { Kanban } from "@/components/animate-ui/icons/kanban";
-import { LayoutDashboard } from "@/components/animate-ui/icons/layout-dashboard";
 import { useTranslation } from "@/hooks/use-translation";
 import { cn } from "@/lib/utils";
 import { AnimateIcon } from "@animate-ui/react/icons";
@@ -16,13 +14,7 @@ import { usePathname } from "next/navigation";
 const NAV_ITEMS = [
 	{ href: "/", labelKey: "navigation.home", Icon: House },
 	{ href: "/tasks", labelKey: "navigation.tasks", Icon: CheckCheck },
-	{
-		href: "/dashboard",
-		labelKey: "navigation.dashboard",
-		Icon: LayoutDashboard,
-	},
 	{ href: "/analytics", labelKey: "navigation.analytics", Icon: ChartColumn },
-	{ href: "/metrics", labelKey: "navigation.metrics", Icon: Gauge },
 	{ href: "/organize", labelKey: "navigation.organize", Icon: Kanban },
 ] as const;
 

@@ -22,7 +22,7 @@ Página/componente → hook (src/hooks) → API Route (src/app/api)
   → repositório Prisma (src/infra/database/prisma) → PostgreSQL
 ```
 
-- `src/modules/<feature>/`: `index.ts` (facade, ex.: `TodoModule`), `use-cases.ts` (regras de negócio), `types.ts`, `repository.ts` (interfaces). Já existem `todo`, `habit`, `goal`, `tag`.
+- `src/modules/<feature>/`: `index.ts` (facade, ex.: `TodoModule`), `use-cases.ts` (regras de negócio), `types.ts`, `repository.ts` (interfaces). Já existem `todo`, `habit`, `goal`, `tag`, `analytics`.
 - `src/domain/`: entidades, value objects e serviços de domínio (períodos e streaks de hábitos).
 - `src/application/use-cases/`: **legado**. Restam apenas `habit` (analytics), `task`, `todo-subtask` e `user-config`. Não crie novos use cases aqui; ao mexer neles, prefira migrar para um módulo.
 - `src/infra/`: repositórios Prisma, validação (`src/infra/validation/schemas.ts` e `InputSanitizer`).

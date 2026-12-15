@@ -15,7 +15,12 @@ describe("listHabitPeriodsWithEntries", () => {
 			startDate: new Date("2026-12-14T03:00:00Z"),
 			count: 1,
 			isActive: true,
-			habit: { title: "Beber água", difficulty: "Fácil", tags: [] },
+			habit: {
+				title: "Beber água",
+				difficulty: "Fácil",
+				tags: [],
+				direction: "adquirir",
+			},
 			HabitEntry: [{ timestamp: new Date("2026-12-14T12:00:00Z") }],
 		};
 		const repo = {

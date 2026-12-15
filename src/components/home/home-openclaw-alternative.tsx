@@ -81,7 +81,7 @@ export default function HomeOpenclawAlternative() {
                         Abrir meu plano de hoje
                     </a>
                     <a
-                        href="/metrics"
+                        href="/analytics"
                         className="inline-flex justify-center items-center bg-white/70 hover:bg-white dark:bg-zinc-900/60 dark:hover:bg-zinc-900 px-6 py-3 border border-zinc-300 dark:border-zinc-700 rounded-full font-semibold text-zinc-900 dark:text-zinc-100 text-sm transition-colors duration-200"
                     >
                         Ver evolução da semana

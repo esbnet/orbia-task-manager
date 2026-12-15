@@ -199,6 +199,11 @@ export function isTodoPendingForToday(
     return todayIso >= nextDueIso;
 }
 
+/** Indica se a recorrência da tarefa cai no dia dado (YYYY-MM-DD), a partir da data de início. */
+export function isTodoScheduledOn(todo: TodoRecurrenceLike, isoDate: string): boolean {
+    return isTodayScheduled(todo, isoDate);
+}
+
 /**
  * Próxima data (YYYY-MM-DD, depois de hoje) em que a tarefa volta a ficar pendente.
  * Devolve null para tarefa pontual já concluída ou sem ocorrência no próximo ano.

@@ -40,7 +40,7 @@ export interface HabitPeriodWithEntries {
     count: number;
     target?: number;
     isActive: boolean;
-    habit: { title: string; difficulty: string; tags: string[] };
+    habit: { title: string; difficulty: string; tags: string[]; direction: string };
     HabitEntry: Array<{ timestamp: Date }>;
 }
 
