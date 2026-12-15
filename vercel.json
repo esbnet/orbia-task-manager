@@ -5,7 +5,7 @@
     "installCommand": "pnpm install",
     "framework": "nextjs",
     "regions": [
-        "iad1"
+        "gru1"
     ],
     "functions": {
         "src/app/api/**/*.ts": {
