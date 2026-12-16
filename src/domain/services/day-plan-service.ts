@@ -1,13 +1,13 @@
 import { diffDaysBetweenIsoDates } from "@/lib/date-utils";
 import {
+	type TodoRecurrenceLike,
+	isTodoPendingForToday,
+} from "@/lib/todo-recurrence";
+import {
 	compareTodosBySchedule,
 	isValidScheduledTime,
 	scheduledTimeToMinutes,
 } from "@/lib/todo-schedule";
-import {
-	type TodoRecurrenceLike,
-	isTodoPendingForToday,
-} from "@/lib/todo-recurrence";
 
 /** Máximo de tarefas de foco por dia: o limite obriga a escolher. */
 export const DAY_FOCUS_LIMIT = 3;
@@ -173,6 +173,24 @@ function isPontual(todo: DayPlanTodo): boolean {
 /** Pontual em aberto: ainda não concluída. */
 function isOpenPontual(todo: DayPlanTodo): boolean {
 	return isPontual(todo) && !todo.lastCompletedDate;
+}
+
+/**
+ * Atrasada: pontual em aberto, não encerrada, com prazo antes de hoje.
+ * Recorrentes nunca contam: o período perdido reabre no seguinte.
+ */
+function isOverdue(
+	todo: {
+		recurrence: string;
+		lastCompletedDate?: string | null;
+		dueDate?: string | null;
+		endedAt?: Date | string | null;
+	},
+	today: string,
+): boolean {
+	if (todo.endedAt || todo.recurrence !== "none" || todo.lastCompletedDate)
+		return false;
+	return !!todo.dueDate && todo.dueDate < today;
 }
 
 /**
@@ -424,12 +442,7 @@ function calculate({
 	).length;
 
 	const overdue = active
-		.filter(
-			(todo) =>
-				isOpenPontual(todo) &&
-				todo.dueDate !== undefined &&
-				todo.dueDate < today,
-		)
+		.filter((todo) => isOverdue(todo, today))
 		.map((todo) => ({
 			...toItem(todo),
 			dueDate: todo.dueDate as string,
@@ -496,6 +509,7 @@ export const DayPlanService = {
 	canBeFocus,
 	agendaAt,
 	isDueToday,
+	isOverdue,
 	remainingAt,
 	validateWorkday,
 };

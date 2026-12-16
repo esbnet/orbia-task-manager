@@ -53,7 +53,8 @@ export function TasksOverviewDialog({ open, onOpenChange }: TasksOverviewDialogP
                         {t("tasks.overview")}
                         {overdueTasks.length > 0 && (
                             <Badge variant="destructive" className="ml-2">
-                                {overdueTasks.length} {t("tasks.overdue").toLowerCase()}
+                                {overdueTasks.length}{" "}
+                                {t(overdueTasks.length === 1 ? "tasks.overdue" : "tasks.overduePlural").toLowerCase()}
                             </Badge>
                         )}
                     </DialogTitle>

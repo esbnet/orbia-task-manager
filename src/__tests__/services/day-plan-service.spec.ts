@@ -519,3 +519,36 @@ describe("janela do dia", () => {
 		expect(gaps("19:30")).toEqual([]);
 	});
 });
+
+describe("DayPlanService.isOverdue", () => {
+	const overdue = (todo: DayPlanTodo) =>
+		DayPlanService.isOverdue(todo, TODAY);
+
+	it("só considera atrasada a pontual em aberto com prazo antes de hoje", () => {
+		expect(overdue(pontual({ dueDate: "2026-12-13" }))).toBe(true);
+		expect(overdue(pontual({ dueDate: TODAY }))).toBe(false);
+		expect(overdue(pontual({ dueDate: "2026-12-15" }))).toBe(false);
+		expect(overdue(pontual())).toBe(false);
+	});
+
+	it("ignora concluídas, encerradas e recorrentes, mesmo com horário passado", () => {
+		expect(
+			overdue(
+				pontual({ dueDate: "2026-12-13", lastCompletedDate: TODAY }),
+			),
+		).toBe(false);
+		expect(
+			overdue(pontual({ dueDate: "2026-12-13", endedAt: START })),
+		).toBe(false);
+		expect(overdue(daily({ scheduledTime: "06:00" }))).toBe(false);
+	});
+
+	it("aceita prazo nulo, como vem da API", () => {
+		expect(
+			DayPlanService.isOverdue(
+				{ recurrence: "none", dueDate: null },
+				TODAY,
+			),
+		).toBe(false);
+	});
+});

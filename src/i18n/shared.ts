@@ -103,6 +103,7 @@ const dictionaries: Record<Locale, Dict> = {
             availableTasks: "disponíveis",
             completedToday: 'completadas hoje',
             overdue: "Atrasada",
+            overduePlural: "Atrasadas",
             pending: "Pendente",
         },
         noTasks: {
@@ -270,6 +271,7 @@ const dictionaries: Record<Locale, Dict> = {
             availableTasks: "available",
             completedToday: "completed today",
             overdue: "Overdue",
+            overduePlural: "Overdue",
             pending: "Pending",
         },
         noTasks: {
@@ -435,6 +437,7 @@ const dictionaries: Record<Locale, Dict> = {
             availableTasks: "disponible",
             completedToday: "completado hoy",
             overdue: "Atrasada",
+            overduePlural: "Atrasadas",
             pending: "Pendiente",
         },
         noTasks: {
