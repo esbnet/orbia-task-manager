@@ -27,7 +27,7 @@ A arquitetura está em **transição**: os use cases granulares de `src/applicat
 
 ### 1. Domínio (`src/domain`)
 
-- **Entidades**: `Todo`, `TodoLog`, `TodoSubtask`, `Habit`, `HabitLog`, `HabitPeriod`, `HabitEntry`, `Goal`, `GoalMilestone`, `Tag`, `UserConfig`
+- **Entidades**: `Todo`, `TodoLog`, `TodoSubtask`, `Habit`, `HabitLog`, `HabitPeriod`, `HabitEntry`, `Goal`, `GoalMilestone`, `Tag` (a configuração do usuário é tipo do módulo `user-config`)
 - **Value Objects**: `EntityId`, `Priority`, `Tag`, `TaskTitle`, `TodoType`, `UserId`
 - **Contratos de repositório**: `src/domain/repositories/*`
 - **Serviços de domínio**:
@@ -45,7 +45,7 @@ Cada módulo segue o mesmo formato:
 
 | Arquivo | Papel |
 |---|---|
-| `index.ts` | Facade (`TodoModule`, `HabitModule`, `GoalModule`, `TagModule`, `AnalyticsModule`, `NotificationModule`). Instancia os repositórios Prisma e expõe as operações. |
+| `index.ts` | Facade (`TodoModule`, `HabitModule`, `GoalModule`, `TagModule`, `AnalyticsModule`, `NotificationModule`, `UserConfigModule`). Instancia os repositórios Prisma e expõe as operações. |
 | `use-cases.ts` | Regras de negócio do módulo, como funções que recebem o repositório |
 | `types.ts` | Tipos canônicos do módulo |
 | `repository.ts` | Interfaces de repositório usadas pelos use cases |
@@ -60,7 +60,6 @@ Restam apenas os use cases que ainda não foram migrados:
 - `habit/get-habits-analytics-use-case` (usado pelo `HabitModule`)
 - `task/get-active-tasks` (usado por `/api/active-tasks` via `UseCaseFactory`)
 - `todo-subtask/*` (create, list, update, delete, verify ownership)
-- `user-config/*` (get, update; usados por `/api/user/config` e pela home)
 - `dto/`
 
 ### 4. Infraestrutura (`src/infra`)
@@ -151,7 +150,8 @@ Exemplo (listar tarefas):
 | Tags | `/api/tags` (GET, POST, PATCH, DELETE) | `TagModule` |
 | Analytics | `/api/analytics?range=week\|month\|quarter`: retrato do período calculado do histórico real (`TodoLog`, `HabitEntry`, metas) no calendário de São Paulo, com conclusões por dia, consistência, sequência, cumprimento das recorrentes (feitas ÷ previstas), pontualidade, aderência por hábito, metas, tempo estimado, padrões por dia/hora, horário planejado contra o real (`schedule`: no horário até 15 min depois do fim do bloco, atraso típico e manhã/tarde/noite, a partir de `TodoLog.scheduledTime`/`estimatedMinutes`, gravados na conclusão), tags e sugestões de gestão. `/api/analytics/habits` (inclui o bloco `progress` com a tendência de cada hábito) | `AnalyticsModule`, `HabitModule` |
 | Notificações push | `/api/push/subscription` (GET chave pública VAPID, POST inscrever o aparelho, DELETE cancelar; inscrições em `push_subscriptions`, uma por aparelho). `/api/cron/reminders?slot=morning\|evening`: chamada pelos crons de `vercel.json` (8h e 18h em São Paulo), pública na `middleware.ts` e protegida pelo `CRON_SECRET`. O texto do lembrete sai de `buildReminder` em `src/modules/notification/use-cases.ts`; o envio usa `web-push` (`src/infra/push/web-push-sender.ts`) e apaga inscrições expiradas (404/410). O service worker (`public/sw.js`) mostra a notificação e abre `/tasks` ao tocar. `slot=upcoming`: chamada a cada 5 min por `.github/workflows/task-reminders.yml`; `selectTaskReminders` escolhe as tarefas pendentes hoje com horário entre 10 min à frente e 10 min atrás (pontuais atrasadas só se estiverem no foco), `claimTaskReminder` grava `todos.reminderSentFor` (`AAAA-MM-DDTHH:MM`) com update condicional antes do envio e `buildTaskReminder` monta o texto | `NotificationModule` |
-| Outros | `/api/active-tasks` (`UseCaseFactory`), `/api/user/config`, `/api/docs` | variado |
+| Configuração do usuário | `/api/user/config` (GET devolve `{ config }`, ou `{ config: null }` antes do primeiro salvamento; PUT grava só os campos válidos enviados, responde 400 com a mensagem da primeira regra violada e grava o cookie de idioma). A validação fica em `parseUserConfigChanges` (`src/modules/user-config/use-cases.ts`); a página `/tasks` e o plano do dia leem pelo facade | `UserConfigModule` |
+| Outros | `/api/active-tasks` (`UseCaseFactory`), `/api/docs` | variado |
 
 As rotas temporárias de debug e migração citadas em versões anteriores deste documento (`debug-session`, `auth-test`, `migrate-*`, `habits-temp`, `habits-admin`) e as rotas de daily (`/api/daily`, `/api/dailies`, `/api/daily-logs`, `/api/daily-subtasks`) **não existem mais**.
 
@@ -225,10 +225,11 @@ Em `docs/`:
 ## Pontos de Atenção / Dívida Técnica
 
 - **Migração incompleta**: convivem facades de `modules/`, use cases de `application/`, `UseCaseFactory` e rotas antigas que ainda concentram lógica fora dos módulos.
-- **Cobertura de testes baixa**: 11 arquivos; a maior parte dos módulos ainda não tem testes.
+- **Cobertura de testes baixa**: 25 arquivos de teste; parte dos módulos ainda não tem testes. Rotas de API só têm teste de contrato em `/api/user/config` (`src/__tests__/integration/`).
 - **Sem registro de tempo real**: não há tabela de tempo gasto. O Analytics soma o tempo estimado de cada tarefa concluída (`estimatedMinutes` ou, sem ele, a dificuldade via `src/lib/todo-estimate.ts`); Organizador, Modo Foco e Estimador também usam estimativas, e as tarefas do Estimador ficam só na memória da página.
 - **`/api/analytics/habits`**: o `completionRate` do use case legado conta hábitos com status "Completo" e fica perto de 0%. As telas não usam mais essa rota; o Analytics calcula a aderência por hábito em `src/modules/analytics`.
 - **Renomear tag não atualiza os vínculos**: todos, hábitos e metas guardam o *nome* da tag (arrays de string), não o id. Ao renomear ou excluir uma tag, os itens continuam com o nome antigo.
 - **Fallback de usuário em dev** (`temp-dev-user`) pode esconder problemas de autenticação.
 - **Funções de servidor em `src/hooks/`** (`use-current-user.ts`) confundem a fronteira cliente/servidor.
 - **Fuso horário fixo** em America/Sao_Paulo, embora `UserConfig` tenha campo `timezone`.
+- **`PUT /api/user/config` com corpo JSON que não é objeto** (`null`, número): responde 500 em vez de 400. Comportamento antigo, mantido na migração para o módulo `user-config` para não mudar o contrato.

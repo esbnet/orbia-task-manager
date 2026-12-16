@@ -10,7 +10,7 @@ applyTo: "src/app/api/**/*.ts"
 
 1. Autenticar com `auth()` de `@/auth`; sem `session.user.id`, responder 401.
 2. Validar entrada com Zod (schemas em `src/infra/validation/schemas.ts`, `idSchema` para ids) e sanitizar com `InputSanitizer` quando houver texto livre.
-3. Chamar o facade do módulo (`TodoModule`, `HabitModule`, `GoalModule`, `TagModule`) passando o `userId`.
+3. Chamar o facade do módulo (`TodoModule`, `HabitModule`, `GoalModule`, `TagModule`, `UserConfigModule`...) passando o `userId`.
 4. Responder: 200/201 com `{ <recurso> }`, 204 em delete, 400 para `ZodError`, 404 se não encontrado ou de outro usuário, 500 genérico.
 
 Exemplo de referência: `src/app/api/tags/route.ts`.

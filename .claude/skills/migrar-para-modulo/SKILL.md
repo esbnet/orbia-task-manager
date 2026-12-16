@@ -9,7 +9,7 @@ Siga as regras de `.github/copilot-instructions.md`. O objetivo é que a regra d
 
 ## Candidatos conhecidos
 
-- Use cases legados: `src/application/use-cases/` (`todo-subtask`, `user-config`, `task/get-active-tasks`, `habit/get-habits-analytics-use-case`).
+- Use cases legados: `src/application/use-cases/` (`todo-subtask`, `task/get-active-tasks`, `habit/get-habits-analytics-use-case`).
 - Rotas com Prisma direto: `habit-periods`, `analytics/performance`, `analytics/advanced`, `todo-logs`, `todos/logs/count`.
 - `src/infra/di/use-case-factory.ts`, que deve deixar de ser usado à medida que os módulos cobrem os fluxos.
 

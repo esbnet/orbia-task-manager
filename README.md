@@ -94,10 +94,11 @@ Página / componente
 │   ├── todo/             #   index.ts (facade), use-cases.ts, types.ts, repository.ts
 │   ├── habit/
 │   ├── goal/
-│   └── tag/
+│   ├── tag/
+│   └── user-config/
 ├── 🔧 application/       # Use cases ainda não migrados para modules/
 │   ├── use-cases/        #   habit (analytics), task (tarefas ativas),
-│   │                     #   todo-subtask, user-config
+│   │                     #   todo-subtask
 │   └── dto/
 ├── 🔌 infra/             # Infraestrutura
 │   ├── database/prisma/  #   Repositórios Prisma e cliente

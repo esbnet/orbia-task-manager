@@ -1,20 +1,12 @@
-import { GetUserConfigUseCase } from "@/application/use-cases/user-config/get-user-config/get-user-config-use-case";
-import { UpdateUserConfigUseCase } from "@/application/use-cases/user-config/update-user-config/update-user-config-use-case";
 import { auth } from "@/auth";
-import {
-	DayPlanService,
-	MAX_DAILY_AVAILABLE_MINUTES,
-	MIN_DAILY_AVAILABLE_MINUTES,
-} from "@/domain/services/day-plan-service";
 import { LOCALE_COOKIE } from "@/i18n/shared";
-import { PrismaUserConfigRepository } from "@/infra/database/prisma/prisma-user-config-repository";
 import { InputSanitizer } from "@/infra/validation/input-sanitizer";
+import {
+	InvalidUserConfigError,
+	UserConfigModule,
+} from "@/modules/user-config";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-
-const userConfigRepository = new PrismaUserConfigRepository();
-const getUserConfigUseCase = new GetUserConfigUseCase(userConfigRepository);
-const updateUserConfigUseCase = new UpdateUserConfigUseCase(userConfigRepository);
 
 /**
  * @swagger
@@ -32,7 +24,6 @@ const updateUserConfigUseCase = new UpdateUserConfigUseCase(userConfigRepository
  */
 export async function GET() {
 	try {
-		// Autenticação
 		const session = await auth();
 		if (!session?.user?.id) {
 			return NextResponse.json(
@@ -41,16 +32,11 @@ export async function GET() {
 			);
 		}
 
-		// Sanitizar userId
-		const sanitizedUserId = InputSanitizer.sanitizeId(session.user.id);
-
-		// Executar use case
-		const result = await getUserConfigUseCase.execute({
-			userId: sanitizedUserId,
-		});
-
-		return NextResponse.json(result);
-	} catch (error) {
+		const config = await UserConfigModule.get(
+			InputSanitizer.sanitizeId(session.user.id),
+		);
+		return NextResponse.json({ config });
+	} catch {
 		return NextResponse.json(
 			{ error: "Erro interno do servidor" },
 			{ status: 500 },
@@ -109,7 +95,6 @@ export async function GET() {
  */
 export async function PUT(request: NextRequest) {
 	try {
-		// Autenticação
 		const session = await auth();
 		if (!session?.user?.id) {
 			return NextResponse.json(
@@ -118,8 +103,7 @@ export async function PUT(request: NextRequest) {
 			);
 		}
 
-		// Parsing do body
-		let body;
+		let body: Parameters<typeof UserConfigModule.update>[1];
 		try {
 			body = await request.json();
 		} catch {
@@ -129,94 +113,24 @@ export async function PUT(request: NextRequest) {
 			);
 		}
 
-		const {
-			theme,
-			language,
-			homeLayout,
-			notifications,
-			timezone,
-			dailyAvailableMinutes,
-			workdayStart,
-			workdayEnd,
-		} = body;
+		const config = await UserConfigModule.update(
+			InputSanitizer.sanitizeId(session.user.id),
+			body,
+		);
 
-		/**
-		 * Validação de entrada - idiomas suportados limitados a pt-BR, en-US e es-ES
-		 * para manter consistência com o sistema de i18n implementado
-		 */
-		const validThemes = ["light", "dark", "system"];
-		const validLanguages = ["pt-BR", "en-US", "es-ES"];
-		const validHomeLayouts = ["default", "openclaw"];
-
-		if (theme && !validThemes.includes(theme)) {
-			return NextResponse.json(
-				{ error: "Tema inválido" },
-				{ status: 400 },
-			);
-		}
-
-		if (language && !validLanguages.includes(language)) {
-			return NextResponse.json(
-				{ error: "Idioma inválido" },
-				{ status: 400 },
-			);
-		}
-
-		if (homeLayout && !validHomeLayouts.includes(homeLayout)) {
-			return NextResponse.json(
-				{ error: "Layout da home inválido" },
-				{ status: 400 },
-			);
-		}
-
-		if (
-			dailyAvailableMinutes !== undefined &&
-			(!Number.isInteger(dailyAvailableMinutes) ||
-				dailyAvailableMinutes < MIN_DAILY_AVAILABLE_MINUTES ||
-				dailyAvailableMinutes > MAX_DAILY_AVAILABLE_MINUTES)
-		) {
-			return NextResponse.json(
-				{
-					error: `Tempo livre por dia deve ser um número inteiro de minutos entre ${MIN_DAILY_AVAILABLE_MINUTES} e ${MAX_DAILY_AVAILABLE_MINUTES}`,
-				},
-				{ status: 400 },
-			);
-		}
-
-		const hasWorkday = workdayStart !== undefined || workdayEnd !== undefined;
-		const workdayError = hasWorkday
-			? DayPlanService.validateWorkday(workdayStart, workdayEnd)
-			: null;
-		if (workdayError) {
-			return NextResponse.json({ error: workdayError }, { status: 400 });
-		}
-
-		// Sanitizar userId e dados de entrada
-		const sanitizedUserId = InputSanitizer.sanitizeId(session.user.id);
-		const sanitizedInput = {
-			userId: sanitizedUserId,
-			...(theme && { theme: String(theme) }),
-			...(language && { language: String(language) }),
-			...(homeLayout && { homeLayout: String(homeLayout) }),
-			...(typeof notifications === "boolean" && { notifications }),
-			...(timezone && { timezone: String(timezone) }),
-			...(dailyAvailableMinutes !== undefined && { dailyAvailableMinutes }),
-			...(hasWorkday && {
-				workdayStart: workdayStart as string | null,
-				workdayEnd: workdayEnd as string | null,
-			}),
-		};
-
-		// Executar use case
-		const result = await updateUserConfigUseCase.execute(sanitizedInput);
-
-		const res = NextResponse.json(result);
-		// Se o idioma foi enviado e é válido, persistir no cookie de locale
-		if (language && validLanguages.includes(language)) {
-			res.cookies.set(LOCALE_COOKIE, language, { path: "/", sameSite: "lax" });
+		const res = NextResponse.json({ config });
+		// Idioma enviado já foi validado: persiste no cookie de locale.
+		if (body.language) {
+			res.cookies.set(LOCALE_COOKIE, config.language, {
+				path: "/",
+				sameSite: "lax",
+			});
 		}
 		return res;
 	} catch (error) {
+		if (error instanceof InvalidUserConfigError) {
+			return NextResponse.json({ error: error.message }, { status: 400 });
+		}
 		return NextResponse.json(
 			{ error: "Erro interno do servidor" },
 			{ status: 500 },

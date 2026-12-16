@@ -15,7 +15,7 @@ import { DEFAULT_DAILY_AVAILABLE_MINUTES, type DayPlan } from "@/domain/services
 import { TodoTypeValueObject } from "@/domain/value-objects/todo-type";
 import { PrismaTodoLogRepository } from "@/infra/database/prisma/prisma-todo-log-repository";
 import { PrismaTodoRepository } from "@/infra/database/prisma/prisma-todo-repository";
-import { PrismaUserConfigRepository } from "@/infra/database/prisma/prisma-user-config-repository";
+import { UserConfigModule } from "@/modules/user-config";
 import { fromDomain, toDomain } from "./adapters";
 import type { TodoLog, TodoLogRepository, TodoRepository } from "./repository";
 import type { CreateTodoInput, Todo, UpdateTodoInput } from "./types";
@@ -41,7 +41,6 @@ import {
 
 const _todoRepo = new PrismaTodoRepository();
 const _todoLogRepo = new PrismaTodoLogRepository();
-const _userConfigRepo = new PrismaUserConfigRepository();
 
 /**
  * Adapta PrismaTodoRepository (retorna DomainTodo) para a interface
@@ -153,7 +152,7 @@ export const TodoModule = {
 
     /** Plano do dia do usuário, com o tempo livre e a janela do dia da configuração dele. */
     async dayPlan(userId: string): Promise<DayPlan> {
-        const config = await _userConfigRepo.findByUserId(userId);
+        const config = await UserConfigModule.get(userId);
         return getDayPlan(todoRepo, {
             availableMinutes:
                 config?.dailyAvailableMinutes ?? DEFAULT_DAILY_AVAILABLE_MINUTES,
