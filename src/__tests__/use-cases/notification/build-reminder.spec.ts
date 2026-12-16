@@ -4,7 +4,12 @@ import type {
 	ReminderInput,
 	ReminderTodo,
 } from "@/modules/notification/types";
-import { buildReminder } from "@/modules/notification/use-cases";
+import {
+	buildReminder,
+	buildTaskReminder,
+	selectTaskReminders,
+	taskReminderKey,
+} from "@/modules/notification/use-cases";
 import { describe, expect, it } from "vitest";
 
 const TODAY = "2026-12-16";
@@ -78,6 +83,45 @@ describe("buildReminder", () => {
 		expect(reminder?.tag).toBe(`orbia-morning-${TODAY}`);
 		expect(reminder?.body.split("\n")).toEqual([
 			"⚠️ 2 tarefas atrasadas: Imposto, Relatório",
+			"📅 1 vence hoje: Pagar conta",
+			"🔁 1 recorrente para hoje: Checar e-mail",
+		]);
+	});
+
+	it("de manhã abre com a agenda em ordem de horário e não repete essas tarefas nas outras linhas", () => {
+		const reminder = buildReminder(
+			input({
+				todos: [
+					todo({
+						title: "Dentista",
+						dueDate: TODAY,
+						scheduledTime: "14:00",
+					}),
+					todo({
+						title: "Academia",
+						recurrence: "daily",
+						scheduledTime: "07:00",
+					}),
+					todo({
+						title: "Ligar",
+						focusDate: TODAY,
+						scheduledTime: "10:00",
+					}),
+					todo({ title: "Sem data", scheduledTime: "09:00" }),
+					todo({
+						title: "Feita",
+						recurrence: "daily",
+						scheduledTime: "08:00",
+						lastCompletedDate: TODAY,
+					}),
+					todo({ title: "Pagar conta", dueDate: TODAY }),
+					todo({ title: "Checar e-mail", recurrence: "daily" }),
+				],
+			}),
+		);
+
+		expect(reminder?.body.split("\n")).toEqual([
+			"🕑 Agenda: 07:00 Academia, 10:00 Ligar e mais 1",
 			"📅 1 vence hoje: Pagar conta",
 			"🔁 1 recorrente para hoje: Checar e-mail",
 		]);
@@ -183,5 +227,146 @@ describe("buildReminder", () => {
 			}),
 		);
 		expect(reminder).toBeNull();
+	});
+});
+
+describe("lembrete antes do horário", () => {
+	const at = (time: string) => {
+		const [h, m] = time.split(":").map(Number);
+		return h * 60 + m;
+	};
+	const select = (todos: ReminderTodo[], now: string) =>
+		selectTaskReminders({ today: TODAY, nowMinutes: at(now), todos });
+
+	it("avisa de 10 min antes até 10 min depois do horário", () => {
+		const reuniao = todo({
+			title: "Reunião",
+			dueDate: TODAY,
+			scheduledTime: "14:00",
+		});
+
+		expect(select([reuniao], "13:49")).toEqual([]);
+		expect(select([reuniao], "13:50")).toHaveLength(1);
+		expect(select([reuniao], "14:10")).toHaveLength(1);
+		expect(select([reuniao], "14:11")).toEqual([]);
+	});
+
+	it("não repete o aviso do mesmo dia e horário, mas avisa de novo se o horário mudar", () => {
+		const avisada = todo({
+			title: "Reunião",
+			dueDate: TODAY,
+			scheduledTime: "14:00",
+			reminderSentFor: taskReminderKey(TODAY, "14:00"),
+		});
+		const remarcada = { ...avisada, scheduledTime: "14:05" };
+		const deOntem = todo({
+			title: "Academia",
+			recurrence: "daily",
+			scheduledTime: "14:00",
+			reminderSentFor: taskReminderKey("2026-12-15", "14:00"),
+		});
+
+		expect(select([avisada], "13:55")).toEqual([]);
+		expect(select([remarcada, deOntem], "13:55")).toEqual([
+			expect.objectContaining({
+				title: "Academia",
+				key: "2026-12-16T14:00",
+			}),
+			expect.objectContaining({
+				title: "Reunião",
+				key: "2026-12-16T14:05",
+			}),
+		]);
+	});
+
+	it("só avisa o que está pendente e marcado para hoje", () => {
+		const todos = [
+			todo({ title: "Foco", focusDate: TODAY, scheduledTime: "14:00" }),
+			todo({
+				title: "Vence hoje",
+				dueDate: TODAY,
+				scheduledTime: "14:00",
+			}),
+			todo({
+				title: "Diária",
+				recurrence: "daily",
+				scheduledTime: "14:00",
+			}),
+			todo({ title: "Sem data", scheduledTime: "14:00" }),
+			todo({
+				title: "Atrasada",
+				dueDate: "2026-12-10",
+				scheduledTime: "14:00",
+			}),
+			todo({
+				title: "Atrasada no foco",
+				dueDate: "2026-12-10",
+				focusDate: TODAY,
+				scheduledTime: "14:00",
+			}),
+			todo({
+				title: "Feita",
+				recurrence: "daily",
+				scheduledTime: "14:00",
+				lastCompletedDate: TODAY,
+			}),
+			todo({
+				title: "Encerrada",
+				recurrence: "daily",
+				scheduledTime: "14:00",
+				endedAt: new Date(),
+			}),
+			todo({ title: "Sem horário", dueDate: TODAY }),
+		];
+
+		expect(select(todos, "13:55").map((t) => t.title)).toEqual([
+			"Foco",
+			"Vence hoje",
+			"Diária",
+			"Atrasada no foco",
+		]);
+	});
+
+	it("uma tarefa vira o título da notificação, com o bloco e quanto falta", () => {
+		const items = select(
+			[
+				todo({
+					title: "Reunião",
+					dueDate: TODAY,
+					scheduledTime: "14:00",
+					estimatedMinutes: 60,
+				}),
+			],
+			"13:52",
+		);
+
+		expect(buildTaskReminder(items, at("13:52"), TODAY)).toEqual({
+			title: "Reunião",
+			body: "🕑 14:00–15:00 · em 8 min",
+			url: "/tasks",
+			tag: "orbia-task-2026-12-16-14:00",
+		});
+		expect(buildTaskReminder(items, at("14:00"), TODAY)?.body).toBe(
+			"🕑 14:00–15:00 · agora",
+		);
+		expect(buildTaskReminder(items, at("14:03"), TODAY)?.body).toBe(
+			"🕑 14:00–15:00 · começou há 3 min",
+		);
+	});
+
+	it("várias tarefas viram uma linha cada, em ordem de horário", () => {
+		const items = select(
+			[
+				todo({ title: "B", dueDate: TODAY, scheduledTime: "14:05" }),
+				todo({ title: "A", dueDate: TODAY, scheduledTime: "14:00" }),
+			],
+			"13:58",
+		);
+
+		expect(buildTaskReminder(items, at("13:58"), TODAY)).toMatchObject({
+			title: "🕑 2 tarefas começando",
+			body: "14:00 A · em 2 min\n14:05 B · em 7 min",
+		});
+		expect(buildTaskReminder([], at("13:58"), TODAY)).toBeNull();
 	});
 });

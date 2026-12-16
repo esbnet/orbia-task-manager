@@ -93,3 +93,32 @@ export function useUpdateDailyAvailableMinutes() {
 		onError: (error) => toast.error(error.message),
 	});
 }
+
+/** Define (`{ start, end }` em HH:MM) ou tira (`null`) a janela do dia do plano. */
+export function useUpdateWorkday() {
+	const queryClient = useQueryClient();
+
+	return useMutation({
+		mutationFn: async (workday: { start: string; end: string } | null) => {
+			const response = await fetch("/api/user/config", {
+				method: "PUT",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({
+					workdayStart: workday?.start ?? null,
+					workdayEnd: workday?.end ?? null,
+				}),
+			});
+			if (!response.ok)
+				throw await readError(response, "Erro ao salvar o horário do dia");
+		},
+		retry: false,
+		onSuccess: () => {
+			void playAppSound("update");
+			return Promise.all([
+				queryClient.invalidateQueries({ queryKey: dayPlanKey }),
+				queryClient.invalidateQueries({ queryKey: userConfigKeys.all }),
+			]);
+		},
+		onError: (error) => toast.error(error.message),
+	});
+}

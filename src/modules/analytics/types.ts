@@ -8,6 +8,9 @@ import type { GoalPace } from "@/domain/services/goal-progress-service";
 
 export type AnalyticsRange = "week" | "month" | "quarter";
 
+/** Folga depois do fim do bloco planejado para a conclusão ainda contar como no horário. */
+export const SCHEDULE_TOLERANCE_MINUTES = 15;
+
 export const RANGE_DAYS: Record<AnalyticsRange, number> = {
 	week: 7,
 	month: 30,
@@ -38,6 +41,12 @@ export interface AnalyticsTodoLog {
 	title: string;
 	completedAt: Date;
 	tags: string[];
+	/** Dia planejado do que foi concluído (AAAA-MM-DD); ausente em conclusões antigas. */
+	scheduledDate?: string | null;
+	/** Horário planejado no momento da conclusão (HH:MM); ausente em conclusões antigas. */
+	scheduledTime?: string | null;
+	/** Duração estimada no momento da conclusão. */
+	estimatedMinutes?: number | null;
 }
 
 export interface AnalyticsHabit {
@@ -130,6 +139,17 @@ export interface GoalItem {
 	overdueMilestones: number;
 }
 
+export type DayPeriod = "manhã" | "tarde" | "noite";
+
+export interface SchedulePeriodItem {
+	/** Período do horário planejado: manhã (até 12h), tarde (12h–18h), noite (18h em diante). */
+	period: DayPeriod;
+	planned: number;
+	onTime: number;
+	/** 0–100; null sem conclusões no período. */
+	rate: number | null;
+}
+
 export type SuggestionLevel = "alta" | "media" | "baixa";
 
 export interface Suggestion {
@@ -181,6 +201,18 @@ export interface AnalyticsSnapshot {
 			dueDate: string;
 			daysLate: number;
 		}>;
+	};
+	/** Horário planejado contra o horário real da conclusão. */
+	schedule: {
+		/** Conclusões do período que tinham horário planejado. */
+		withTime: number;
+		/** Concluídas até o fim do bloco planejado, com a folga de `SCHEDULE_TOLERANCE_MINUTES`. */
+		onTime: number;
+		/** 0–100; null sem conclusões com horário. */
+		rate: number | null;
+		/** Mediana dos atrasos além da folga, em minutos; null sem atrasos. */
+		typicalDelayMinutes: number | null;
+		byPeriod: SchedulePeriodItem[];
 	};
 	habits: {
 		/** Média do score dos hábitos a adquirir, 0–100; null sem hábitos. */

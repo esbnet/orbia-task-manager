@@ -1,4 +1,9 @@
-import type { HomeLayout, Language, Theme, UserConfig } from "@/domain/entities/user-config";
+import type {
+	HomeLayout,
+	Language,
+	Theme,
+	UserConfig,
+} from "@/modules/user-config/types";
 import { playAppSound } from "@/lib/sounds";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";

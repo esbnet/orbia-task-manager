@@ -23,6 +23,11 @@
 - ✅ Gerenciar subtarefas
 - ✅ Prazo (tarefas pontuais) e duração estimada
 - ✅ Plano do dia: até 3 tarefas de foco, carga de hoje comparada ao tempo livre, prazos vencidos ou próximos e revisão do foco que ficou pendente
+- ✅ Horário opcional nas tarefas: com a duração estimada vira um bloco (14:00–15:30); tarefas com horário aparecem primeiro, em ordem cronológica
+- ✅ Agenda do dia: o que está acontecendo agora ou a próxima tarefa, horários que passaram, blocos sobrepostos e intervalos livres com sugestão de tarefa que cabe; o lembrete da manhã abre com a agenda
+- ✅ Aviso push 10 min antes do horário das tarefas com hora marcada
+- ✅ Início e fim do dia (opcional): mostra quanto tempo resta contra o que falta fazer e limita os intervalos livres da agenda
+- ✅ Analytics do horário planejado: quanto sai no horário, atraso típico e comparação entre manhã, tarde e noite
 - ✅ Marcar como concluída com log de histórico
 - ✅ Sistema de prioridades
 - ✅ Controle de conclusão
@@ -89,10 +94,11 @@ Página / componente
 │   ├── todo/             #   index.ts (facade), use-cases.ts, types.ts, repository.ts
 │   ├── habit/
 │   ├── goal/
-│   └── tag/
+│   ├── tag/
+│   └── user-config/
 ├── 🔧 application/       # Use cases ainda não migrados para modules/
 │   ├── use-cases/        #   habit (analytics), task (tarefas ativas),
-│   │                     #   todo-subtask, user-config
+│   │                     #   todo-subtask
 │   └── dto/
 ├── 🔌 infra/             # Infraestrutura
 │   ├── database/prisma/  #   Repositórios Prisma e cliente
@@ -151,14 +157,14 @@ Todas as rotas exigem login (a `middleware.ts` responde `401` sem sessão), exce
 GET    /api/todos                          # Listar tarefas
 POST   /api/todos                          # Criar tarefa
 PUT    /api/todos                          # Atualizar tarefa
-PATCH  /api/todos                          # Atualizar campos da tarefa
+PATCH  /api/todos                          # Atualizar campos da tarefa (inclui dueDate, estimatedMinutes e scheduledTime; null limpa)
 DELETE /api/todos?id={id}                  # Deletar tarefa
 POST   /api/todos/{id}/complete            # Concluir tarefa (com log)
 POST   /api/todos/{id}/complete-pontual    # Concluir tarefa pontual
 POST   /api/todos/{id}/end-recurrence      # Interromper recorrência (tarefa sai das listas)
 POST   /api/todos/{id}/resume-recurrence   # Desfazer a interrupção
 GET    /api/todos/ended                    # Tarefas com recorrência interrompida
-GET    /api/todos/day-plan                 # Plano do dia (foco, carga, prazos, pendências do foco anterior)
+GET    /api/todos/day-plan                 # Plano do dia (foco, agenda, carga, prazos, pendências do foco anterior)
 POST   /api/todos/{id}/focus               # Pôr no foco de hoje (máx. 3; 409 quando cheio)
 DELETE /api/todos/{id}/focus               # Tirar do foco
 GET    /api/todos/logs/count               # Conclusões do usuário (contadores)
@@ -239,9 +245,12 @@ GET    /api/push/subscription              # Chave pública VAPID (null se o ser
 POST   /api/push/subscription              # Inscrever este aparelho (PushSubscription do navegador)
 DELETE /api/push/subscription              # Cancelar a inscrição deste aparelho ({ endpoint })
 GET    /api/cron/reminders?slot=morning|evening  # Lembretes das 8h e das 18h (só o cron da Vercel, com CRON_SECRET)
+GET    /api/cron/reminders?slot=upcoming    # Aviso antes do horário das tarefas (GitHub Actions a cada 5 min, com CRON_SECRET)
 ```
 
 O usuário ativa e desativa as notificações de cada aparelho no menu do usuário. Os crons estão em `vercel.json` (11h e 21h UTC, ou seja, 8h e 18h em São Paulo). De manhã o lembrete traz tarefas atrasadas, o que vence hoje, recorrentes do dia e metas e marcos vencidos ou nos próximos 3 dias; no fim da tarde, o que falta hoje, o que vence amanhã, hábitos de adquirir sem registro e as atrasadas.
+
+O aviso de horário ("Reunião · 🕑 14:00–15:00 · em 8 min") é disparado pelo workflow `.github/workflows/task-reminders.yml`, a cada 5 minutos. Ele avisa as tarefas pendentes hoje com horário entre 10 min à frente e 10 min atrás (o GitHub pode atrasar execuções agendadas) e grava `reminderSentFor` na tarefa para não repetir o aviso daquele dia e horário. Para ativar, crie no repositório os segredos `ORBIA_APP_URL` (URL pública do app) e `CRON_SECRET` (o mesmo valor da Vercel). Agendamentos do GitHub só rodam a partir do branch padrão.
 
 ### 📚 Documentação da API
 
@@ -296,7 +305,7 @@ GOOGLE_CLIENT_SECRET="..."
 VAPID_PUBLIC_KEY="..."
 VAPID_PRIVATE_KEY="..."
 VAPID_SUBJECT="https://seu-dominio"   # URL https do site ou mailto:
-CRON_SECRET="..."                     # A Vercel envia em Authorization: Bearer nas chamadas dos crons
+CRON_SECRET="..."                     # A Vercel e o GitHub Actions enviam em Authorization: Bearer nas chamadas dos crons
 ```
 
 O script `scripts/db-config.js` escolhe as URLs de desenvolvimento ou produção e é executado automaticamente por `pnpm dev` e `pnpm build`.

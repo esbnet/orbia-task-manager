@@ -5,13 +5,24 @@
  * Agora: 1 arquivo com todas as operações do módulo.
  */
 
-import { DAY_FOCUS_LIMIT, type DayPlan, DayPlanService } from "@/domain/services/day-plan-service";
+import {
+    DAY_FOCUS_LIMIT,
+    type DayPlan,
+    DayPlanService,
+    type Workday,
+} from "@/domain/services/day-plan-service";
 import { getTodayDateInSaoPaulo } from "@/lib/date-utils";
 import {
+    getTodoPlannedDateIso,
     isCompletedInCurrentRecurrencePeriod,
     shouldReopenForNextRecurrencePeriod,
 } from "@/lib/todo-recurrence";
-import type { TodoLog, TodoLogRepository, TodoRepository } from "./repository";
+import type {
+    TodoLog,
+    TodoLogCreateData,
+    TodoLogRepository,
+    TodoRepository,
+} from "./repository";
 import type { CreateTodoInput, Todo, UpdateTodoInput } from "./types";
 
 /** Tarefa inexistente ou de outro usuário. */
@@ -60,17 +71,31 @@ function resolveTodoType(
     return todoType ?? "pontual";
 }
 
-export async function createCompletionLog(
-    logRepo: TodoLogRepository,
+/**
+ * Dados do log de conclusão. Guarda o dia, o horário e a duração planejados naquele momento,
+ * para o analytics comparar com o momento real mesmo se a tarefa mudar depois.
+ */
+function completionLogData(
     todo: Todo,
-): Promise<TodoLog> {
-    return logRepo.create({
+    today: string = getTodayDateInSaoPaulo(),
+): TodoLogCreateData {
+    return {
         todoId: todo.id,
         todoTitle: todo.title,
         difficulty: todo.difficulty,
         tags: todo.tags,
         completedAt: new Date(),
-    });
+        scheduledDate: getTodoPlannedDateIso(todo, today) ?? undefined,
+        scheduledTime: todo.scheduledTime,
+        estimatedMinutes: todo.estimatedMinutes,
+    };
+}
+
+export async function createCompletionLog(
+    logRepo: TodoLogRepository,
+    todo: Todo,
+): Promise<TodoLog> {
+    return logRepo.create(completionLogData(todo));
 }
 
 /** Conclusões das tarefas do usuário, a partir de `since`. */
@@ -123,6 +148,7 @@ export async function createTodo(
         // Recorrentes vencem pelo ciclo: prazo só em pontuais.
         dueDate: recurrence === "none" ? input.dueDate : undefined,
         estimatedMinutes: input.estimatedMinutes,
+        scheduledTime: input.scheduledTime,
     });
 }
 
@@ -195,6 +221,10 @@ export async function updateTodo(
             input.estimatedMinutes === undefined
                 ? existing.estimatedMinutes
                 : (input.estimatedMinutes ?? undefined),
+        scheduledTime:
+            input.scheduledTime === undefined
+                ? existing.scheduledTime
+                : (input.scheduledTime ?? undefined),
     });
 }
 
@@ -231,14 +261,14 @@ export async function clearTodoFocus(repo: TodoRepository, id: string): Promise<
     return repo.update({ ...todo, focusDate: undefined });
 }
 
-/** Plano do dia: foco, carga, prazos e pendências do foco de dias anteriores. */
+/** Plano do dia: foco, agenda, carga, prazos e pendências do foco de dias anteriores. */
 export async function getDayPlan(
     repo: TodoRepository,
-    availableMinutes: number,
+    settings: { availableMinutes: number; workday?: Workday | null },
     today: string = getTodayDateInSaoPaulo(),
 ): Promise<DayPlan> {
     const todos = await listTodos(repo);
-    return DayPlanService.calculate({ todos, today, availableMinutes });
+    return DayPlanService.calculate({ todos, today, ...settings });
 }
 
 // ---- Delete ----
@@ -269,13 +299,7 @@ export async function toggleTodo(
     }
 
     // Conclusão nova no período atual: registra histórico e marca conclusão.
-    await logRepo.create({
-        todoId: current.id,
-        todoTitle: current.title,
-        difficulty: current.difficulty,
-        tags: current.tags,
-        completedAt: new Date(),
-    });
+    await logRepo.create(completionLogData(current, today));
 
     return repo.update({
         ...current,
@@ -301,13 +325,7 @@ export async function completePontual(
         throw new Error("Tarefa já está concluída");
     }
 
-    const log = await logRepo.create({
-        todoId: current.id,
-        todoTitle: current.title,
-        difficulty: current.difficulty,
-        tags: current.tags,
-        completedAt: new Date(),
-    });
+    const log = await logRepo.create(completionLogData(current));
 
     const updated = await repo.update({
         ...current,
@@ -330,13 +348,7 @@ export async function completeTodoWithLog(
         return todo;
     }
 
-    await logRepo.create({
-        todoId: todo.id,
-        todoTitle: todo.title,
-        difficulty: todo.difficulty,
-        tags: todo.tags,
-        completedAt: new Date(),
-    });
+    await logRepo.create(completionLogData(todo, today));
 
     return repo.update({
         ...todo,

@@ -9,7 +9,8 @@ import { z } from "zod";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const slotSchema = z.enum(["morning", "evening"]);
+/** morning e evening: resumo do dia; upcoming: aviso antes do horário das tarefas. */
+const slotSchema = z.enum(["morning", "evening", "upcoming"]);
 
 /**
  * Remove espaços, quebras de linha e aspas em volta do segredo: valores colados
@@ -53,9 +54,11 @@ function isAuthorizedCron(request: NextRequest): boolean {
  * /api/cron/reminders:
  *   get:
  *     tags: [Notificações]
- *     summary: Envia os lembretes push do momento do dia (uso exclusivo do cron)
+ *     summary: Envia os lembretes push (uso exclusivo dos agendadores)
  *     description: |
- *       Chamado pelos crons da Vercel às 8h (morning) e às 18h (evening) de São Paulo.
+ *       morning e evening: chamados pelos crons da Vercel às 8h e às 18h de São Paulo.
+ *       upcoming: chamado a cada 5 min pelo GitHub Actions (.github/workflows/task-reminders.yml);
+ *       avisa as tarefas com horário de 10 min antes até 10 min depois, uma vez por dia e horário.
  *       Exige o cabeçalho Authorization com o CRON_SECRET; não usa a sessão do usuário.
  *     parameters:
  *       - in: query
@@ -63,7 +66,7 @@ function isAuthorizedCron(request: NextRequest): boolean {
  *         required: true
  *         schema:
  *           type: string
- *           enum: [morning, evening]
+ *           enum: [morning, evening, upcoming]
  *     responses:
  *       200:
  *         description: "{ result }: usuários inscritos, notificados, envios, inscrições removidas e falhas"
@@ -81,7 +84,10 @@ export async function GET(request: NextRequest) {
 
 	try {
 		const slot = slotSchema.parse(request.nextUrl.searchParams.get("slot"));
-		const result = await NotificationModule.sendDailyReminders(slot);
+		const result =
+			slot === "upcoming"
+				? await NotificationModule.sendTaskReminders()
+				: await NotificationModule.sendDailyReminders(slot);
 		return Response.json({ result });
 	} catch (error) {
 		if (error instanceof z.ZodError) {

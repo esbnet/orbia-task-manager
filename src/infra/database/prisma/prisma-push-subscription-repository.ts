@@ -92,6 +92,10 @@ export class PrismaReminderDataRepository implements ReminderDataRepository {
 				lastCompletedDate: true,
 				dueDate: true,
 				endedAt: true,
+				focusDate: true,
+				scheduledTime: true,
+				estimatedMinutes: true,
+				reminderSentFor: true,
 			},
 		});
 		return todos.map((todo) => ({
@@ -152,5 +156,25 @@ export class PrismaReminderDataRepository implements ReminderDataRepository {
 				targetDate: getDateInSaoPaulo(milestone.targetDate),
 			})),
 		]);
+	}
+
+	async claimTaskReminder(
+		userId: string,
+		todoId: string,
+		key: string,
+	): Promise<boolean> {
+		// Condicional: duas execuções ao mesmo tempo não enviam o mesmo aviso.
+		const { count } = await prisma.todo.updateMany({
+			where: {
+				id: todoId,
+				userId,
+				OR: [
+					{ reminderSentFor: null },
+					{ reminderSentFor: { not: key } },
+				],
+			},
+			data: { reminderSentFor: key },
+		});
+		return count === 1;
 	}
 }

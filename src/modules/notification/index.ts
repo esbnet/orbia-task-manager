@@ -3,7 +3,11 @@ import {
 	PrismaReminderDataRepository,
 } from "@/infra/database/prisma/prisma-push-subscription-repository";
 import { WebPushSender } from "@/infra/push/web-push-sender";
-import { getDateInSaoPaulo, getStartOfTodayInSaoPaulo } from "@/lib/date-utils";
+import {
+	getDateInSaoPaulo,
+	getNowMinutesInSaoPaulo,
+	getStartOfTodayInSaoPaulo,
+} from "@/lib/date-utils";
 import type {
 	PushSender,
 	PushSubscriptionRepository,
@@ -16,7 +20,11 @@ import type {
 	ReminderSlot,
 	StoredPushSubscription,
 } from "./types";
-import { buildReminder } from "./use-cases";
+import {
+	buildReminder,
+	buildTaskReminder,
+	selectTaskReminders,
+} from "./use-cases";
 
 export type * from "./types";
 
@@ -84,7 +92,7 @@ export const NotificationModule = {
 		const saved = await subscriptions.save(userId, input);
 		await deliver([saved], {
 			title: "Notificações ativadas",
-			body: "Você vai receber às 8h e às 18h o que está atrasado, o que vence e o que falta no dia.",
+			body: "Você vai receber às 8h e às 18h o que está atrasado, o que vence e o que falta no dia, e um aviso perto do horário das tarefas com hora marcada.",
 			url: "/tasks",
 			tag: "orbia-welcome",
 		});
@@ -138,6 +146,69 @@ export const NotificationModule = {
 			} catch (error) {
 				console.error(
 					"Falha ao montar o lembrete de um usuário:",
+					error,
+				);
+				result.failed += 1;
+			}
+		}
+
+		return result;
+	},
+
+	/**
+	 * Avisa as tarefas com horário que começam nos próximos minutos.
+	 * Cada aviso é reservado antes do envio, então sai no máximo uma vez por dia e horário,
+	 * mesmo com execuções atrasadas ou sobrepostas.
+	 */
+	async sendTaskReminders(now: Date = new Date()): Promise<ReminderRunResult> {
+		if (!sender.isConfigured()) throw new PushNotConfiguredError();
+
+		const today = getDateInSaoPaulo(now);
+		const nowMinutes = getNowMinutesInSaoPaulo(now);
+		const userIds = await subscriptions.subscribedUserIds();
+		const result: ReminderRunResult = {
+			users: userIds.length,
+			notified: 0,
+			sent: 0,
+			removed: 0,
+			failed: 0,
+		};
+
+		for (const userId of userIds) {
+			try {
+				const todos = await reminderData.todos(userId);
+				const candidates = selectTaskReminders({
+					today,
+					nowMinutes,
+					todos,
+				});
+				if (candidates.length === 0) continue;
+
+				const targets = await subscriptions.listByUser(userId);
+				if (targets.length === 0) continue;
+
+				const claimed = [];
+				for (const item of candidates) {
+					if (
+						await reminderData.claimTaskReminder(
+							userId,
+							item.id,
+							item.key,
+						)
+					)
+						claimed.push(item);
+				}
+				const payload = buildTaskReminder(claimed, nowMinutes, today);
+				if (!payload) continue;
+
+				const delivery = await deliver(targets, payload);
+				if (delivery.sent > 0) result.notified += 1;
+				result.sent += delivery.sent;
+				result.removed += delivery.removed;
+				result.failed += delivery.failed;
+			} catch (error) {
+				console.error(
+					"Falha ao montar o aviso de horário de um usuário:",
 					error,
 				);
 				result.failed += 1;

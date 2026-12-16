@@ -3,6 +3,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { useCreateTodo, useDeleteTodo, useTodos } from "@/hooks/use-todos";
 import { diffDaysBetweenIsoDates, getTodayDateInSaoPaulo } from "@/lib/date-utils";
 import { getTodoNextOccurrenceIso, isTodoPendingForToday } from "@/lib/todo-recurrence";
+import { compareTodosBySchedule } from "@/lib/todo-schedule";
 import type { Todo, TodoDifficulty } from "@/types/todo";
 import { CalendarClock, Info, ListChecks, Plus, SquareCheckBig } from "lucide-react";
 
@@ -48,7 +49,8 @@ export const TodoColumn = () => {
 
 	const shouldShowTodo = (todo: any): boolean => isTodoPendingForToday(todo);
 
-	const inProgressTodos = todos.filter(shouldShowTodo).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+	// Com horário primeiro, em ordem cronológica; sem horário depois, na ordem manual.
+	const inProgressTodos = todos.filter(shouldShowTodo).sort(compareTodosBySchedule);
 
 	// Quando nada está pendente hoje, o estado vazio diz o que existe fora do dia.
 	const todayIso = getTodayDateInSaoPaulo();

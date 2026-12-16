@@ -44,6 +44,8 @@ export interface Todo {
     dueDate?: string;
     /** Duração estimada, em minutos. */
     estimatedMinutes?: number;
+    /** Horário planejado (HH:MM, São Paulo). Vale para cada dia em que a tarefa acontece. */
+    scheduledTime?: string;
     /** Dia (AAAA-MM-DD) em que a tarefa é foco. Vale só para aquele dia. */
     focusDate?: string;
     subtasks?: TodoSubtask[];
@@ -65,6 +67,8 @@ export interface CreateTodoInput {
     /** AAAA-MM-DD. Ignorado em tarefas recorrentes. */
     dueDate?: string;
     estimatedMinutes?: number;
+    /** HH:MM. */
+    scheduledTime?: string;
 }
 
 export interface UpdateTodoInput {
@@ -84,4 +88,6 @@ export interface UpdateTodoInput {
     dueDate?: string | null;
     /** undefined mantém o valor; null limpa. */
     estimatedMinutes?: number | null;
+    /** undefined mantém o valor; null limpa. */
+    scheduledTime?: string | null;
 }

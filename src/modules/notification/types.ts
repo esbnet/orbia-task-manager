@@ -24,6 +24,24 @@ export interface ReminderTodo {
 	lastCompletedDate: string | null;
 	dueDate: string | null;
 	endedAt: Date | null;
+	/** Dia (AAAA-MM-DD) em que a tarefa é foco. */
+	focusDate?: string | null;
+	/** Horário planejado (HH:MM). */
+	scheduledTime?: string | null;
+	/** Duração estimada, em minutos. */
+	estimatedMinutes?: number | null;
+	/** Dia e horário (AAAA-MM-DDTHH:MM) do último lembrete antes do horário. */
+	reminderSentFor?: string | null;
+}
+
+/** Tarefa que vai receber o lembrete antes do horário. */
+export interface TaskReminderItem {
+	id: string;
+	title: string;
+	scheduledTime: string;
+	estimatedMinutes?: number | null;
+	/** Chave gravada em `reminderSentFor` quando o aviso sai. */
+	key: string;
 }
 
 export interface ReminderHabit {
@@ -52,6 +70,14 @@ export interface ReminderInput {
 	todos: ReminderTodo[];
 	habits: ReminderHabit[];
 	deadlines: ReminderDeadline[];
+}
+
+export interface TaskReminderInput {
+	/** Hoje no fuso de São Paulo (AAAA-MM-DD). */
+	today: string;
+	/** Minutos desde a meia-noite em São Paulo. */
+	nowMinutes: number;
+	todos: ReminderTodo[];
 }
 
 /** Conteúdo da notificação, lido pelo service worker. */

@@ -28,6 +28,15 @@ export interface ReminderDataRepository {
 	habits(userId: string, startOfToday: Date): Promise<ReminderHabit[]>;
 	/** Metas em andamento e seus marcos não concluídos. */
 	deadlines(userId: string): Promise<ReminderDeadline[]>;
+	/**
+	 * Reserva o lembrete antes do horário: grava `key` na tarefa do usuário se ela ainda
+	 * não tiver essa chave. Devolve false quando outra execução já reservou o mesmo aviso.
+	 */
+	claimTaskReminder(
+		userId: string,
+		todoId: string,
+		key: string,
+	): Promise<boolean>;
 }
 
 /** Envio de uma notificação para um aparelho. */

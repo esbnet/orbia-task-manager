@@ -78,6 +78,7 @@ export function TodoForm({
 	const [estimatedMinutes, setEstimatedMinutes] = useState<number | undefined>(
 		todo.estimatedMinutes ?? undefined,
 	);
+	const [scheduledTime, setScheduledTime] = useState(todo.scheduledTime ?? "");
 
 	const [internalOpen, setInternalOpen] = useState(false);
 	const [isLoading, setIsLoading] = useState(false);
@@ -97,7 +98,11 @@ export function TodoForm({
 		setTodoType(todo.todoType || "pontual");
 		setDueDate(todo.dueDate ?? "");
 		setEstimatedMinutes(todo.estimatedMinutes ?? undefined);
+		setScheduledTime(todo.scheduledTime ?? "");
 	}, [todo]);
+
+	// Sem id, o formulário cria uma tarefa nova.
+	const isNew = !todo.id;
 
 	// Prazo só em tarefas pontuais: as recorrentes vencem pelo ciclo.
 	const isPontual = recurrence === "none";
@@ -130,6 +135,7 @@ export function TodoForm({
 					todoType: todoType,
 					dueDate: isPontual && dueDate ? dueDate : undefined,
 					estimatedMinutes,
+					scheduledTime: scheduledTime || undefined,
 				} as Omit<Todo, "id" | "createdAt">);
 
 				// ✅ Limpar formulário após criação bem-sucedida
@@ -142,6 +148,7 @@ export function TodoForm({
 				setRecurrenceInterval(undefined);
 				setDueDate("");
 				setEstimatedMinutes(undefined);
+				setScheduledTime("");
 
 				setInternalOpen(false);
 				if (onCancel) onCancel();
@@ -162,6 +169,7 @@ export function TodoForm({
 					// null limpa no servidor
 					dueDate: isPontual && dueDate ? dueDate : null,
 					estimatedMinutes: estimatedMinutes ?? null,
+					scheduledTime: scheduledTime || null,
 				}
 			});
 
@@ -200,10 +208,14 @@ export function TodoForm({
 			>
 				<DialogContent className="flex flex-col gap-4 shadow-xl backdrop-blur-sm backdrop-opacity-0">
 					<DialogHeader className="flex flex-col gap-1">
-						<DialogTitle>Editar Tarefa</DialogTitle>
+						<DialogTitle>
+							{isNew ? "Nova Tarefa" : "Editar Tarefa"}
+						</DialogTitle>
 
 						<DialogDescription className="text-zinc-400 text-sm">
-							Altere os detalhes da tarefa
+							{isNew
+								? "Preencha os detalhes da nova tarefa"
+								: "Altere os detalhes da tarefa"}
 						</DialogDescription>
 					</DialogHeader>
 
@@ -349,6 +361,8 @@ export function TodoForm({
 							showDueDate={isPontual}
 							dueDate={dueDate}
 							onDueDateChange={setDueDate}
+							scheduledTime={scheduledTime}
+							onScheduledTimeChange={setScheduledTime}
 							estimatedMinutes={estimatedMinutes}
 							onEstimatedMinutesChange={setEstimatedMinutes}
 						/>
@@ -385,7 +399,7 @@ export function TodoForm({
 
 						<div className="flex justify-end gap-1 mt-2">
 							<DialogClose asChild>
-								<Button variant="link">Cancel</Button>
+								<Button variant="link">Cancelar</Button>
 							</DialogClose>
 							<Button
 								type="submit"
@@ -397,9 +411,11 @@ export function TodoForm({
 							</Button>
 						</div>
 					</form>
-					<div className="flex justify-right items-center">
-						<DialogConfirmDelete id={todo.id} onDeleted={onCancel} />
-					</div>
+					{!isNew && (
+						<div className="flex justify-right items-center">
+							<DialogConfirmDelete id={todo.id} onDeleted={onCancel} />
+						</div>
+					)}
 				</DialogContent>
 			</Dialog>
 		</>
@@ -433,7 +449,7 @@ function DialogConfirmDelete({ id, onDeleted }: { id: string; onDeleted?: () => 
 						// size="sm"
 						className="flex justify-center items-center hover:bg-background/20 rounded-lg text-destructive cursor-pointer"
 					>
-						<Trash2 size={16} /> Delete esta tarefa
+						<Trash2 size={16} /> Excluir esta tarefa
 					</Button>
 				</div>
 			</DialogTrigger>
@@ -455,7 +471,7 @@ function DialogConfirmDelete({ id, onDeleted }: { id: string; onDeleted?: () => 
 						{isDeleting ? "Excluindo..." : "Excluir"}
 					</Button>
 					<DialogClose asChild>
-						<Button variant="outline">Cancel</Button>
+						<Button variant="outline">Cancelar</Button>
 					</DialogClose>
 				</DialogFooter>
 			</DialogContent>

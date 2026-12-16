@@ -204,6 +204,30 @@ export function isTodoScheduledOn(todo: TodoRecurrenceLike, isoDate: string): bo
     return isTodayScheduled(todo, isoDate);
 }
 
+/** Até quantos dias para trás procurar a última ocorrência prevista de uma recorrente. */
+const PLANNED_DATE_LOOKBACK_DAYS = 366;
+
+/**
+ * Dia planejado (YYYY-MM-DD) do que é concluído em `todayIso`:
+ * - recorrente: a última ocorrência prevista até hoje (o próprio dia, se a recorrência cai nele);
+ * - pontual: o dia de foco, se houver; senão o prazo.
+ * null quando não há dia planejado (pontual sem foco nem prazo, recorrente que ainda não começou).
+ */
+export function getTodoPlannedDateIso(
+    todo: TodoRecurrenceLike & { focusDate?: string | null; dueDate?: string | null },
+    todayIso: string = getTodayDateInSaoPaulo(),
+): string | null {
+    if (todo.recurrence === "none") {
+        return todo.focusDate || todo.dueDate || null;
+    }
+
+    for (let days = 0; days <= PLANNED_DATE_LOOKBACK_DAYS; days++) {
+        const candidate = addDaysToIsoDate(todayIso, -days);
+        if (isTodayScheduled(todo, candidate)) return candidate;
+    }
+    return null;
+}
+
 /**
  * Próxima data (YYYY-MM-DD, depois de hoje) em que a tarefa volta a ficar pendente.
  * Devolve null para tarefa pontual já concluída ou sem ocorrência no próximo ano.

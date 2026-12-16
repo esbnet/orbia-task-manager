@@ -1,3 +1,4 @@
+import { DayPlanService } from "@/domain/services/day-plan-service";
 import { InitialDialogManager } from "@/domain/services/initial-dialog-manager";
 import { useAuthenticatedApi } from "@/hooks/use-authenticated-api";
 import { fetchAvailableHabits } from "@/hooks/use-habits";
@@ -75,7 +76,8 @@ export function useTodayTasks() {
 				title: todo.title,
 				type: "todo",
 				status: isCompletedToday ? "Completa" : "Pendente",
-				isOverdue: isPending,
+				// Mesma regra do plano do dia: pendente não é sinônimo de atrasada.
+				isOverdue: isPending && DayPlanService.isOverdue(todo, today),
 			});
 		});
 

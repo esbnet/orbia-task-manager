@@ -29,7 +29,10 @@ import {
 	useUpdateDailyAvailableMinutes,
 } from "@/hooks/use-day-plan";
 import { useTodos } from "@/hooks/use-todos";
+import { DayPlanAgenda } from "./day-plan-agenda";
+import { DayPlanWorkday } from "./day-plan-workday";
 import { formatMinutes, loadDisplay } from "@/lib/day-plan-display";
+import { formatTimeBlock } from "@/lib/todo-schedule";
 import { playAppSound } from "@/lib/sounds";
 import { toast } from "sonner";
 
@@ -49,8 +52,8 @@ function toCardTodo(todo: { todoType: string }): Todo {
 }
 
 /**
- * Plano do dia: até 3 tarefas de foco, carga de hoje comparada ao tempo livre,
- * prazos vencidos ou próximos e a revisão do foco de dias anteriores.
+ * Plano do dia: até 3 tarefas de foco, agenda das tarefas com horário, carga de hoje
+ * comparada ao tempo livre, prazos vencidos ou próximos e a revisão do foco de dias anteriores.
  */
 export function DayPlanCard() {
 	const { data: plan, isLoading, isError } = useDayPlan();
@@ -198,7 +201,14 @@ export function DayPlanCard() {
 								>
 									{item.title}
 								</label>
-								{item.estimatedMinutes ? (
+								{item.scheduledTime ? (
+									<span className="tabular-nums text-muted-foreground text-xs shrink-0">
+										{formatTimeBlock(
+											item.scheduledTime,
+											item.estimatedMinutes,
+										)}
+									</span>
+								) : item.estimatedMinutes ? (
 									<span className="text-muted-foreground text-xs shrink-0">
 										{formatMinutes(item.estimatedMinutes)}
 									</span>
@@ -234,6 +244,14 @@ export function DayPlanCard() {
 						))}
 					</ul>
 				</section>
+
+				<DayPlanAgenda
+					agenda={plan.agenda}
+					date={plan.date}
+					workday={plan.workday}
+					onComplete={handleComplete}
+					disabled={isBusy}
+				/>
 
 				{/* Carga */}
 				<section
@@ -335,6 +353,7 @@ export function DayPlanCard() {
 							</span>
 						)}
 					</div>
+					<DayPlanWorkday plan={plan} disabled={isBusy} />
 				</section>
 
 				{/* Prazos */}

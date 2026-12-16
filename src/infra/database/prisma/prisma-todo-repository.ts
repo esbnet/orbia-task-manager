@@ -199,6 +199,7 @@ export class PrismaTodoRepository implements TodoRepository {
 				endedAt: todo.endedAt ?? null,
 				dueDate: todo.dueDate ?? null,
 				estimatedMinutes: todo.estimatedMinutes ?? null,
+				scheduledTime: todo.scheduledTime ?? null,
 				focusDate: todo.focusDate ?? null,
 			},
 		});
@@ -248,6 +249,7 @@ export class PrismaTodoRepository implements TodoRepository {
 		endedAt?: Date | null;
 		dueDate?: string | null;
 		estimatedMinutes?: number | null;
+		scheduledTime?: string | null;
 		focusDate?: string | null;
 		subtasks?: Array<{
 			id: string;
@@ -277,6 +279,7 @@ export class PrismaTodoRepository implements TodoRepository {
 			endedAt: todo.endedAt || undefined,
 			dueDate: todo.dueDate ?? undefined,
 			estimatedMinutes: todo.estimatedMinutes ?? undefined,
+			scheduledTime: todo.scheduledTime ?? undefined,
 			focusDate: todo.focusDate ?? undefined,
 			subtasks:
 				todo.subtasks?.map((s) => ({

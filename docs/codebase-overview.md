@@ -27,7 +27,7 @@ A arquitetura está em **transição**: os use cases granulares de `src/applicat
 
 ### 1. Domínio (`src/domain`)
 
-- **Entidades**: `Todo`, `TodoLog`, `TodoSubtask`, `Habit`, `HabitLog`, `HabitPeriod`, `HabitEntry`, `Goal`, `GoalMilestone`, `Tag`, `UserConfig`
+- **Entidades**: `Todo`, `TodoLog`, `TodoSubtask`, `Habit`, `HabitLog`, `HabitPeriod`, `HabitEntry`, `Goal`, `GoalMilestone`, `Tag` (a configuração do usuário é tipo do módulo `user-config`)
 - **Value Objects**: `EntityId`, `Priority`, `Tag`, `TaskTitle`, `TodoType`, `UserId`
 - **Contratos de repositório**: `src/domain/repositories/*`
 - **Serviços de domínio**:
@@ -45,7 +45,7 @@ Cada módulo segue o mesmo formato:
 
 | Arquivo | Papel |
 |---|---|
-| `index.ts` | Facade (`TodoModule`, `HabitModule`, `GoalModule`, `TagModule`, `AnalyticsModule`, `NotificationModule`). Instancia os repositórios Prisma e expõe as operações. |
+| `index.ts` | Facade (`TodoModule`, `HabitModule`, `GoalModule`, `TagModule`, `AnalyticsModule`, `NotificationModule`, `UserConfigModule`). Instancia os repositórios Prisma e expõe as operações. |
 | `use-cases.ts` | Regras de negócio do módulo, como funções que recebem o repositório |
 | `types.ts` | Tipos canônicos do módulo |
 | `repository.ts` | Interfaces de repositório usadas pelos use cases |
@@ -60,7 +60,6 @@ Restam apenas os use cases que ainda não foram migrados:
 - `habit/get-habits-analytics-use-case` (usado pelo `HabitModule`)
 - `task/get-active-tasks` (usado por `/api/active-tasks` via `UseCaseFactory`)
 - `todo-subtask/*` (create, list, update, delete, verify ownership)
-- `user-config/*` (get, update; usados por `/api/user/config` e pela home)
 - `dto/`
 
 ### 4. Infraestrutura (`src/infra`)
@@ -87,6 +86,9 @@ Restam apenas os use cases que ainda não foram migrados:
   - `recurrence`: `none`, `daily`, `weekly`, `monthly`, `custom` (com `recurrenceInterval` em dias)
   - `startDate` e `lastCompletedDate` controlam se a tarefa já foi feita no período atual
   - plano do dia: `dueDate` (AAAA-MM-DD, só pontuais), `estimatedMinutes` e `focusDate` (dia em que a tarefa é foco; máx. 3 por dia). As regras ficam em `src/domain/services/day-plan-service.ts`; a carga soma só as estimativas informadas e compara com `UserConfig.dailyAvailableMinutes` (padrão 240). Pontuais sem prazo e fora do foco não pesam no dia
+  - horário: `scheduledTime` (texto `HH:MM`, hora de São Paulo, sem data) vale para cada dia em que a tarefa acontece. `src/lib/todo-schedule.ts` ordena (com horário primeiro, depois a ordem manual) e monta o bloco com a duração (`14:00–15:30`, `(+1)` quando passa da meia-noite). A coluna de tarefas e o foco do plano do dia seguem essa ordem; o cartão junta horário, duração e prazo num selo só
+  - agenda do dia: `DayPlan.agenda` (montada no servidor) traz as tarefas com horário que fazem parte de hoje (pendentes pela regra do plano ou concluídas hoje), os blocos sobrepostos entre pendentes e as pendentes sem horário. O que depende da hora atual fica em `DayPlanService.agendaAt(agenda, nowMinutes)`, função pura que o cliente reavalia a cada 30 s (`useNowMinutes`): status de cada item, atual, próxima e intervalos livres (≥ 15 min) com sugestão de tarefa sem horário que cabe. Interface em `src/components/home/day-plan-agenda.tsx`. O lembrete da manhã abre com a agenda (`🕑 Agenda: …`) e tira essas tarefas das linhas "vence hoje" e "recorrentes"
+  - janela do dia: `UserConfig.workdayStart`/`workdayEnd` (HH:MM, os dois ou nenhum; validados por `DayPlanService.validateWorkday`) viram `DayPlan.workday`. Com ela, `agendaAt` calcula intervalos livres do início ao fim da janela (inclusive depois do último bloco) e `DayPlanService.remainingAt` compara o tempo que resta até o fim com as estimativas pendentes (folgado, cheio, sobrecarregado). Interface em `src/components/home/day-plan-workday.tsx`, na seção de carga
 - **Hábitos**: `Habit`, `HabitLog`, `HabitPeriod`, `HabitEntry`
   - `reset` define o ciclo (`Diariamente`, `Semanalmente`, `Mensalmente`)
   - cada ciclo é um `HabitPeriod` com contador e meta opcional; cada registro é um `HabitEntry`
@@ -98,7 +100,7 @@ Restam apenas os use cases que ainda não foram migrados:
   - `PUT /api/goals/{id}` valida o corpo com `updateGoalSchema` e ignora campos desconhecidos
   - status: `IN_PROGRESS`, `COMPLETED`, `NOT_ACHIEVED` (encerrada sem ser alcançada) e `CANCELLED` (desistência). `POST /api/goals/{id}/finish` encerra a meta em andamento como concluída ou não alcançada, com `closingNote` opcional; `finishedAt` guarda a data de encerramento, também ao cancelar, e é limpo se a meta voltar a ficar em andamento
 - **Organização**: `Tag`
-- **Usuário e auth**: `User`, `Account`, `Session`, `VerificationToken` (NextAuth) e `UserConfig` (tema, idioma, `homeLayout`, notificações, timezone)
+- **Usuário e auth**: `User`, `Account`, `Session`, `VerificationToken` (NextAuth) e `UserConfig` (tema, idioma, `homeLayout`, notificações, timezone, tempo livre e janela do dia)
 
 Pontos relevantes:
 
@@ -146,9 +148,10 @@ Exemplo (listar tarefas):
 | Logs/períodos de hábito | `/api/habit-logs`, `/api/habit-periods` (só do usuário; `since` limita os registros) | `HabitModule` |
 | Metas | `/api/goals`, `/api/goals/[id]`, `/api/goals/[id]/finish`, `/api/goals/[id]/tasks`, `/api/goals/[id]/tasks/[taskId]`, `/api/goals/[id]/milestones`, `/api/goals/[id]/milestones/[milestoneId]`, `/api/goals/[id]/milestones/reorder` | `GoalModule` |
 | Tags | `/api/tags` (GET, POST, PATCH, DELETE) | `TagModule` |
-| Analytics | `/api/analytics?range=week\|month\|quarter`: retrato do período calculado do histórico real (`TodoLog`, `HabitEntry`, metas) no calendário de São Paulo, com conclusões por dia, consistência, sequência, cumprimento das recorrentes (feitas ÷ previstas), pontualidade, aderência por hábito, metas, tempo estimado, padrões por dia/hora, tags e sugestões de gestão. `/api/analytics/habits` (inclui o bloco `progress` com a tendência de cada hábito) | `AnalyticsModule`, `HabitModule` |
-| Notificações push | `/api/push/subscription` (GET chave pública VAPID, POST inscrever o aparelho, DELETE cancelar; inscrições em `push_subscriptions`, uma por aparelho). `/api/cron/reminders?slot=morning\|evening`: chamada pelos crons de `vercel.json` (8h e 18h em São Paulo), pública na `middleware.ts` e protegida pelo `CRON_SECRET`. O texto do lembrete sai de `buildReminder` em `src/modules/notification/use-cases.ts`; o envio usa `web-push` (`src/infra/push/web-push-sender.ts`) e apaga inscrições expiradas (404/410). O service worker (`public/sw.js`) mostra a notificação e abre `/tasks` ao tocar | `NotificationModule` |
-| Outros | `/api/active-tasks` (`UseCaseFactory`), `/api/user/config`, `/api/docs` | variado |
+| Analytics | `/api/analytics?range=week\|month\|quarter`: retrato do período calculado do histórico real (`TodoLog`, `HabitEntry`, metas) no calendário de São Paulo, com conclusões por dia, consistência, sequência, cumprimento das recorrentes (feitas ÷ previstas), pontualidade, aderência por hábito, metas, tempo estimado, padrões por dia/hora, horário planejado contra o real (`schedule`: no horário até 15 min depois do fim do bloco, atraso típico e manhã/tarde/noite, a partir de `TodoLog.scheduledDate`/`scheduledTime`/`estimatedMinutes`, gravados na conclusão; o dia planejado vem de `getTodoPlannedDateIso`, que usa a ocorrência da recorrente ou o foco, senão o prazo, da pontual, e conclusões em outro dia somam os dias ao atraso; logs sem dia planejado comparam só a hora), tags e sugestões de gestão. `/api/analytics/habits` (inclui o bloco `progress` com a tendência de cada hábito) | `AnalyticsModule`, `HabitModule` |
+| Notificações push | `/api/push/subscription` (GET chave pública VAPID, POST inscrever o aparelho, DELETE cancelar; inscrições em `push_subscriptions`, uma por aparelho). `/api/cron/reminders?slot=morning\|evening`: chamada pelos crons de `vercel.json` (8h e 18h em São Paulo), pública na `middleware.ts` e protegida pelo `CRON_SECRET`. O texto do lembrete sai de `buildReminder` em `src/modules/notification/use-cases.ts`; o envio usa `web-push` (`src/infra/push/web-push-sender.ts`) e apaga inscrições expiradas (404/410). O service worker (`public/sw.js`) mostra a notificação e abre `/tasks` ao tocar. `slot=upcoming`: chamada a cada 5 min por `.github/workflows/task-reminders.yml`; `selectTaskReminders` escolhe as tarefas pendentes hoje com horário entre 10 min à frente e 10 min atrás (pontuais atrasadas só se estiverem no foco), `claimTaskReminder` grava `todos.reminderSentFor` (`AAAA-MM-DDTHH:MM`) com update condicional antes do envio e `buildTaskReminder` monta o texto | `NotificationModule` |
+| Configuração do usuário | `/api/user/config` (GET devolve `{ config }`, ou `{ config: null }` antes do primeiro salvamento; PUT grava só os campos válidos enviados, responde 400 com a mensagem da primeira regra violada, inclusive quando o corpo não é um objeto JSON, e grava o cookie de idioma). A validação fica em `parseUserConfigChanges` (`src/modules/user-config/use-cases.ts`); a página `/tasks` e o plano do dia leem pelo facade | `UserConfigModule` |
+| Outros | `/api/active-tasks` (`UseCaseFactory`), `/api/docs` | variado |
 
 As rotas temporárias de debug e migração citadas em versões anteriores deste documento (`debug-session`, `auth-test`, `migrate-*`, `habits-temp`, `habits-admin`) e as rotas de daily (`/api/daily`, `/api/dailies`, `/api/daily-logs`, `/api/daily-subtasks`) **não existem mais**.
 
@@ -222,7 +225,7 @@ Em `docs/`:
 ## Pontos de Atenção / Dívida Técnica
 
 - **Migração incompleta**: convivem facades de `modules/`, use cases de `application/`, `UseCaseFactory` e rotas antigas que ainda concentram lógica fora dos módulos.
-- **Cobertura de testes baixa**: 11 arquivos; a maior parte dos módulos ainda não tem testes.
+- **Cobertura de testes baixa**: 27 arquivos de teste; parte dos módulos ainda não tem testes. Rotas de API só têm teste de contrato em `/api/user/config` (`src/__tests__/integration/`), e componentes React só têm teste de renderização no formulário de tarefa (`src/__tests__/components/`).
 - **Sem registro de tempo real**: não há tabela de tempo gasto. O Analytics soma o tempo estimado de cada tarefa concluída (`estimatedMinutes` ou, sem ele, a dificuldade via `src/lib/todo-estimate.ts`); Organizador, Modo Foco e Estimador também usam estimativas, e as tarefas do Estimador ficam só na memória da página.
 - **`/api/analytics/habits`**: o `completionRate` do use case legado conta hábitos com status "Completo" e fica perto de 0%. As telas não usam mais essa rota; o Analytics calcula a aderência por hábito em `src/modules/analytics`.
 - **Renomear tag não atualiza os vínculos**: todos, hábitos e metas guardam o *nome* da tag (arrays de string), não o id. Ao renomear ou excluir uma tag, os itens continuam com o nome antigo.
