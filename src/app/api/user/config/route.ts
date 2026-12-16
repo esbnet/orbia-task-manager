@@ -89,7 +89,7 @@ export async function GET() {
  *       401:
  *         description: Não autorizado
  *       400:
- *         description: Dados inválidos
+ *         description: Dados inválidos, JSON inválido ou corpo que não é objeto
  *       500:
  *         description: Erro interno
  */
@@ -103,7 +103,7 @@ export async function PUT(request: NextRequest) {
 			);
 		}
 
-		let body: Parameters<typeof UserConfigModule.update>[1];
+		let body: unknown;
 		try {
 			body = await request.json();
 		} catch {
@@ -119,8 +119,8 @@ export async function PUT(request: NextRequest) {
 		);
 
 		const res = NextResponse.json({ config });
-		// Idioma enviado já foi validado: persiste no cookie de locale.
-		if (body.language) {
+		// O módulo já validou o corpo e o idioma: persiste o idioma no cookie de locale.
+		if ((body as { language?: unknown }).language) {
 			res.cookies.set(LOCALE_COOKIE, config.language, {
 				path: "/",
 				sameSite: "lax",

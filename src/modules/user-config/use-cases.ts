@@ -35,15 +35,8 @@ export async function getUserConfig(
 	return repo.findByUserId(userId);
 }
 
-/**
- * Valida o corpo do PUT e devolve só o que deve ser gravado.
- * - theme, language, homeLayout e timezone vazios ou ausentes são ignorados;
- * - notifications só conta quando é booleano;
- * - dailyAvailableMinutes e a janela do dia são validados quando enviados;
- * - campos desconhecidos (inclusive userId) são descartados.
- * A primeira regra violada, nesta ordem, vira o erro.
- */
-export function parseUserConfigChanges(body: {
+/** Campos que o PUT pode trazer; qualquer outro é descartado. */
+export interface UserConfigBody {
 	theme?: unknown;
 	language?: unknown;
 	homeLayout?: unknown;
@@ -52,7 +45,27 @@ export function parseUserConfigChanges(body: {
 	dailyAvailableMinutes?: unknown;
 	workdayStart?: unknown;
 	workdayEnd?: unknown;
-}): UserConfigChanges {
+}
+
+function isPlainObject(value: unknown): value is UserConfigBody {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Valida o corpo do PUT e devolve só o que deve ser gravado.
+ * - o corpo precisa ser um objeto (não null, lista, número, texto ou booleano);
+ * - theme, language, homeLayout e timezone vazios ou ausentes são ignorados;
+ * - notifications só conta quando é booleano;
+ * - dailyAvailableMinutes e a janela do dia são validados quando enviados;
+ * - campos desconhecidos (inclusive userId) são descartados.
+ * A primeira regra violada, nesta ordem, vira o erro.
+ */
+export function parseUserConfigChanges(body: unknown): UserConfigChanges {
+	if (!isPlainObject(body))
+		throw new InvalidUserConfigError(
+			"Envie as configurações como um objeto JSON",
+		);
+
 	const {
 		theme,
 		language,
@@ -108,7 +121,7 @@ export function parseUserConfigChanges(body: {
 export async function updateUserConfig(
 	repo: UserConfigRepository,
 	userId: string,
-	body: Parameters<typeof parseUserConfigChanges>[0],
+	body: unknown,
 ): Promise<UserConfig> {
 	return repo.upsert(userId, parseUserConfigChanges(body));
 }

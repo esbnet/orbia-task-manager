@@ -135,6 +135,22 @@ describe("PUT /api/user/config", () => {
 	});
 
 	it.each([
+		["null", "null"],
+		["número", "42"],
+		["texto", '"dark"'],
+		["booleano", "true"],
+		["lista", '[{"theme":"dark"}]'],
+	])("responde 400 quando o corpo é %s em vez de objeto", async (_, raw) => {
+		signIn();
+		const response = await put(undefined, raw);
+		expect(response.status).toBe(400);
+		expect(await response.json()).toEqual({
+			error: "Envie as configurações como um objeto JSON",
+		});
+		expect(mocks.upserts).toEqual([]);
+	});
+
+	it.each([
 		[{ theme: "azul" }, "Tema inválido"],
 		[{ language: "fr-FR" }, "Idioma inválido"],
 		[{ homeLayout: "grade" }, "Layout da home inválido"],

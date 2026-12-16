@@ -45,7 +45,7 @@ describe("configuração do usuário", () => {
 				notifications: "sim",
 				timezone: 0,
 				userId: "outro",
-			} as Parameters<typeof parseUserConfigChanges>[0]),
+			}),
 		).toEqual({});
 	});
 
@@ -94,6 +94,11 @@ describe("configuração do usuário", () => {
 		expect(message({ dailyAvailableMinutes: null })).toMatch(/Tempo livre/);
 		expect(message({ dailyAvailableMinutes: 961 })).toMatch(/Tempo livre/);
 		expect(message({ workdayEnd: "18:00" })).toMatch(/início e o fim/);
+		for (const body of [null, undefined, 42, "dark", true, []]) {
+			expect(message(body)).toBe(
+				"Envie as configurações como um objeto JSON",
+			);
+		}
 	});
 
 	it("grava só as mudanças validadas e não grava nada quando há erro", async () => {

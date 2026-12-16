@@ -18,10 +18,7 @@ export const UserConfigModule = {
 	 * Valida o corpo recebido e grava só os campos válidos.
 	 * Lança `InvalidUserConfigError` com a mensagem para o usuário.
 	 */
-	update(
-		userId: string,
-		body: Parameters<typeof updateUserConfig>[2],
-	): Promise<UserConfig> {
+	update(userId: string, body: unknown): Promise<UserConfig> {
 		return updateUserConfig(repo, userId, body);
 	},
 };
