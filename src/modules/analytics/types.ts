@@ -41,6 +41,8 @@ export interface AnalyticsTodoLog {
 	title: string;
 	completedAt: Date;
 	tags: string[];
+	/** Dia planejado do que foi concluído (AAAA-MM-DD); ausente em conclusões antigas. */
+	scheduledDate?: string | null;
 	/** Horário planejado no momento da conclusão (HH:MM); ausente em conclusões antigas. */
 	scheduledTime?: string | null;
 	/** Duração estimada no momento da conclusão. */

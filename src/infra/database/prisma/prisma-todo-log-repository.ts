@@ -30,6 +30,7 @@ export class PrismaTodoLogRepository implements TodoLogRepository {
 				difficulty: data.difficulty,
 				tags: data.tags,
 				completedAt: data.completedAt,
+				scheduledDate: data.scheduledDate ?? null,
 				scheduledTime: data.scheduledTime ?? null,
 				estimatedMinutes: data.estimatedMinutes ?? null,
 			},

@@ -34,7 +34,7 @@ describe("listCompletionLogs", () => {
 });
 
 describe("log de conclusão", () => {
-	it("guarda o horário e a duração planejados no momento da conclusão", async () => {
+	it("guarda o dia, o horário e a duração planejados no momento da conclusão", async () => {
 		const created: unknown[] = [];
 		const logRepo = {
 			create: async (data: unknown) => {
@@ -56,6 +56,8 @@ describe("log de conclusão", () => {
 			todoType: "pontual",
 			scheduledTime: "14:00",
 			estimatedMinutes: 60,
+			focusDate: "2026-12-14",
+			dueDate: "2026-12-20",
 		};
 		const repo = {
 			findById: async () => todo,
@@ -68,20 +70,25 @@ describe("log de conclusão", () => {
 			...todo,
 			scheduledTime: undefined,
 			estimatedMinutes: undefined,
+			focusDate: undefined,
+			dueDate: undefined,
 		});
 
 		expect(created).toEqual([
 			expect.objectContaining({
 				todoId: "todo-1",
 				todoTitle: "Reunião",
+				scheduledDate: "2026-12-14",
 				scheduledTime: "14:00",
 				estimatedMinutes: 60,
 			}),
 			expect.objectContaining({
+				scheduledDate: "2026-12-14",
 				scheduledTime: "14:00",
 				estimatedMinutes: 60,
 			}),
 			expect.objectContaining({
+				scheduledDate: undefined,
 				scheduledTime: undefined,
 				estimatedMinutes: undefined,
 			}),

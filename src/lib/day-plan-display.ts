@@ -15,6 +15,16 @@ export function formatMinutes(minutes: number): string {
 		: `${hours} h ${String(rest).padStart(2, "0")}`;
 }
 
+/** Atraso legível: até 1 dia como `formatMinutes`; depois, "1 dia", "2 dias e 3 h". */
+export function formatDelay(minutes: number): string {
+	const minutesPerDay = 24 * 60;
+	if (minutes < minutesPerDay) return formatMinutes(minutes);
+	const days = Math.floor(minutes / minutesPerDay);
+	const hours = Math.floor((minutes % minutesPerDay) / 60);
+	const label = days === 1 ? "1 dia" : `${days} dias`;
+	return hours > 0 ? `${label} e ${hours} h` : label;
+}
+
 export const loadDisplay: Record<
 	DayLoadStatus,
 	{ label: string; barClassName: string; textClassName: string }

@@ -118,6 +118,7 @@ model TodoLog {
     difficulty  String
     tags        String[]
     completedAt DateTime @default(now())
+    scheduledDate    String? // Dia planejado da conclusão (AAAA-MM-DD): ocorrência da recorrente, foco ou prazo da pontual
     scheduledTime    String? // Horário planejado quando foi concluída (HH:MM)
     estimatedMinutes Int? // Duração estimada quando foi concluída
 

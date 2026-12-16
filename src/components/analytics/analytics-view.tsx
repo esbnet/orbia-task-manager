@@ -32,7 +32,7 @@ import { Panel, PanelSkeleton } from "@/components/overview/overview-widgets";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAnalytics } from "@/hooks/use-analytics";
-import { formatMinutes } from "@/lib/day-plan-display";
+import { formatDelay, formatMinutes } from "@/lib/day-plan-display";
 import { paceDisplay } from "@/lib/goal-progress-display";
 import { cn } from "@/lib/utils";
 import type {
@@ -593,7 +593,7 @@ function TasksTab({ data }: { data: AnalyticsSnapshot }) {
 								<div>
 									<p className="font-bold text-2xl">
 										{schedule.typicalDelayMinutes !== null
-											? formatMinutes(
+											? formatDelay(
 													schedule.typicalDelayMinutes,
 												)
 											: "—"}

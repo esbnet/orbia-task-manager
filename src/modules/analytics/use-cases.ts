@@ -3,7 +3,7 @@ import {
 	getDateInSaoPaulo,
 	getNowMinutesInSaoPaulo,
 } from "@/lib/date-utils";
-import { formatMinutes } from "@/lib/day-plan-display";
+import { formatDelay } from "@/lib/day-plan-display";
 import { estimateTodoMinutes } from "@/lib/todo-estimate";
 import { isTodoScheduledOn } from "@/lib/todo-recurrence";
 import { scheduledTimeToMinutes } from "@/lib/todo-schedule";
@@ -157,6 +157,8 @@ function dayPeriodOf(minutes: number): DayPeriod {
 	return "noite";
 }
 
+const MINUTES_PER_DAY = 24 * 60;
+
 function median(values: number[]): number | null {
 	if (values.length === 0) return null;
 	const sorted = [...values].sort((a, b) => a - b);
@@ -167,8 +169,10 @@ function median(values: number[]): number | null {
 }
 
 /**
- * Horário planejado contra o real. Compara a hora do dia da conclusão com o fim do bloco
- * (início + duração estimada) planejado naquele momento. Concluir antes conta como no horário.
+ * Horário planejado contra o real. Compara o momento da conclusão com o fim do bloco
+ * (dia planejado, início + duração estimada) gravado naquele momento: concluir em outro dia
+ * soma os dias de diferença ao atraso. Conclusões antigas, sem dia planejado, comparam só a
+ * hora do dia. Concluir antes conta como no horário.
  */
 export function computeSchedule(
 	logs: AnalyticsTodoLog[],
@@ -177,7 +181,16 @@ export function computeSchedule(
 		if (!log.scheduledTime) return [];
 		const start = scheduledTimeToMinutes(log.scheduledTime);
 		const end = start + (log.estimatedMinutes ?? 0);
-		const delay = getNowMinutesInSaoPaulo(log.completedAt) - end;
+		const daysLate = log.scheduledDate
+			? diffDaysBetweenIsoDates(
+					log.scheduledDate,
+					getDateInSaoPaulo(log.completedAt),
+				)
+			: 0;
+		const delay =
+			daysLate * MINUTES_PER_DAY +
+			getNowMinutesInSaoPaulo(log.completedAt) -
+			end;
 		return [
 			{
 				period: dayPeriodOf(start),
@@ -752,7 +765,7 @@ export function buildSuggestions(snapshot: AnalyticsSnapshot): Suggestion[] {
 		const worst = ranked[ranked.length - 1];
 		const delay =
 			schedule.typicalDelayMinutes !== null
-				? `Quando atrasam, costumam terminar ${formatMinutes(schedule.typicalDelayMinutes)} depois do fim do bloco. `
+				? `Quando atrasam, costumam terminar ${formatDelay(schedule.typicalDelayMinutes)} depois do fim do bloco. `
 				: "";
 		const periods =
 			best &&

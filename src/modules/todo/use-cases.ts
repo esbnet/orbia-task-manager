@@ -13,6 +13,7 @@ import {
 } from "@/domain/services/day-plan-service";
 import { getTodayDateInSaoPaulo } from "@/lib/date-utils";
 import {
+    getTodoPlannedDateIso,
     isCompletedInCurrentRecurrencePeriod,
     shouldReopenForNextRecurrencePeriod,
 } from "@/lib/todo-recurrence";
@@ -71,16 +72,20 @@ function resolveTodoType(
 }
 
 /**
- * Dados do log de conclusão. Guarda o horário e a duração planejados naquele momento,
- * para o analytics comparar com o horário real mesmo se a tarefa mudar depois.
+ * Dados do log de conclusão. Guarda o dia, o horário e a duração planejados naquele momento,
+ * para o analytics comparar com o momento real mesmo se a tarefa mudar depois.
  */
-function completionLogData(todo: Todo): TodoLogCreateData {
+function completionLogData(
+    todo: Todo,
+    today: string = getTodayDateInSaoPaulo(),
+): TodoLogCreateData {
     return {
         todoId: todo.id,
         todoTitle: todo.title,
         difficulty: todo.difficulty,
         tags: todo.tags,
         completedAt: new Date(),
+        scheduledDate: getTodoPlannedDateIso(todo, today) ?? undefined,
         scheduledTime: todo.scheduledTime,
         estimatedMinutes: todo.estimatedMinutes,
     };
@@ -294,7 +299,7 @@ export async function toggleTodo(
     }
 
     // Conclusão nova no período atual: registra histórico e marca conclusão.
-    await logRepo.create(completionLogData(current));
+    await logRepo.create(completionLogData(current, today));
 
     return repo.update({
         ...current,
@@ -343,7 +348,7 @@ export async function completeTodoWithLog(
         return todo;
     }
 
-    await logRepo.create(completionLogData(todo));
+    await logRepo.create(completionLogData(todo, today));
 
     return repo.update({
         ...todo,

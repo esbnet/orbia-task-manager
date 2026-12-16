@@ -390,6 +390,29 @@ describe("horário planejado contra o real", () => {
 		});
 	});
 
+	it("com o dia planejado, concluir em outro dia soma os dias ao atraso", () => {
+		const onDay = (
+			scheduledDate: string,
+			completedAt: Date,
+			scheduledTime = "18:00",
+		) => ({ ...planned(scheduledTime, completedAt), scheduledDate });
+
+		const schedule = computeSchedule([
+			// Planejada para 18:00 de 14/12, feita às 09:00 do dia seguinte: atraso de 15 h.
+			onDay("2026-12-14", at("2026-12-15", "09:00")),
+			// Planejada para 16/12, feita na véspera: no horário.
+			onDay("2026-12-16", at("2026-12-15", "20:00")),
+			// Planejada para 14/12 às 08:00, feita dois dias depois às 10:00: 2 dias e 2 h.
+			onDay("2026-12-14", at("2026-12-16", "10:00"), "08:00"),
+		]);
+
+		expect(schedule).toMatchObject({
+			withTime: 3,
+			onTime: 1,
+			typicalDelayMinutes: Math.round((15 * 60 + (2 * 1440 + 120)) / 2),
+		});
+	});
+
 	it("separa por período do horário planejado", () => {
 		const schedule = computeSchedule([
 			planned("08:00", at("2026-12-15", "08:10")),

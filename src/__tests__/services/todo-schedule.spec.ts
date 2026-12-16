@@ -1,4 +1,5 @@
 import { getNowMinutesInSaoPaulo } from "@/lib/date-utils";
+import { formatDelay } from "@/lib/day-plan-display";
 import {
 	compareTodosBySchedule,
 	formatTimeBlock,
@@ -67,6 +68,18 @@ describe("getNowMinutesInSaoPaulo", () => {
 		expect(getNowMinutesInSaoPaulo(new Date("2026-12-16T02:59:00Z"))).toBe(
 			23 * 60 + 59,
 		);
-		expect(getNowMinutesInSaoPaulo(new Date("2026-12-16T03:00:00Z"))).toBe(0);
+		expect(getNowMinutesInSaoPaulo(new Date("2026-12-16T03:00:00Z"))).toBe(
+			0,
+		);
+	});
+});
+
+describe("formatDelay", () => {
+	it("usa horas e minutos até um dia e dias a partir dele", () => {
+		expect(formatDelay(45)).toBe("45 min");
+		expect(formatDelay(90)).toBe("1 h 30");
+		expect(formatDelay(1440)).toBe("1 dia");
+		expect(formatDelay(1440 + 150)).toBe("1 dia e 2 h");
+		expect(formatDelay(3 * 1440 + 59)).toBe("3 dias");
 	});
 });

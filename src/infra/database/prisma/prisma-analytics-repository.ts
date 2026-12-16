@@ -42,6 +42,7 @@ export class PrismaAnalyticsRepository implements AnalyticsRepository {
 				todoTitle: true,
 				completedAt: true,
 				tags: true,
+				scheduledDate: true,
 				scheduledTime: true,
 				estimatedMinutes: true,
 			},
@@ -51,6 +52,7 @@ export class PrismaAnalyticsRepository implements AnalyticsRepository {
 			title: log.todoTitle,
 			completedAt: log.completedAt,
 			tags: log.tags,
+			scheduledDate: log.scheduledDate,
 			scheduledTime: log.scheduledTime,
 			estimatedMinutes: log.estimatedMinutes,
 		}));
