@@ -399,7 +399,7 @@ export function TodoForm({
 
 						<div className="flex justify-end gap-1 mt-2">
 							<DialogClose asChild>
-								<Button variant="link">Cancel</Button>
+								<Button variant="link">Cancelar</Button>
 							</DialogClose>
 							<Button
 								type="submit"
@@ -449,7 +449,7 @@ function DialogConfirmDelete({ id, onDeleted }: { id: string; onDeleted?: () => 
 						// size="sm"
 						className="flex justify-center items-center hover:bg-background/20 rounded-lg text-destructive cursor-pointer"
 					>
-						<Trash2 size={16} /> Delete esta tarefa
+						<Trash2 size={16} /> Excluir esta tarefa
 					</Button>
 				</div>
 			</DialogTrigger>
@@ -471,7 +471,7 @@ function DialogConfirmDelete({ id, onDeleted }: { id: string; onDeleted?: () => 
 						{isDeleting ? "Excluindo..." : "Excluir"}
 					</Button>
 					<DialogClose asChild>
-						<Button variant="outline">Cancel</Button>
+						<Button variant="outline">Cancelar</Button>
 					</DialogClose>
 				</DialogFooter>
 			</DialogContent>

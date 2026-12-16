@@ -37,7 +37,7 @@ describe("TodoForm", () => {
 		expect(
 			screen.getByText("Preencha os detalhes da nova tarefa"),
 		).toBeTruthy();
-		expect(screen.queryByText(/Delete esta tarefa/)).toBeNull();
+		expect(screen.queryByText(/Excluir esta tarefa/)).toBeNull();
 	});
 
 	it("abre como edição, com opção de excluir, quando a tarefa já existe", () => {
@@ -49,6 +49,8 @@ describe("TodoForm", () => {
 			screen.getByRole("heading", { name: "Editar Tarefa" }),
 		).toBeTruthy();
 		expect(screen.getByText("Altere os detalhes da tarefa")).toBeTruthy();
-		expect(screen.getByText(/Delete esta tarefa/)).toBeTruthy();
+		expect(screen.getByText(/Excluir esta tarefa/)).toBeTruthy();
+		expect(screen.getByRole("button", { name: "Cancelar" })).toBeTruthy();
+		expect(screen.queryByText("Cancel")).toBeNull();
 	});
 });
