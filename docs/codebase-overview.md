@@ -225,7 +225,7 @@ Em `docs/`:
 ## Pontos de Atenção / Dívida Técnica
 
 - **Migração incompleta**: convivem facades de `modules/`, use cases de `application/`, `UseCaseFactory` e rotas antigas que ainda concentram lógica fora dos módulos.
-- **Cobertura de testes baixa**: 25 arquivos de teste; parte dos módulos ainda não tem testes. Rotas de API só têm teste de contrato em `/api/user/config` (`src/__tests__/integration/`).
+- **Cobertura de testes baixa**: 27 arquivos de teste; parte dos módulos ainda não tem testes. Rotas de API só têm teste de contrato em `/api/user/config` (`src/__tests__/integration/`), e componentes React só têm teste de renderização no formulário de tarefa (`src/__tests__/components/`).
 - **Sem registro de tempo real**: não há tabela de tempo gasto. O Analytics soma o tempo estimado de cada tarefa concluída (`estimatedMinutes` ou, sem ele, a dificuldade via `src/lib/todo-estimate.ts`); Organizador, Modo Foco e Estimador também usam estimativas, e as tarefas do Estimador ficam só na memória da página.
 - **`/api/analytics/habits`**: o `completionRate` do use case legado conta hábitos com status "Completo" e fica perto de 0%. As telas não usam mais essa rota; o Analytics calcula a aderência por hábito em `src/modules/analytics`.
 - **Renomear tag não atualiza os vínculos**: todos, hábitos e metas guardam o *nome* da tag (arrays de string), não o id. Ao renomear ou excluir uma tag, os itens continuam com o nome antigo.

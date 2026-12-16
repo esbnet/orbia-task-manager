@@ -101,6 +101,9 @@ export function TodoForm({
 		setScheduledTime(todo.scheduledTime ?? "");
 	}, [todo]);
 
+	// Sem id, o formulário cria uma tarefa nova.
+	const isNew = !todo.id;
+
 	// Prazo só em tarefas pontuais: as recorrentes vencem pelo ciclo.
 	const isPontual = recurrence === "none";
 
@@ -205,10 +208,14 @@ export function TodoForm({
 			>
 				<DialogContent className="flex flex-col gap-4 shadow-xl backdrop-blur-sm backdrop-opacity-0">
 					<DialogHeader className="flex flex-col gap-1">
-						<DialogTitle>Editar Tarefa</DialogTitle>
+						<DialogTitle>
+							{isNew ? "Nova Tarefa" : "Editar Tarefa"}
+						</DialogTitle>
 
 						<DialogDescription className="text-zinc-400 text-sm">
-							Altere os detalhes da tarefa
+							{isNew
+								? "Preencha os detalhes da nova tarefa"
+								: "Altere os detalhes da tarefa"}
 						</DialogDescription>
 					</DialogHeader>
 
@@ -404,9 +411,11 @@ export function TodoForm({
 							</Button>
 						</div>
 					</form>
-					<div className="flex justify-right items-center">
-						<DialogConfirmDelete id={todo.id} onDeleted={onCancel} />
-					</div>
+					{!isNew && (
+						<div className="flex justify-right items-center">
+							<DialogConfirmDelete id={todo.id} onDeleted={onCancel} />
+						</div>
+					)}
 				</DialogContent>
 			</Dialog>
 		</>
