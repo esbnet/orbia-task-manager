@@ -28,6 +28,30 @@ const plan = (todos: DayPlanTodo[], availableMinutes = 240) =>
 
 describe("DayPlanService", () => {
 	describe("foco do dia", () => {
+		it("ordena o foco por horário, com as sem horário no fim, e repassa o horário", () => {
+			const result = plan([
+				pontual({ title: "Sem horário", focusDate: TODAY }),
+				pontual({
+					title: "Tarde",
+					focusDate: TODAY,
+					scheduledTime: "15:00",
+				}),
+				pontual({
+					title: "Manhã",
+					focusDate: TODAY,
+					scheduledTime: "09:00",
+				}),
+			]);
+
+			expect(result.focus.map((f) => [f.title, f.scheduledTime])).toEqual(
+				[
+					["Manhã", "09:00"],
+					["Tarde", "15:00"],
+					["Sem horário", undefined],
+				],
+			);
+		});
+
 		it("lista só o foco de hoje e marca as já feitas", () => {
 			const result = plan([
 				pontual({ title: "A", focusDate: TODAY }),

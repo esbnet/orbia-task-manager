@@ -22,6 +22,8 @@ export interface Todo {
 	dueDate?: string | null;
 	/** Duração estimada, em minutos. null limpa na edição. */
 	estimatedMinutes?: number | null;
+	/** Horário planejado (HH:MM, São Paulo). null limpa na edição. */
+	scheduledTime?: string | null;
 	/** Dia (AAAA-MM-DD) em que a tarefa é foco. */
 	focusDate?: string;
 	subtasks?: TodoSubtask[];

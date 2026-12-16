@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatMinutes } from "@/lib/day-plan-display";
+import { formatTimeBlock } from "@/lib/todo-schedule";
 
 const QUICK_ESTIMATES = [15, 30, 60, 120];
 
@@ -15,15 +16,20 @@ interface TodoPlanningFieldsProps {
 	/** AAAA-MM-DD ou "" sem prazo. */
 	dueDate: string;
 	onDueDateChange: (dueDate: string) => void;
+	/** HH:MM ou "" sem horário. */
+	scheduledTime: string;
+	onScheduledTimeChange: (scheduledTime: string) => void;
 	estimatedMinutes?: number;
 	onEstimatedMinutesChange: (minutes: number | undefined) => void;
 }
 
-/** Prazo e duração estimada: alimentam o plano do dia. */
+/** Prazo, horário e duração estimada: alimentam o plano do dia. */
 export function TodoPlanningFields({
 	showDueDate,
 	dueDate,
 	onDueDateChange,
+	scheduledTime,
+	onScheduledTimeChange,
 	estimatedMinutes,
 	onEstimatedMinutesChange,
 }: TodoPlanningFieldsProps) {
@@ -56,6 +62,46 @@ export function TodoPlanningFields({
 					</div>
 				</div>
 			)}
+
+			<div className="flex flex-col gap-1">
+				<Label className="font-bold" htmlFor="todo-scheduled-time">
+					Horário{" "}
+					<span className="font-normal text-muted-foreground">
+						(opcional)
+					</span>
+				</Label>
+				<div className="flex items-center gap-1">
+					<Input
+						id="todo-scheduled-time"
+						type="time"
+						value={scheduledTime}
+						onChange={(e) => onScheduledTimeChange(e.target.value)}
+						aria-describedby="todo-scheduled-time-hint"
+						className="w-32 tabular-nums"
+					/>
+					{scheduledTime && (
+						<Button
+							type="button"
+							size="icon"
+							variant="ghost"
+							title="Remover horário"
+							aria-label="Remover horário"
+							onClick={() => onScheduledTimeChange("")}
+						>
+							<X className="w-4 h-4" />
+						</Button>
+					)}
+				</div>
+				<p
+					id="todo-scheduled-time-hint"
+					className="text-muted-foreground text-xs"
+					aria-live="polite"
+				>
+					{scheduledTime && estimatedMinutes
+						? `Bloco: ${formatTimeBlock(scheduledTime, estimatedMinutes).replace("–", " às ")}`
+						: "Quando você pretende fazer. Deixe em branco se pode ser a qualquer hora."}
+				</p>
+			</div>
 
 			<div className="flex flex-col gap-1">
 				<Label className="font-bold" htmlFor="todo-estimate">

@@ -123,6 +123,7 @@ export async function createTodo(
         // Recorrentes vencem pelo ciclo: prazo só em pontuais.
         dueDate: recurrence === "none" ? input.dueDate : undefined,
         estimatedMinutes: input.estimatedMinutes,
+        scheduledTime: input.scheduledTime,
     });
 }
 
@@ -195,6 +196,10 @@ export async function updateTodo(
             input.estimatedMinutes === undefined
                 ? existing.estimatedMinutes
                 : (input.estimatedMinutes ?? undefined),
+        scheduledTime:
+            input.scheduledTime === undefined
+                ? existing.scheduledTime
+                : (input.scheduledTime ?? undefined),
     });
 }
 

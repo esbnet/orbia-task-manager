@@ -5,6 +5,7 @@ import { useCompleteTodo, useEndTodoRecurrence, useIncompleteTodo } from "@/hook
 import { useDayPlan, useToggleTodoFocus } from "@/hooks/use-day-plan";
 import { diffDaysBetweenIsoDates, getTodayDateInSaoPaulo } from "@/lib/date-utils";
 import { describeDueDate, formatMinutes } from "@/lib/day-plan-display";
+import { formatTimeBlock } from "@/lib/todo-schedule";
 import {
 	describeTodoRecurrence,
 	getTodoOverdueOccurrences,
@@ -87,6 +88,20 @@ export function TodoCard({
 		todo.recurrence === "none"
 			? describeDueDate(todo.dueDate, today, diffDaysBetweenIsoDates)
 			: null;
+	// Um selo só para "quando": horário (ou duração) e prazo, em vez de selos separados.
+	const timeLabel = todo.scheduledTime
+		? formatTimeBlock(todo.scheduledTime, todo.estimatedMinutes)
+		: todo.estimatedMinutes
+			? formatMinutes(todo.estimatedMinutes)
+			: null;
+	const whenLabel = [timeLabel, dueBadge?.label].filter(Boolean).join(" · ");
+	const whenTitle = [
+		todo.scheduledTime && `Horário ${todo.scheduledTime}`,
+		todo.estimatedMinutes && `Duração estimada ${formatMinutes(todo.estimatedMinutes)}`,
+		dueBadge?.label,
+	]
+		.filter(Boolean)
+		.join(" · ");
 
 	const isLoading =
 		completeTodo.isPending ||
@@ -233,24 +248,21 @@ export function TodoCard({
 							</Tooltip>
 						)}
 					</div>
-					{(dueBadge || todo.estimatedMinutes) && (
+					{whenLabel && (
 						<div className="flex flex-wrap items-center gap-1 mt-1">
-							{dueBadge && (
-								<Badge variant="outline" className={`text-xs ${dueToneClass[dueBadge.tone]}`}>
-									<Calendar className="w-3 h-3" aria-hidden="true" />
-									{dueBadge.label}
-								</Badge>
-							)}
-							{todo.estimatedMinutes ? (
-								<Badge
-									variant="outline"
-									className={`text-xs ${dueToneClass.normal}`}
-									title="Duração estimada"
-								>
+							<Badge
+								variant="outline"
+								className={`text-xs tabular-nums ${dueToneClass[dueBadge?.tone ?? "normal"]}`}
+								title={whenTitle}
+								aria-label={whenTitle}
+							>
+								{timeLabel ? (
 									<Clock className="w-3 h-3" aria-hidden="true" />
-									{formatMinutes(todo.estimatedMinutes)}
-								</Badge>
-							) : null}
+								) : (
+									<Calendar className="w-3 h-3" aria-hidden="true" />
+								)}
+								{whenLabel}
+							</Badge>
 						</div>
 					)}
 				</div>

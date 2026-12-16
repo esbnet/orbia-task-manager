@@ -78,6 +78,7 @@ export function TodoForm({
 	const [estimatedMinutes, setEstimatedMinutes] = useState<number | undefined>(
 		todo.estimatedMinutes ?? undefined,
 	);
+	const [scheduledTime, setScheduledTime] = useState(todo.scheduledTime ?? "");
 
 	const [internalOpen, setInternalOpen] = useState(false);
 	const [isLoading, setIsLoading] = useState(false);
@@ -97,6 +98,7 @@ export function TodoForm({
 		setTodoType(todo.todoType || "pontual");
 		setDueDate(todo.dueDate ?? "");
 		setEstimatedMinutes(todo.estimatedMinutes ?? undefined);
+		setScheduledTime(todo.scheduledTime ?? "");
 	}, [todo]);
 
 	// Prazo só em tarefas pontuais: as recorrentes vencem pelo ciclo.
@@ -130,6 +132,7 @@ export function TodoForm({
 					todoType: todoType,
 					dueDate: isPontual && dueDate ? dueDate : undefined,
 					estimatedMinutes,
+					scheduledTime: scheduledTime || undefined,
 				} as Omit<Todo, "id" | "createdAt">);
 
 				// ✅ Limpar formulário após criação bem-sucedida
@@ -142,6 +145,7 @@ export function TodoForm({
 				setRecurrenceInterval(undefined);
 				setDueDate("");
 				setEstimatedMinutes(undefined);
+				setScheduledTime("");
 
 				setInternalOpen(false);
 				if (onCancel) onCancel();
@@ -162,6 +166,7 @@ export function TodoForm({
 					// null limpa no servidor
 					dueDate: isPontual && dueDate ? dueDate : null,
 					estimatedMinutes: estimatedMinutes ?? null,
+					scheduledTime: scheduledTime || null,
 				}
 			});
 
@@ -349,6 +354,8 @@ export function TodoForm({
 							showDueDate={isPontual}
 							dueDate={dueDate}
 							onDueDateChange={setDueDate}
+							scheduledTime={scheduledTime}
+							onScheduledTimeChange={setScheduledTime}
 							estimatedMinutes={estimatedMinutes}
 							onEstimatedMinutesChange={setEstimatedMinutes}
 						/>

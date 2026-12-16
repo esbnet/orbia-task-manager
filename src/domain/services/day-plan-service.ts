@@ -1,4 +1,5 @@
 import { diffDaysBetweenIsoDates } from "@/lib/date-utils";
+import { compareTodosBySchedule } from "@/lib/todo-schedule";
 import {
 	type TodoRecurrenceLike,
 	isTodoPendingForToday,
@@ -22,6 +23,8 @@ export interface DayPlanTodo extends TodoRecurrenceLike {
 	title: string;
 	dueDate?: string;
 	estimatedMinutes?: number;
+	/** Horário planejado (HH:MM). */
+	scheduledTime?: string;
 	focusDate?: string;
 	endedAt?: Date | string;
 }
@@ -30,13 +33,17 @@ export interface DayPlanItem {
 	id: string;
 	title: string;
 	estimatedMinutes?: number;
+	scheduledTime?: string;
 	dueDate?: string;
 }
 
 export interface DayPlan {
 	date: string;
 	focusLimit: number;
-	/** Tarefas de foco do dia, na ordem da lista; `completed` quando já feitas hoje. */
+	/**
+	 * Tarefas de foco do dia: primeiro as com horário, em ordem cronológica; depois as demais,
+	 * na ordem da lista. `completed` quando já feitas hoje.
+	 */
 	focus: Array<DayPlanItem & { completed: boolean }>;
 	slotsLeft: number;
 	load: {
@@ -69,6 +76,7 @@ const toItem = (todo: DayPlanTodo): DayPlanItem => ({
 	id: todo.id,
 	title: todo.title,
 	estimatedMinutes: todo.estimatedMinutes,
+	scheduledTime: todo.scheduledTime,
 	dueDate: todo.dueDate,
 });
 
@@ -106,6 +114,7 @@ function calculate({ todos, today, availableMinutes }: DayPlanInput): DayPlan {
 
 	const focus = active
 		.filter((todo) => todo.focusDate === today)
+		.sort(compareTodosBySchedule)
 		.map((todo) => ({
 			...toItem(todo),
 			completed: !isTodoPendingForToday(todo, today),

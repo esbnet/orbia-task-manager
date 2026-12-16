@@ -232,3 +232,72 @@ describe("validação de prazo e estimativa", () => {
 		);
 	});
 });
+
+describe("horário planejado", () => {
+	const baseInput = {
+		userId: "user-1",
+		title: "Tarefa",
+		observations: "",
+		tasks: [],
+		difficulty: "Fácil" as const,
+		startDate: new Date("2026-12-01T12:00:00-03:00"),
+		tags: [],
+	};
+
+	it("grava o horário em pontuais e recorrentes", async () => {
+		const { repo } = setup([]);
+
+		const pontual = await createTodo(repo, {
+			...baseInput,
+			scheduledTime: "14:00",
+		});
+		const recorrente = await createTodo(repo, {
+			...baseInput,
+			recurrence: "daily",
+			scheduledTime: "07:30",
+		});
+
+		expect(pontual.scheduledTime).toBe("14:00");
+		expect(recorrente.scheduledTime).toBe("07:30");
+	});
+
+	it("na edição, ausente mantém, valor troca e null limpa", async () => {
+		const todo = makeTodo({ scheduledTime: "14:00" });
+		const { repo } = setup([todo]);
+		const input: UpdateTodoInput = { ...todo, scheduledTime: undefined };
+
+		expect((await updateTodo(repo, input)).scheduledTime).toBe("14:00");
+		expect(
+			(await updateTodo(repo, { ...input, scheduledTime: "09:15" }))
+				.scheduledTime,
+		).toBe("09:15");
+		expect(
+			(await updateTodo(repo, { ...input, scheduledTime: null }))
+				.scheduledTime,
+		).toBeUndefined();
+	});
+
+	it("aceita HH:MM de 00:00 a 23:59 e null; recusa outros formatos", () => {
+		const schema = createTodoSchema.partial();
+
+		expect(schema.parse({ scheduledTime: "00:00" }).scheduledTime).toBe(
+			"00:00",
+		);
+		expect(schema.parse({ scheduledTime: "23:59" }).scheduledTime).toBe(
+			"23:59",
+		);
+		expect(schema.parse({ scheduledTime: null }).scheduledTime).toBeNull();
+		for (const invalid of [
+			"9:30",
+			"24:00",
+			"12:60",
+			"12:00:00",
+			"",
+			"meio-dia",
+		]) {
+			expect(schema.safeParse({ scheduledTime: invalid }).success).toBe(
+				false,
+			);
+		}
+	});
+});

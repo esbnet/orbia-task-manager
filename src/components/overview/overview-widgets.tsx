@@ -31,6 +31,7 @@ import {
 	formatMinutes,
 	loadDisplay,
 } from "@/lib/day-plan-display";
+import { formatTimeBlock } from "@/lib/todo-schedule";
 import { paceDisplay } from "@/lib/goal-progress-display";
 import type { Overview, OverviewDay } from "@/lib/overview-stats";
 import { cn } from "@/lib/utils";
@@ -228,7 +229,14 @@ export function FocusPanel({
 							>
 								{item.title}
 							</span>
-							{item.estimatedMinutes ? (
+							{item.scheduledTime ? (
+								<span className="tabular-nums text-muted-foreground text-xs">
+									{formatTimeBlock(
+										item.scheduledTime,
+										item.estimatedMinutes,
+									)}
+								</span>
+							) : item.estimatedMinutes ? (
 								<span className="tabular-nums text-muted-foreground text-xs">
 									{formatMinutes(item.estimatedMinutes)}
 								</span>

@@ -28,6 +28,7 @@ export function fromDomain(d: DomainTodo): Todo {
         endedAt: d.endedAt,
         dueDate: d.dueDate,
         estimatedMinutes: d.estimatedMinutes,
+        scheduledTime: d.scheduledTime,
         focusDate: d.focusDate,
         subtasks: d.subtasks,
     };

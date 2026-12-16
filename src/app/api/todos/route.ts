@@ -75,6 +75,11 @@ export async function GET() {
  *                 maximum: 1440
  *                 nullable: true
  *                 description: Duração estimada em minutos. null limpa na edição.
+ *               scheduledTime:
+ *                 type: string
+ *                 pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+ *                 nullable: true
+ *                 description: Horário planejado (HH:MM, hora de São Paulo). Vale para cada dia em que a tarefa acontece. null limpa na edição.
  *     responses:
  *       201:
  *         description: Tarefa criada
@@ -101,6 +106,7 @@ export async function POST(request: NextRequest) {
 			recurrenceInterval: validated.recurrenceInterval !== undefined ? Number(validated.recurrenceInterval) : undefined,
 			dueDate: validated.dueDate ?? undefined,
 			estimatedMinutes: validated.estimatedMinutes ?? undefined,
+			scheduledTime: validated.scheduledTime ?? undefined,
 		});
 
 		return Response.json({ todo }, { status: 201 });
@@ -158,6 +164,11 @@ export async function POST(request: NextRequest) {
  *                 maximum: 1440
  *                 nullable: true
  *                 description: Duração estimada em minutos. null limpa na edição.
+ *               scheduledTime:
+ *                 type: string
+ *                 pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+ *                 nullable: true
+ *                 description: Horário planejado (HH:MM, hora de São Paulo). Vale para cada dia em que a tarefa acontece. null limpa na edição.
  *     responses:
  *       200:
  *         description: Tarefa atualizada
@@ -190,9 +201,10 @@ export async function PATCH(request: NextRequest) {
 			...(validated.tags && { tags: Array.isArray(validated.tags) ? validated.tags.map(String) : existing.tags }),
 			...(validated.recurrence && { recurrence: validated.recurrence as any }),
 			...(validated.recurrenceInterval !== undefined && { recurrenceInterval: Number(validated.recurrenceInterval) }),
-			// null limpa o prazo ou a estimativa; ausente mantém
+			// null limpa o prazo, a estimativa ou o horário; ausente mantém
 			...(validated.dueDate !== undefined && { dueDate: validated.dueDate }),
 			...(validated.estimatedMinutes !== undefined && { estimatedMinutes: validated.estimatedMinutes }),
+			...(validated.scheduledTime !== undefined && { scheduledTime: validated.scheduledTime }),
 		});
 		return Response.json({ todo });
 	} catch (error) {

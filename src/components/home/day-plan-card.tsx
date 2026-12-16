@@ -30,6 +30,7 @@ import {
 } from "@/hooks/use-day-plan";
 import { useTodos } from "@/hooks/use-todos";
 import { formatMinutes, loadDisplay } from "@/lib/day-plan-display";
+import { formatTimeBlock } from "@/lib/todo-schedule";
 import { playAppSound } from "@/lib/sounds";
 import { toast } from "sonner";
 
@@ -198,7 +199,14 @@ export function DayPlanCard() {
 								>
 									{item.title}
 								</label>
-								{item.estimatedMinutes ? (
+								{item.scheduledTime ? (
+									<span className="tabular-nums text-muted-foreground text-xs shrink-0">
+										{formatTimeBlock(
+											item.scheduledTime,
+											item.estimatedMinutes,
+										)}
+									</span>
+								) : item.estimatedMinutes ? (
 									<span className="text-muted-foreground text-xs shrink-0">
 										{formatMinutes(item.estimatedMinutes)}
 									</span>

@@ -87,6 +87,7 @@ Restam apenas os use cases que ainda não foram migrados:
   - `recurrence`: `none`, `daily`, `weekly`, `monthly`, `custom` (com `recurrenceInterval` em dias)
   - `startDate` e `lastCompletedDate` controlam se a tarefa já foi feita no período atual
   - plano do dia: `dueDate` (AAAA-MM-DD, só pontuais), `estimatedMinutes` e `focusDate` (dia em que a tarefa é foco; máx. 3 por dia). As regras ficam em `src/domain/services/day-plan-service.ts`; a carga soma só as estimativas informadas e compara com `UserConfig.dailyAvailableMinutes` (padrão 240). Pontuais sem prazo e fora do foco não pesam no dia
+  - horário: `scheduledTime` (texto `HH:MM`, hora de São Paulo, sem data) vale para cada dia em que a tarefa acontece. `src/lib/todo-schedule.ts` ordena (com horário primeiro, depois a ordem manual) e monta o bloco com a duração (`14:00–15:30`, `(+1)` quando passa da meia-noite). A coluna de tarefas e o foco do plano do dia seguem essa ordem; o cartão junta horário, duração e prazo num selo só. Ainda não há agenda, conflitos nem lembrete por horário
 - **Hábitos**: `Habit`, `HabitLog`, `HabitPeriod`, `HabitEntry`
   - `reset` define o ciclo (`Diariamente`, `Semanalmente`, `Mensalmente`)
   - cada ciclo é um `HabitPeriod` com contador e meta opcional; cada registro é um `HabitEntry`

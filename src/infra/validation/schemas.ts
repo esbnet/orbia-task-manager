@@ -15,6 +15,11 @@ export const isoDateStringSchema = z
 /** Duração estimada de uma tarefa, em minutos. */
 export const estimatedMinutesSchema = z.number().int().min(5).max(1440);
 
+/** Horário planejado de uma tarefa (HH:MM, 24 h, hora de São Paulo). */
+export const scheduledTimeSchema = z
+	.string()
+	.regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use o formato HH:MM");
+
 // Todo schemas
 export const createTodoSchema = z.object({
 	userId: z.string().min(1),
@@ -29,6 +34,8 @@ export const createTodoSchema = z.object({
 	/** Prazo, só em tarefas pontuais. null limpa na edição. */
 	dueDate: isoDateStringSchema.nullable().optional(),
 	estimatedMinutes: estimatedMinutesSchema.nullable().optional(),
+	/** Horário planejado. null limpa na edição. */
+	scheduledTime: scheduledTimeSchema.nullable().optional(),
 });
 
 // Habit schemas

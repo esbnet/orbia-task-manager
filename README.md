@@ -23,6 +23,7 @@
 - ✅ Gerenciar subtarefas
 - ✅ Prazo (tarefas pontuais) e duração estimada
 - ✅ Plano do dia: até 3 tarefas de foco, carga de hoje comparada ao tempo livre, prazos vencidos ou próximos e revisão do foco que ficou pendente
+- ✅ Horário opcional nas tarefas: com a duração estimada vira um bloco (14:00–15:30); tarefas com horário aparecem primeiro, em ordem cronológica
 - ✅ Marcar como concluída com log de histórico
 - ✅ Sistema de prioridades
 - ✅ Controle de conclusão
@@ -151,7 +152,7 @@ Todas as rotas exigem login (a `middleware.ts` responde `401` sem sessão), exce
 GET    /api/todos                          # Listar tarefas
 POST   /api/todos                          # Criar tarefa
 PUT    /api/todos                          # Atualizar tarefa
-PATCH  /api/todos                          # Atualizar campos da tarefa
+PATCH  /api/todos                          # Atualizar campos da tarefa (inclui dueDate, estimatedMinutes e scheduledTime; null limpa)
 DELETE /api/todos?id={id}                  # Deletar tarefa
 POST   /api/todos/{id}/complete            # Concluir tarefa (com log)
 POST   /api/todos/{id}/complete-pontual    # Concluir tarefa pontual
