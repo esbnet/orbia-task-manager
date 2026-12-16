@@ -101,6 +101,12 @@ export function TodoPlanningFields({
 						? `Bloco: ${formatTimeBlock(scheduledTime, estimatedMinutes).replace("–", " às ")}`
 						: "Quando você pretende fazer. Deixe em branco se pode ser a qualquer hora."}
 				</p>
+				{showDueDate && scheduledTime && !dueDate && (
+					<p className="text-amber-700 dark:text-amber-300 text-xs">
+						Sem prazo, ela só entra na agenda no dia em que estiver no
+						foco.
+					</p>
+				)}
 			</div>
 
 			<div className="flex flex-col gap-1">

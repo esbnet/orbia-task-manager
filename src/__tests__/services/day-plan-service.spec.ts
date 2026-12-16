@@ -208,3 +208,168 @@ describe("DayPlanService", () => {
 		});
 	});
 });
+
+describe("agenda do dia", () => {
+	const at = (time: string) => {
+		const [h, m] = time.split(":").map(Number);
+		return h * 60 + m;
+	};
+
+	it("lista em ordem cronológica as tarefas com horário que fazem parte de hoje, inclusive as feitas hoje", () => {
+		const { agenda } = plan([
+			daily({ title: "Academia", scheduledTime: "07:00" }),
+			pontual({
+				title: "Reunião",
+				scheduledTime: "14:00",
+				estimatedMinutes: 60,
+				dueDate: TODAY,
+			}),
+			pontual({
+				title: "Ligar",
+				scheduledTime: "09:00",
+				lastCompletedDate: TODAY,
+			}),
+			pontual({ title: "Sem data", scheduledTime: "10:00" }),
+			pontual({
+				title: "Feita ontem",
+				scheduledTime: "11:00",
+				lastCompletedDate: "2026-12-13",
+			}),
+			daily({
+				title: "Encerrada",
+				scheduledTime: "12:00",
+				endedAt: new Date(),
+			}),
+		]);
+
+		expect(
+			agenda.items.map((i) => [i.title, i.completed, i.startMinutes, i.endMinutes]),
+		).toEqual([
+			["Academia", false, at("07:00"), at("07:00")],
+			["Ligar", true, at("09:00"), at("09:00")],
+			["Reunião", false, at("14:00"), at("15:00")],
+		]);
+	});
+
+	it("aponta blocos sobrepostos entre pendentes, sem contar as já feitas", () => {
+		const { agenda } = plan([
+			daily({ title: "A", scheduledTime: "14:00", estimatedMinutes: 60 }),
+			daily({ title: "B", scheduledTime: "14:30", estimatedMinutes: 30 }),
+			daily({ title: "C", scheduledTime: "15:00" }),
+			daily({ title: "D", scheduledTime: "16:00" }),
+			daily({ title: "E", scheduledTime: "16:00" }),
+			daily({
+				title: "Feita",
+				scheduledTime: "14:00",
+				lastCompletedDate: TODAY,
+			}),
+		]);
+
+		const overlaps = Object.fromEntries(
+			agenda.items.map((i) => [i.title, i.overlapsWith.map((o) => o.title)]),
+		);
+		expect(overlaps).toEqual({
+			A: ["B"],
+			B: ["A"],
+			C: [],
+			D: ["E"],
+			E: ["D"],
+			Feita: [],
+		});
+		expect(agenda.conflictCount).toBe(2);
+	});
+
+	it("separa as pendentes sem horário, com o foco primeiro, e soma as estimativas", () => {
+		const { agenda } = plan([
+			daily({ title: "Rotina", estimatedMinutes: 20, order: 1 }),
+			pontual({ title: "Foco", focusDate: TODAY, order: 2 }),
+			pontual({ title: "Vence", dueDate: TODAY, estimatedMinutes: 40, order: 0 }),
+			pontual({ title: "Espera" }),
+			daily({ title: "Com horário", scheduledTime: "10:00" }),
+		]);
+
+		expect(agenda.unscheduled.items.map((i) => i.title)).toEqual([
+			"Foco",
+			"Vence",
+			"Rotina",
+		]);
+		expect(agenda.unscheduled.estimatedMinutes).toBe(60);
+	});
+
+	describe("agendaAt", () => {
+		const agenda = plan([
+			daily({ title: "Feita", scheduledTime: "07:00", lastCompletedDate: TODAY }),
+			daily({ title: "Passou", scheduledTime: "08:00", estimatedMinutes: 30 }),
+			daily({ title: "Agora", scheduledTime: "09:00", estimatedMinutes: 60 }),
+			daily({ title: "Próxima", scheduledTime: "11:00", estimatedMinutes: 30 }),
+			daily({ title: "Depois", scheduledTime: "11:20", estimatedMinutes: 40 }),
+			daily({ title: "Tarde", scheduledTime: "15:00" }),
+			daily({ title: "Cabe 90", estimatedMinutes: 90, order: 1 }),
+			daily({ title: "Cabe 30", estimatedMinutes: 30, order: 2 }),
+			daily({ title: "Sem estimativa", order: 0 }),
+		]).agenda;
+
+		it("dá o status de cada tarefa, a atual e a próxima", () => {
+			const moment = DayPlanService.agendaAt(agenda, at("09:30"));
+
+			expect(moment.items.map((i) => [i.title, i.status])).toEqual([
+				["Feita", "done"],
+				["Passou", "passed"],
+				["Agora", "now"],
+				["Próxima", "next"],
+				["Depois", "later"],
+				["Tarde", "later"],
+			]);
+			expect(moment.current?.title).toBe("Agora");
+			expect(moment.next).toMatchObject({
+				title: "Próxima",
+				startsInMinutes: 90,
+			});
+		});
+
+		it("mostra os intervalos livres de agora até o último bloco e sugere o que cabe, sem repetir", () => {
+			const moment = DayPlanService.agendaAt(agenda, at("09:30"));
+
+			expect(
+				moment.gaps.map((g) => [
+					g.startMinutes,
+					g.endMinutes,
+					g.minutes,
+					g.suggestion?.title,
+				]),
+			).toEqual([
+				[at("10:00"), at("11:00"), 60, "Cabe 30"],
+				[at("12:00"), at("15:00"), 180, "Cabe 90"],
+			]);
+		});
+
+		it("conta o intervalo entre agora e o próximo bloco", () => {
+			const moment = DayPlanService.agendaAt(agenda, at("10:30"));
+
+			expect(moment.current).toBeUndefined();
+			expect(moment.gaps[0]).toMatchObject({
+				startMinutes: at("10:30"),
+				endMinutes: at("11:00"),
+				minutes: 30,
+			});
+		});
+
+		it("ignora intervalos curtos e não tem próxima depois do último bloco", () => {
+			const moment = DayPlanService.agendaAt(agenda, at("10:50"));
+			expect(moment.gaps[0].startMinutes).toBe(at("12:00"));
+
+			const late = DayPlanService.agendaAt(agenda, at("16:00"));
+			expect(late.next).toBeUndefined();
+			expect(late.gaps).toEqual([]);
+		});
+
+		it("uma tarefa sem duração está acontecendo só no minuto em que começa", () => {
+			expect(
+				DayPlanService.agendaAt(agenda, at("15:00")).current?.title,
+			).toBe("Tarde");
+			expect(
+				DayPlanService.agendaAt(agenda, at("15:01")).items.at(-1)?.status,
+			).toBe("passed");
+		});
+	});
+});

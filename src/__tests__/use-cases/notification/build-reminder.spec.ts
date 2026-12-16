@@ -83,6 +83,45 @@ describe("buildReminder", () => {
 		]);
 	});
 
+	it("de manhã abre com a agenda em ordem de horário e não repete essas tarefas nas outras linhas", () => {
+		const reminder = buildReminder(
+			input({
+				todos: [
+					todo({
+						title: "Dentista",
+						dueDate: TODAY,
+						scheduledTime: "14:00",
+					}),
+					todo({
+						title: "Academia",
+						recurrence: "daily",
+						scheduledTime: "07:00",
+					}),
+					todo({
+						title: "Ligar",
+						focusDate: TODAY,
+						scheduledTime: "10:00",
+					}),
+					todo({ title: "Sem data", scheduledTime: "09:00" }),
+					todo({
+						title: "Feita",
+						recurrence: "daily",
+						scheduledTime: "08:00",
+						lastCompletedDate: TODAY,
+					}),
+					todo({ title: "Pagar conta", dueDate: TODAY }),
+					todo({ title: "Checar e-mail", recurrence: "daily" }),
+				],
+			}),
+		);
+
+		expect(reminder?.body.split("\n")).toEqual([
+			"🕑 Agenda: 07:00 Academia, 10:00 Ligar e mais 1",
+			"📅 1 vence hoje: Pagar conta",
+			"🔁 1 recorrente para hoje: Checar e-mail",
+		]);
+	});
+
 	it("resume com 'e mais N' quando há muitos títulos", () => {
 		const reminder = buildReminder(
 			input({

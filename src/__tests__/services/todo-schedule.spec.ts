@@ -1,3 +1,4 @@
+import { getNowMinutesInSaoPaulo } from "@/lib/date-utils";
 import {
 	compareTodosBySchedule,
 	formatTimeBlock,
@@ -55,5 +56,17 @@ describe("horário das tarefas", () => {
 			expect(formatTimeBlock("22:00", 120)).toBe("22:00–00:00 (+1)");
 			expect(formatTimeBlock("21:00", 60)).toBe("21:00–22:00");
 		});
+	});
+});
+
+describe("getNowMinutesInSaoPaulo", () => {
+	it("converte o instante para minutos do dia em São Paulo", () => {
+		expect(getNowMinutesInSaoPaulo(new Date("2026-12-15T17:30:00Z"))).toBe(
+			14 * 60 + 30,
+		);
+		expect(getNowMinutesInSaoPaulo(new Date("2026-12-16T02:59:00Z"))).toBe(
+			23 * 60 + 59,
+		);
+		expect(getNowMinutesInSaoPaulo(new Date("2026-12-16T03:00:00Z"))).toBe(0);
 	});
 });

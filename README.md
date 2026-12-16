@@ -24,6 +24,7 @@
 - ✅ Prazo (tarefas pontuais) e duração estimada
 - ✅ Plano do dia: até 3 tarefas de foco, carga de hoje comparada ao tempo livre, prazos vencidos ou próximos e revisão do foco que ficou pendente
 - ✅ Horário opcional nas tarefas: com a duração estimada vira um bloco (14:00–15:30); tarefas com horário aparecem primeiro, em ordem cronológica
+- ✅ Agenda do dia: o que está acontecendo agora ou a próxima tarefa, horários que passaram, blocos sobrepostos e intervalos livres com sugestão de tarefa que cabe; o lembrete da manhã abre com a agenda
 - ✅ Marcar como concluída com log de histórico
 - ✅ Sistema de prioridades
 - ✅ Controle de conclusão
@@ -159,7 +160,7 @@ POST   /api/todos/{id}/complete-pontual    # Concluir tarefa pontual
 POST   /api/todos/{id}/end-recurrence      # Interromper recorrência (tarefa sai das listas)
 POST   /api/todos/{id}/resume-recurrence   # Desfazer a interrupção
 GET    /api/todos/ended                    # Tarefas com recorrência interrompida
-GET    /api/todos/day-plan                 # Plano do dia (foco, carga, prazos, pendências do foco anterior)
+GET    /api/todos/day-plan                 # Plano do dia (foco, agenda, carga, prazos, pendências do foco anterior)
 POST   /api/todos/{id}/focus               # Pôr no foco de hoje (máx. 3; 409 quando cheio)
 DELETE /api/todos/{id}/focus               # Tirar do foco
 GET    /api/todos/logs/count               # Conclusões do usuário (contadores)

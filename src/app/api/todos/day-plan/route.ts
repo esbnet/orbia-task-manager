@@ -12,10 +12,12 @@ import { TodoModule } from "@/modules/todo";
  *       Foco do dia (até 3 tarefas), carga de hoje comparada ao tempo livre do usuário,
  *       tarefas pontuais atrasadas ou que vencem hoje e amanhã, e o foco de dias anteriores
  *       que continua pendente. A carga soma só as estimativas informadas: tarefas sem
- *       estimativa são contadas à parte.
+ *       estimativa são contadas à parte. `agenda` traz as tarefas de hoje com horário
+ *       (início e fim em minutos do dia, concluída ou não, sobreposições) e as pendentes
+ *       sem horário; o status em relação à hora atual é calculado no cliente.
  *     responses:
  *       200:
- *         description: "`{ plan }` com focus, slotsLeft, load, overdue, dueSoon e carryOver"
+ *         description: "`{ plan }` com focus, slotsLeft, load, overdue, dueSoon, carryOver e agenda"
  *       401:
  *         description: Não autorizado
  */

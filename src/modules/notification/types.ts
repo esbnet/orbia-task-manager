@@ -24,6 +24,10 @@ export interface ReminderTodo {
 	lastCompletedDate: string | null;
 	dueDate: string | null;
 	endedAt: Date | null;
+	/** Dia (AAAA-MM-DD) em que a tarefa é foco. */
+	focusDate?: string | null;
+	/** Horário planejado (HH:MM). */
+	scheduledTime?: string | null;
 }
 
 export interface ReminderHabit {

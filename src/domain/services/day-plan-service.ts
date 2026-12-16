@@ -1,5 +1,8 @@
 import { diffDaysBetweenIsoDates } from "@/lib/date-utils";
-import { compareTodosBySchedule } from "@/lib/todo-schedule";
+import {
+	compareTodosBySchedule,
+	scheduledTimeToMinutes,
+} from "@/lib/todo-schedule";
 import {
 	type TodoRecurrenceLike,
 	isTodoPendingForToday,
@@ -27,6 +30,8 @@ export interface DayPlanTodo extends TodoRecurrenceLike {
 	scheduledTime?: string;
 	focusDate?: string;
 	endedAt?: Date | string;
+	/** Ordem manual da lista. */
+	order?: number;
 }
 
 export interface DayPlanItem {
@@ -63,7 +68,58 @@ export interface DayPlan {
 	dueSoon: Array<DayPlanItem & { dueDate: string; daysLeft: 0 | 1 }>;
 	/** Foco de um dia anterior que continua pendente: mover para hoje ou tirar do foco. */
 	carryOver: Array<DayPlanItem & { focusDate: string }>;
+	agenda: DayAgenda;
 }
+
+/** Tarefa com horário que faz parte de hoje. Minutos contados da meia-noite de hoje. */
+export interface AgendaItem extends DayPlanItem {
+	scheduledTime: string;
+	startMinutes: number;
+	/** Igual ao início quando a tarefa não tem duração; passa de 1440 quando o bloco vira o dia. */
+	endMinutes: number;
+	completed: boolean;
+	isFocus: boolean;
+	/** Outras tarefas pendentes cujo bloco se sobrepõe a este. */
+	overlapsWith: Array<Pick<DayPlanItem, "id" | "title">>;
+}
+
+/** Parte da agenda que não depende da hora atual: calculada no servidor. */
+export interface DayAgenda {
+	/** Em ordem cronológica, incluindo as já feitas hoje. */
+	items: AgendaItem[];
+	/** Pendentes de hoje sem horário: foco primeiro, depois a ordem da lista. */
+	unscheduled: {
+		items: DayPlanItem[];
+		estimatedMinutes: number;
+	};
+	/** Pares de tarefas pendentes com blocos sobrepostos. */
+	conflictCount: number;
+}
+
+/**
+ * done: feita hoje; now: o bloco está acontecendo; next: a próxima a começar;
+ * later: começa depois da próxima; passed: o horário passou e ela continua pendente.
+ */
+export type AgendaStatus = "done" | "now" | "next" | "later" | "passed";
+
+/** Intervalo livre entre agora e o próximo bloco, ou entre dois blocos. */
+export interface AgendaGap {
+	startMinutes: number;
+	endMinutes: number;
+	minutes: number;
+	/** Primeira tarefa sem horário cuja estimativa cabe no intervalo. */
+	suggestion?: DayPlanItem;
+}
+
+export interface AgendaMoment {
+	items: Array<AgendaItem & { status: AgendaStatus }>;
+	current?: AgendaItem;
+	next?: AgendaItem & { startsInMinutes: number };
+	gaps: AgendaGap[];
+}
+
+/** Intervalos livres menores que isto não aparecem. */
+export const MIN_AGENDA_GAP_MINUTES = 15;
 
 export interface DayPlanInput {
 	todos: DayPlanTodo[];
@@ -101,6 +157,148 @@ function isDueToday(todo: DayPlanTodo, today: string): boolean {
 	if (todo.focusDate === today) return true;
 	if (!isPontual(todo)) return true;
 	return todo.dueDate !== undefined && todo.dueDate <= today;
+}
+
+/** Faz parte de hoje: pendente para hoje (regra de `isDueToday`) ou concluída hoje. */
+function isPartOfToday(todo: DayPlanTodo, today: string): boolean {
+	return isDueToday(todo, today) || todo.lastCompletedDate === today;
+}
+
+/** Blocos se sobrepõem; tarefas sem duração no mesmo horário também. */
+function overlaps(a: AgendaItem, b: AgendaItem): boolean {
+	if (a.startMinutes === b.startMinutes) return true;
+	return a.startMinutes < b.endMinutes && b.startMinutes < a.endMinutes;
+}
+
+function buildAgenda(active: DayPlanTodo[], today: string): DayAgenda {
+	const items: AgendaItem[] = active
+		.filter(
+			(todo): todo is DayPlanTodo & { scheduledTime: string } =>
+				Boolean(todo.scheduledTime) && isPartOfToday(todo, today),
+		)
+		.sort(compareTodosBySchedule)
+		.map((todo) => {
+			const startMinutes = scheduledTimeToMinutes(todo.scheduledTime);
+			return {
+				...toItem(todo),
+				scheduledTime: todo.scheduledTime,
+				startMinutes,
+				endMinutes: startMinutes + (todo.estimatedMinutes ?? 0),
+				completed: !isTodoPendingForToday(todo, today),
+				isFocus: todo.focusDate === today,
+				overlapsWith: [],
+			};
+		});
+
+	let conflictCount = 0;
+	const pending = items.filter((item) => !item.completed);
+	for (let i = 0; i < pending.length; i++) {
+		for (let j = i + 1; j < pending.length; j++) {
+			if (!overlaps(pending[i], pending[j])) continue;
+			conflictCount++;
+			pending[i].overlapsWith.push({
+				id: pending[j].id,
+				title: pending[j].title,
+			});
+			pending[j].overlapsWith.push({
+				id: pending[i].id,
+				title: pending[i].title,
+			});
+		}
+	}
+
+	const unscheduled = active
+		.filter((todo) => !todo.scheduledTime && isDueToday(todo, today))
+		.sort((a, b) => {
+			const byFocus =
+				Number(b.focusDate === today) - Number(a.focusDate === today);
+			return byFocus !== 0 ? byFocus : compareTodosBySchedule(a, b);
+		})
+		.map(toItem);
+
+	return {
+		items,
+		unscheduled: {
+			items: unscheduled,
+			estimatedMinutes: unscheduled.reduce(
+				(sum, item) => sum + (item.estimatedMinutes ?? 0),
+				0,
+			),
+		},
+		conflictCount,
+	};
+}
+
+/**
+ * A agenda num instante do dia (`nowMinutes`, minutos desde a meia-noite de São Paulo):
+ * status de cada tarefa, a que está acontecendo, a próxima e os intervalos livres
+ * de agora até o último bloco. Tarefas feitas ou cujo horário passou não ocupam tempo.
+ */
+function agendaAt(agenda: DayAgenda, nowMinutes: number): AgendaMoment {
+	const isNow = (item: AgendaItem) =>
+		item.startMinutes <= nowMinutes &&
+		nowMinutes < Math.max(item.endMinutes, item.startMinutes + 1);
+
+	const pending = agenda.items.filter((item) => !item.completed);
+	const current = pending.find(isNow);
+	const nextItem = pending.find((item) => item.startMinutes > nowMinutes);
+
+	const items = agenda.items.map((item) => {
+		let status: AgendaStatus;
+		if (item.completed) status = "done";
+		else if (isNow(item)) status = "now";
+		else if (item.startMinutes > nowMinutes)
+			status = item === nextItem ? "next" : "later";
+		else status = "passed";
+		return { ...item, status };
+	});
+
+	// Blocos que ainda ocupam tempo, já fundidos quando se sobrepõem.
+	const busy: Array<{ start: number; end: number }> = [];
+	for (const item of pending) {
+		// O horário passou e ela continua pendente: não segura mais o tempo.
+		if (item.startMinutes <= nowMinutes && !isNow(item)) continue;
+		const start = Math.max(item.startMinutes, nowMinutes);
+		const end = Math.max(item.endMinutes, start);
+		const last = busy[busy.length - 1];
+		if (last && start <= last.end) last.end = Math.max(last.end, end);
+		else busy.push({ start, end });
+	}
+
+	const gaps: AgendaGap[] = [];
+	const suggested = new Set<string>();
+	let cursor = nowMinutes;
+	for (const block of busy) {
+		const minutes = block.start - cursor;
+		if (minutes >= MIN_AGENDA_GAP_MINUTES) {
+			const suggestion = agenda.unscheduled.items.find(
+				(item) =>
+					!suggested.has(item.id) &&
+					item.estimatedMinutes !== undefined &&
+					item.estimatedMinutes <= minutes,
+			);
+			if (suggestion) suggested.add(suggestion.id);
+			gaps.push({
+				startMinutes: cursor,
+				endMinutes: block.start,
+				minutes,
+				suggestion,
+			});
+		}
+		cursor = Math.max(cursor, block.end);
+	}
+
+	return {
+		items,
+		current,
+		next: nextItem
+			? {
+					...nextItem,
+					startsInMinutes: nextItem.startMinutes - nowMinutes,
+				}
+			: undefined,
+		gaps,
+	};
 }
 
 function loadStatus(planned: number, available: number): DayLoadStatus {
@@ -187,6 +385,7 @@ function calculate({ todos, today, availableMinutes }: DayPlanInput): DayPlan {
 		overdue,
 		dueSoon,
 		carryOver,
+		agenda: buildAgenda(active, today),
 	};
 }
 
@@ -195,4 +394,4 @@ function canBeFocus(todo: DayPlanTodo, today: string): boolean {
 	return !todo.endedAt && isTodoPendingForToday(todo, today);
 }
 
-export const DayPlanService = { calculate, canBeFocus };
+export const DayPlanService = { calculate, canBeFocus, agendaAt, isDueToday };

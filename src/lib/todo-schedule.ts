@@ -17,7 +17,8 @@ export function scheduledTimeToMinutes(time: string): number {
 	return hours * 60 + minutes;
 }
 
-function minutesToTime(totalMinutes: number): string {
+/** 870 → "14:30"; acima de 1440 volta ao início do dia: 1500 → "01:00". */
+export function minutesToTime(totalMinutes: number): string {
 	const minutesOfDay = totalMinutes % MINUTES_PER_DAY;
 	const hours = Math.floor(minutesOfDay / 60);
 	const minutes = minutesOfDay % 60;

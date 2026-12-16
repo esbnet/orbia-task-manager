@@ -1,3 +1,4 @@
+import { DayPlanService } from "@/domain/services/day-plan-service";
 import { diffDaysBetweenIsoDates } from "@/lib/date-utils";
 import { isTodoPendingForToday } from "@/lib/todo-recurrence";
 import type {
@@ -57,6 +58,32 @@ function isRecurringPending(todo: ReminderTodo, today: string): boolean {
 	);
 }
 
+/** Tarefas com horário que fazem parte de hoje, na ordem do relógio (mesma regra do plano do dia). */
+function agendaForToday(todos: ReminderTodo[], today: string): ReminderTodo[] {
+	return todos
+		.filter(
+			(todo) =>
+				todo.scheduledTime &&
+				!todo.endedAt &&
+				DayPlanService.isDueToday(
+					{
+						id: todo.id,
+						title: todo.title,
+						recurrence: todo.recurrence,
+						recurrenceInterval: todo.recurrenceInterval ?? undefined,
+						lastCompletedDate: todo.lastCompletedDate ?? undefined,
+						startDate: todo.startDate,
+						dueDate: todo.dueDate ?? undefined,
+						focusDate: todo.focusDate ?? undefined,
+					},
+					today,
+				),
+		)
+		.sort((a, b) =>
+			(a.scheduledTime as string).localeCompare(b.scheduledTime as string),
+		);
+}
+
 function describeDeadline(deadline: ReminderDeadline, today: string): string {
 	const days = diffDaysBetweenIsoDates(today, deadline.targetDate);
 	const label = deadline.kind === "goal" ? "meta" : "marco";
@@ -68,7 +95,8 @@ function describeDeadline(deadline: ReminderDeadline, today: string): string {
 
 /**
  * Monta o lembrete do usuário para o momento do dia.
- * Manhã: atrasadas, o que vence hoje, recorrentes do dia, metas e marcos próximos.
+ * Manhã: agenda (tarefas com horário), atrasadas, o que vence hoje e recorrentes do dia
+ * sem horário, metas e marcos próximos.
  * Fim de tarde: o que ainda falta hoje, o que vence amanhã, hábitos sem registro e atrasadas.
  * Devolve null quando não há nada a avisar.
  */
@@ -93,6 +121,20 @@ export function buildReminder(input: ReminderInput): ReminderPayload | null {
 	const url = "/tasks";
 
 	if (slot === "morning") {
+		// Quem tem horário aparece na agenda e não se repete nas linhas de hoje.
+		const agenda = agendaForToday(input.todos, today);
+		const inAgenda = new Set(agenda.map((todo) => todo.id));
+		const outsideAgenda = (todo: ReminderTodo) => !inAgenda.has(todo.id);
+		const dueTodayRest = dueToday.filter(outsideAgenda);
+		const recurringRest = recurring.filter(outsideAgenda);
+
+		if (agenda.length > 0) {
+			lines.push(
+				`🕑 Agenda: ${listTitles(
+					agenda.map((t) => `${t.scheduledTime} ${t.title}`),
+				)}`,
+			);
+		}
 		if (overdue.length > 0) {
 			lines.push(
 				`⚠️ ${line(
@@ -103,23 +145,23 @@ export function buildReminder(input: ReminderInput): ReminderPayload | null {
 				)}`,
 			);
 		}
-		if (dueToday.length > 0) {
+		if (dueTodayRest.length > 0) {
 			lines.push(
 				`📅 ${line(
-					dueToday.length,
+					dueTodayRest.length,
 					"vence hoje",
 					"vencem hoje",
-					dueToday.map((t) => t.title),
+					dueTodayRest.map((t) => t.title),
 				)}`,
 			);
 		}
-		if (recurring.length > 0) {
+		if (recurringRest.length > 0) {
 			lines.push(
 				`🔁 ${line(
-					recurring.length,
+					recurringRest.length,
 					"recorrente para hoje",
 					"recorrentes para hoje",
-					recurring.map((t) => t.title),
+					recurringRest.map((t) => t.title),
 				)}`,
 			);
 		}

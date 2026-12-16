@@ -92,6 +92,8 @@ export class PrismaReminderDataRepository implements ReminderDataRepository {
 				lastCompletedDate: true,
 				dueDate: true,
 				endedAt: true,
+				focusDate: true,
+				scheduledTime: true,
 			},
 		});
 		return todos.map((todo) => ({

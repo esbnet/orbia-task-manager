@@ -31,3 +31,17 @@ export function diffDaysBetweenIsoDates(fromIsoDate: string, toIsoDate: string):
 export function getStartOfTodayInSaoPaulo(now: Date = new Date()): Date {
     return new Date(`${getDateInSaoPaulo(now)}T00:00:00-03:00`);
 }
+
+/** Minutos desde a meia-noite em São Paulo (0 a 1439): 14:30 → 870. */
+export function getNowMinutesInSaoPaulo(now: Date = new Date()): number {
+    const [hours, minutes] = new Intl.DateTimeFormat("en-GB", {
+        timeZone: SAO_PAULO_TIMEZONE,
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+    })
+        .format(now)
+        .split(":")
+        .map(Number);
+    return hours * 60 + minutes;
+}
