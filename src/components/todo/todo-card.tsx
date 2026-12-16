@@ -53,9 +53,11 @@ const statusConfig = {
 	pending: "bg-blue-50/80 dark:bg-blue-900/30 text-blue-700 dark:text-blue-200 border border-blue-200/80 dark:border-blue-700",
 };
 
-function formatOverdueOccurrences(occurrences: number): string {
-	if (occurrences <= 0) return "em dia";
-	return `${occurrences} ${occurrences === 1 ? "ocorrência" : "ocorrências"}`;
+function formatOverdueOccurrences(occurrences: number, isPontual: boolean): string {
+	if (occurrences <= 0) return "Em dia";
+	// Pontual só tem uma ocorrência: o que atrasou foi o prazo.
+	if (isPontual) return "Prazo vencido";
+	return `${occurrences} ${occurrences === 1 ? "ocorrência" : "ocorrências"} em atraso`;
 }
 
 export function TodoCard({
@@ -77,7 +79,10 @@ export function TodoCard({
 	const shouldShow = isPending;
 	const overdueOccurrences = getTodoOverdueOccurrences(todo);
 	const isOverdue = overdueOccurrences > 0;
-	const overdueLabel = formatOverdueOccurrences(overdueOccurrences);
+	const overdueLabel = formatOverdueOccurrences(
+		overdueOccurrences,
+		todo.recurrence === "none",
+	);
 
 	if (!shouldShow) return null;
 
@@ -238,12 +243,12 @@ export function TodoCard({
 						{isOverdue && (
 							<Tooltip>
 								<TooltipTrigger asChild>
-									<span className="inline-flex items-center" aria-label={`Tarefa com ${overdueLabel} em atraso`}>
+									<span className="inline-flex items-center" aria-label={overdueLabel}>
 										<AlertTriangle className="w-3.5 h-3.5 text-red-400 dark:text-red-500" />
 									</span>
 								</TooltipTrigger>
 								<TooltipContent side="top" align="start" className="max-w-60">
-									{overdueLabel} em atraso
+									{overdueLabel}
 								</TooltipContent>
 							</Tooltip>
 						)}

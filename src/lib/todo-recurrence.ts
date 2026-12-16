@@ -7,6 +7,8 @@ export interface TodoRecurrenceLike {
     recurrenceInterval?: number;
     lastCompletedDate?: string;
     startDate?: Date | string;
+    /** Prazo (AAAA-MM-DD) das tarefas pontuais. */
+    dueDate?: string | null;
     todoType?: TodoTypeLike;
 }
 
@@ -130,12 +132,14 @@ export function getTodoOverdueOccurrences(
     todo: TodoRecurrenceLike,
     todayIso: string = getTodayDateInSaoPaulo(),
 ): number {
+    // Pontual atrasa pelo prazo, como no plano do dia: sem prazo, nunca atrasa.
+    if (todo.recurrence === "none") {
+        if (todo.lastCompletedDate || !todo.dueDate) return 0;
+        return todo.dueDate < todayIso ? 1 : 0;
+    }
+
     const nextDueIso = getNextDueDateIso(todo);
     if (!nextDueIso || todayIso <= nextDueIso) return 0;
-
-    if (todo.recurrence === "none") {
-        return 1;
-    }
 
     // Tarefas recorrentes sem lastCompletedDate não possuem histórico de conclusão:
     // podem ser novas ou ter sido reabertas pelo início de um novo período.
