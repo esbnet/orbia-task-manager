@@ -10,6 +10,7 @@ import {
 	type AgendaStatus,
 	type DayAgenda,
 	DayPlanService,
+	type WorkdayWindow,
 } from "@/domain/services/day-plan-service";
 import { useNowMinutes } from "@/hooks/use-now-minutes";
 import { getTodayDateInSaoPaulo } from "@/lib/date-utils";
@@ -20,6 +21,8 @@ interface DayPlanAgendaProps {
 	agenda: DayAgenda;
 	/** Dia do plano (AAAA-MM-DD). Fora de hoje, a agenda aparece sem status de horário. */
 	date: string;
+	/** Janela do dia: limita os intervalos livres. */
+	workday: WorkdayWindow | null;
 	onComplete: (id: string) => void;
 	disabled: boolean;
 }
@@ -188,6 +191,7 @@ function GapRow({ gap }: { gap: AgendaGap }) {
 export function DayPlanAgenda({
 	agenda,
 	date,
+	workday,
 	onComplete,
 	disabled,
 }: DayPlanAgendaProps) {
@@ -195,7 +199,7 @@ export function DayPlanAgenda({
 	const isToday = date === getTodayDateInSaoPaulo();
 	const moment =
 		nowMinutes !== null && isToday
-			? DayPlanService.agendaAt(agenda, nowMinutes)
+			? DayPlanService.agendaAt(agenda, nowMinutes, workday)
 			: null;
 	const { unscheduled } = agenda;
 

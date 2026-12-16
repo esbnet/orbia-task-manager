@@ -8,6 +8,9 @@ export type UpdateUserConfigInput = {
 	notifications?: boolean;
 	timezone?: string;
 	dailyAvailableMinutes?: number;
+	/** undefined mantém; null tira a janela do dia. */
+	workdayStart?: string | null;
+	workdayEnd?: string | null;
 };
 
 export type UpdateUserConfigOutput = {
@@ -20,6 +23,8 @@ export type UpdateUserConfigOutput = {
 		notifications: boolean;
 		timezone: string;
 		dailyAvailableMinutes: number;
+		workdayStart?: string | null;
+		workdayEnd?: string | null;
 		createdAt: Date;
 		updatedAt: Date;
 	};

@@ -1,6 +1,7 @@
 import { diffDaysBetweenIsoDates } from "@/lib/date-utils";
 import {
 	compareTodosBySchedule,
+	isValidScheduledTime,
 	scheduledTimeToMinutes,
 } from "@/lib/todo-schedule";
 import {
@@ -69,6 +70,8 @@ export interface DayPlan {
 	/** Foco de um dia anterior que continua pendente: mover para hoje ou tirar do foco. */
 	carryOver: Array<DayPlanItem & { focusDate: string }>;
 	agenda: DayAgenda;
+	/** Janela do dia do usuário; null quando não configurada. */
+	workday: WorkdayWindow | null;
 }
 
 /** Tarefa com horário que faz parte de hoje. Minutos contados da meia-noite de hoje. */
@@ -121,11 +124,38 @@ export interface AgendaMoment {
 /** Intervalos livres menores que isto não aparecem. */
 export const MIN_AGENDA_GAP_MINUTES = 15;
 
+/** Janela do dia (HH:MM, São Paulo), configurada pelo usuário. */
+export interface Workday {
+	start: string;
+	end: string;
+}
+
+/** Janela do dia em minutos desde a meia-noite. */
+export interface WorkdayWindow extends Workday {
+	startMinutes: number;
+	endMinutes: number;
+}
+
+/** Menor janela do dia aceita. */
+export const MIN_WORKDAY_MINUTES = 30;
+
+/** Quanto resta da janela do dia contra o que ainda falta fazer. */
+export interface DayRemaining {
+	/** Fim da janela (HH:MM). */
+	end: string;
+	/** Minutos entre agora (ou o início da janela, se ainda não começou) e o fim. */
+	minutesLeft: number;
+	/** Estimativas das tarefas de hoje ainda pendentes. */
+	pendingMinutes: number;
+	status: DayLoadStatus;
+}
+
 export interface DayPlanInput {
 	todos: DayPlanTodo[];
 	/** Dia do plano, AAAA-MM-DD (São Paulo). */
 	today: string;
 	availableMinutes: number;
+	workday?: Workday | null;
 }
 
 const toItem = (todo: DayPlanTodo): DayPlanItem => ({
@@ -231,10 +261,16 @@ function buildAgenda(active: DayPlanTodo[], today: string): DayAgenda {
 
 /**
  * A agenda num instante do dia (`nowMinutes`, minutos desde a meia-noite de São Paulo):
- * status de cada tarefa, a que está acontecendo, a próxima e os intervalos livres
- * de agora até o último bloco. Tarefas feitas ou cujo horário passou não ocupam tempo.
+ * status de cada tarefa, a que está acontecendo, a próxima e os intervalos livres.
+ * Sem janela do dia, os intervalos vão de agora até o último bloco. Com janela, começam
+ * no início dela (ou agora, se já começou) e vão até o fim dela, incluindo o tempo depois
+ * do último bloco. Tarefas feitas ou cujo horário passou não ocupam tempo.
  */
-function agendaAt(agenda: DayAgenda, nowMinutes: number): AgendaMoment {
+function agendaAt(
+	agenda: DayAgenda,
+	nowMinutes: number,
+	workday: WorkdayWindow | null = null,
+): AgendaMoment {
 	const isNow = (item: AgendaItem) =>
 		item.startMinutes <= nowMinutes &&
 		nowMinutes < Math.max(item.endMinutes, item.startMinutes + 1);
@@ -267,26 +303,27 @@ function agendaAt(agenda: DayAgenda, nowMinutes: number): AgendaMoment {
 
 	const gaps: AgendaGap[] = [];
 	const suggested = new Set<string>();
-	let cursor = nowMinutes;
+	const addGap = (startMinutes: number, endMinutes: number) => {
+		const minutes = endMinutes - startMinutes;
+		if (minutes < MIN_AGENDA_GAP_MINUTES) return;
+		const suggestion = agenda.unscheduled.items.find(
+			(item) =>
+				!suggested.has(item.id) &&
+				item.estimatedMinutes !== undefined &&
+				item.estimatedMinutes <= minutes,
+		);
+		if (suggestion) suggested.add(suggestion.id);
+		gaps.push({ startMinutes, endMinutes, minutes, suggestion });
+	};
+
+	const windowEnd = workday?.endMinutes ?? Number.POSITIVE_INFINITY;
+	let cursor = Math.max(nowMinutes, workday?.startMinutes ?? nowMinutes);
 	for (const block of busy) {
-		const minutes = block.start - cursor;
-		if (minutes >= MIN_AGENDA_GAP_MINUTES) {
-			const suggestion = agenda.unscheduled.items.find(
-				(item) =>
-					!suggested.has(item.id) &&
-					item.estimatedMinutes !== undefined &&
-					item.estimatedMinutes <= minutes,
-			);
-			if (suggestion) suggested.add(suggestion.id);
-			gaps.push({
-				startMinutes: cursor,
-				endMinutes: block.start,
-				minutes,
-				suggestion,
-			});
-		}
+		if (block.start >= windowEnd) break;
+		addGap(cursor, block.start);
 		cursor = Math.max(cursor, block.end);
 	}
+	if (workday) addGap(cursor, workday.endMinutes);
 
 	return {
 		items,
@@ -307,7 +344,66 @@ function loadStatus(planned: number, available: number): DayLoadStatus {
 	return "folgado";
 }
 
-function calculate({ todos, today, availableMinutes }: DayPlanInput): DayPlan {
+function toWindow(workday: Workday | null | undefined): WorkdayWindow | null {
+	if (!workday) return null;
+	return {
+		...workday,
+		startMinutes: scheduledTimeToMinutes(workday.start),
+		endMinutes: scheduledTimeToMinutes(workday.end),
+	};
+}
+
+/**
+ * Valida a janela do dia vinda da configuração: as duas pontas juntas (ou as duas null,
+ * para tirar a janela), no formato HH:MM, com o fim ao menos 30 min depois do início.
+ * Devolve a mensagem de erro, ou null quando é válida.
+ */
+function validateWorkday(start: unknown, end: unknown): string | null {
+	if (start === null && end === null) return null;
+	if (
+		start === undefined ||
+		end === undefined ||
+		start === null ||
+		end === null
+	)
+		return "Informe o início e o fim do dia, ou nenhum dos dois";
+	if (!isValidScheduledTime(start) || !isValidScheduledTime(end))
+		return "Use o formato HH:MM para o início e o fim do dia";
+	if (
+		scheduledTimeToMinutes(end) - scheduledTimeToMinutes(start) <
+		MIN_WORKDAY_MINUTES
+	)
+		return `O fim do dia precisa ser ao menos ${MIN_WORKDAY_MINUTES} min depois do início`;
+	return null;
+}
+
+/**
+ * Quanto resta da janela do dia agora, contra as estimativas do que ainda falta hoje.
+ * null sem janela configurada.
+ */
+function remainingAt(
+	plan: Pick<DayPlan, "workday" | "load">,
+	nowMinutes: number,
+): DayRemaining | null {
+	const { workday } = plan;
+	if (!workday) return null;
+	const from = Math.max(nowMinutes, workday.startMinutes);
+	const minutesLeft = Math.max(0, workday.endMinutes - from);
+	const pendingMinutes = plan.load.plannedMinutes;
+	return {
+		end: workday.end,
+		minutesLeft,
+		pendingMinutes,
+		status: loadStatus(pendingMinutes, minutesLeft),
+	};
+}
+
+function calculate({
+	todos,
+	today,
+	availableMinutes,
+	workday,
+}: DayPlanInput): DayPlan {
 	const active = todos.filter((todo) => !todo.endedAt);
 
 	const focus = active
@@ -386,6 +482,7 @@ function calculate({ todos, today, availableMinutes }: DayPlanInput): DayPlan {
 		dueSoon,
 		carryOver,
 		agenda: buildAgenda(active, today),
+		workday: toWindow(workday),
 	};
 }
 
@@ -394,4 +491,11 @@ function canBeFocus(todo: DayPlanTodo, today: string): boolean {
 	return !todo.endedAt && isTodoPendingForToday(todo, today);
 }
 
-export const DayPlanService = { calculate, canBeFocus, agendaAt, isDueToday };
+export const DayPlanService = {
+	calculate,
+	canBeFocus,
+	agendaAt,
+	isDueToday,
+	remainingAt,
+	validateWorkday,
+};

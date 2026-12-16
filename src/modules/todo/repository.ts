@@ -6,6 +6,10 @@ export interface TodoLogCreateData {
     difficulty: string;
     tags: string[];
     completedAt: Date;
+    /** Horário planejado no momento da conclusão (HH:MM). */
+    scheduledTime?: string;
+    /** Duração estimada no momento da conclusão. */
+    estimatedMinutes?: number;
 }
 
 export interface TodoLog {

@@ -15,6 +15,8 @@ export class PrismaUserConfigRepository implements UserConfigRepository {
 				notifications: true,
 				timezone: true,
 				dailyAvailableMinutes: true,
+				workdayStart: true,
+				workdayEnd: true,
 				createdAt: true,
 				updatedAt: true,
 			},
@@ -32,6 +34,8 @@ export class PrismaUserConfigRepository implements UserConfigRepository {
 				notifications: data.notifications,
 				timezone: data.timezone,
 				dailyAvailableMinutes: data.dailyAvailableMinutes,
+				workdayStart: data.workdayStart ?? null,
+				workdayEnd: data.workdayEnd ?? null,
 			},
 		});
 		return this.toDomain(config);
@@ -47,6 +51,8 @@ export class PrismaUserConfigRepository implements UserConfigRepository {
 				notifications: config.notifications,
 				timezone: config.timezone,
 				dailyAvailableMinutes: config.dailyAvailableMinutes,
+				workdayStart: config.workdayStart,
+				workdayEnd: config.workdayEnd,
 			},
 		});
 		return this.toDomain(updated);
@@ -80,6 +86,9 @@ export class PrismaUserConfigRepository implements UserConfigRepository {
 				notifications: configData.notifications,
 				timezone: configData.timezone,
 				dailyAvailableMinutes: configData.dailyAvailableMinutes,
+				// undefined mantém; null limpa.
+				workdayStart: configData.workdayStart,
+				workdayEnd: configData.workdayEnd,
 			},
 			create: {
 				userId,
@@ -89,6 +98,8 @@ export class PrismaUserConfigRepository implements UserConfigRepository {
 				notifications: configData.notifications ?? true,
 				timezone: configData.timezone || "America/Sao_Paulo",
 				dailyAvailableMinutes: configData.dailyAvailableMinutes,
+				workdayStart: configData.workdayStart ?? null,
+				workdayEnd: configData.workdayEnd ?? null,
 			},
 		});
 		return this.toDomain(config);
@@ -107,6 +118,8 @@ export class PrismaUserConfigRepository implements UserConfigRepository {
 		notifications: boolean;
 		timezone: string;
 		dailyAvailableMinutes: number;
+		workdayStart?: string | null;
+		workdayEnd?: string | null;
 		createdAt: Date;
 		updatedAt: Date;
 	}): UserConfig {
@@ -119,6 +132,8 @@ export class PrismaUserConfigRepository implements UserConfigRepository {
 			notifications: config.notifications,
 			timezone: config.timezone,
 			dailyAvailableMinutes: config.dailyAvailableMinutes,
+			workdayStart: config.workdayStart ?? null,
+			workdayEnd: config.workdayEnd ?? null,
 			createdAt: config.createdAt,
 			updatedAt: config.updatedAt,
 		};

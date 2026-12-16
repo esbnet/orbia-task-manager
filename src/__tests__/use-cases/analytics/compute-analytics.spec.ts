@@ -5,7 +5,9 @@ import type {
 	AnalyticsTodo,
 } from "@/modules/analytics/types";
 import {
+	buildSuggestions,
 	computeAnalytics,
+	computeSchedule,
 	currentStreak,
 	expectedOccurrences,
 	longestStreak,
@@ -354,5 +356,94 @@ describe("sequências e ocorrências", () => {
 				false,
 			),
 		).toBe(3);
+	});
+});
+
+describe("horário planejado contra o real", () => {
+	const planned = (
+		scheduledTime: string | null,
+		completedAt: Date,
+		estimatedMinutes: number | null = null,
+	) => ({
+		todoId: "t1",
+		title: "Tarefa",
+		completedAt,
+		tags: [],
+		scheduledTime,
+		estimatedMinutes,
+	});
+
+	it("conta no horário até 15 min depois do fim do bloco, inclusive antes do início", () => {
+		const schedule = computeSchedule([
+			planned("14:00", at("2026-12-15", "13:00")),
+			planned("14:00", at("2026-12-15", "15:15"), 60),
+			planned("14:00", at("2026-12-15", "15:16"), 60),
+			planned("14:00", at("2026-12-15", "16:00")),
+			planned(null, at("2026-12-15", "23:00")),
+		]);
+
+		expect(schedule).toMatchObject({
+			withTime: 4,
+			onTime: 2,
+			rate: 50,
+			typicalDelayMinutes: 68,
+		});
+	});
+
+	it("separa por período do horário planejado", () => {
+		const schedule = computeSchedule([
+			planned("08:00", at("2026-12-15", "08:10")),
+			planned("11:59", at("2026-12-15", "12:00")),
+			planned("12:00", at("2026-12-15", "13:00")),
+			planned("19:00", at("2026-12-15", "19:05")),
+		]);
+
+		expect(schedule.byPeriod).toEqual([
+			{ period: "manhã", planned: 2, onTime: 2, rate: 100 },
+			{ period: "tarde", planned: 1, onTime: 0, rate: 0 },
+			{ period: "noite", planned: 1, onTime: 1, rate: 100 },
+		]);
+		expect(computeSchedule([]).rate).toBeNull();
+		expect(computeSchedule([]).typicalDelayMinutes).toBeNull();
+	});
+
+	it("entra no retrato só com conclusões do período e sugere folga quando atrasa muito", () => {
+		const morningOnTime = ["2026-12-14", "2026-12-15", "2026-12-16"].map(
+			(date) => planned("08:00", at(date, "08:05")),
+		);
+		const afternoonLate = ["2026-12-14", "2026-12-15", "2026-12-16"].map(
+			(date) => planned("14:00", at(date, "15:00"), 30),
+		);
+		const lateMore = ["2026-12-13", "2026-12-12"].map((date) =>
+			planned("15:00", at(date, "16:00")),
+		);
+		const outOfRange = planned("14:00", at("2026-11-01", "20:00"));
+
+		const snapshot = computeAnalytics(
+			input({
+				todos: [todo()],
+				todoLogs: [
+					...morningOnTime,
+					...afternoonLate,
+					...lateMore,
+					outOfRange,
+				],
+			}),
+		);
+
+		expect(snapshot.schedule).toMatchObject({
+			withTime: 8,
+			onTime: 3,
+			rate: 38,
+		});
+		const suggestion = buildSuggestions(snapshot).find(
+			(s) => s.id === "schedule-slipping",
+		);
+		expect(suggestion?.title).toBe(
+			"Só 38% das tarefas com horário saíram no horário",
+		);
+		expect(suggestion?.detail).toContain(
+			"As marcadas à tarde atrasam mais (0% no horário, contra 100% de manhã).",
+		);
 	});
 });

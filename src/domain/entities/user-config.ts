@@ -12,6 +12,10 @@ export interface UserConfig {
 	timezone: string;
 	/** Tempo livre por dia para tarefas, em minutos (plano do dia). */
 	dailyAvailableMinutes: number;
+	/** Início da janela do dia (HH:MM, São Paulo); null sem janela. */
+	workdayStart?: string | null;
+	/** Fim da janela do dia (HH:MM, São Paulo); null sem janela. */
+	workdayEnd?: string | null;
 	createdAt: Date;
 	updatedAt: Date;
 }

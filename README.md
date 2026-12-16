@@ -26,6 +26,8 @@
 - ✅ Horário opcional nas tarefas: com a duração estimada vira um bloco (14:00–15:30); tarefas com horário aparecem primeiro, em ordem cronológica
 - ✅ Agenda do dia: o que está acontecendo agora ou a próxima tarefa, horários que passaram, blocos sobrepostos e intervalos livres com sugestão de tarefa que cabe; o lembrete da manhã abre com a agenda
 - ✅ Aviso push 10 min antes do horário das tarefas com hora marcada
+- ✅ Início e fim do dia (opcional): mostra quanto tempo resta contra o que falta fazer e limita os intervalos livres da agenda
+- ✅ Analytics do horário planejado: quanto sai no horário, atraso típico e comparação entre manhã, tarde e noite
 - ✅ Marcar como concluída com log de histórico
 - ✅ Sistema de prioridades
 - ✅ Controle de conclusão

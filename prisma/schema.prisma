@@ -118,6 +118,8 @@ model TodoLog {
     difficulty  String
     tags        String[]
     completedAt DateTime @default(now())
+    scheduledTime    String? // Horário planejado quando foi concluída (HH:MM)
+    estimatedMinutes Int? // Duração estimada quando foi concluída
 
     todo Todo @relation(fields: [todoId], references: [id], onDelete: Cascade)
 
@@ -208,6 +210,8 @@ model UserConfig {
     notifications Boolean  @default(true) // notificações habilitadas
     timezone      String   @default("America/Sao_Paulo")
     dailyAvailableMinutes Int @default(240) // Tempo livre por dia para tarefas (plano do dia)
+    workdayStart  String? // Início da janela do dia (HH:MM, São Paulo); null sem janela
+    workdayEnd    String? // Fim da janela do dia (HH:MM, São Paulo); null sem janela
     createdAt     DateTime @default(now())
     updatedAt     DateTime @updatedAt
 

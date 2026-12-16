@@ -41,6 +41,7 @@ import type {
 	GoalItem,
 	Suggestion,
 } from "@/modules/analytics/types";
+import { SCHEDULE_TOLERANCE_MINUTES } from "@/modules/analytics/types";
 
 const RANGES: Array<{
 	value: AnalyticsRange;
@@ -483,7 +484,7 @@ function OverviewTab({
 }
 
 function TasksTab({ data }: { data: AnalyticsSnapshot }) {
-	const { recurring, punctuality, tags } = data;
+	const { recurring, punctuality, schedule, tags } = data;
 	return (
 		<div className="gap-4 grid lg:grid-cols-2">
 			<Panel
@@ -562,6 +563,68 @@ function TasksTab({ data }: { data: AnalyticsSnapshot }) {
 								</li>
 							))}
 						</ul>
+					)}
+				</Panel>
+
+				<Panel
+					title="Horário planejado"
+					icon={<Clock className="size-4" />}
+				>
+					{schedule.rate === null ? (
+						<Empty>
+							Nenhuma tarefa com horário concluída no período. Dê
+							um horário às tarefas para comparar o planejado com
+							o real.
+						</Empty>
+					) : (
+						<>
+							<div className="gap-3 grid grid-cols-2">
+								<div>
+									<p className="font-bold text-2xl">
+										{schedule.rate}%
+									</p>
+									<p className="text-muted-foreground text-xs">
+										no horário ({schedule.onTime} de{" "}
+										{schedule.withTime}), até{" "}
+										{SCHEDULE_TOLERANCE_MINUTES} min depois
+										do fim do bloco
+									</p>
+								</div>
+								<div>
+									<p className="font-bold text-2xl">
+										{schedule.typicalDelayMinutes !== null
+											? formatMinutes(
+													schedule.typicalDelayMinutes,
+												)
+											: "—"}
+									</p>
+									<p className="text-muted-foreground text-xs">
+										atraso típico quando passa do horário
+									</p>
+								</div>
+							</div>
+							<ul className="flex flex-col gap-3">
+								{schedule.byPeriod
+									.filter((item) => item.rate !== null)
+									.map((item) => (
+										<li
+											key={item.period}
+											className="flex flex-col gap-1"
+										>
+											<div className="flex justify-between gap-2 text-sm">
+												<span className="capitalize">
+													{item.period}
+												</span>
+												<span className="text-muted-foreground tabular-nums">
+													{item.onTime}/{item.planned}{" "}
+													· {item.rate}%
+												</span>
+											</div>
+											<RateBar value={item.rate ?? 0} />
+										</li>
+									))}
+							</ul>
+						</>
 					)}
 				</Panel>
 

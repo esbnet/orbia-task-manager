@@ -1,17 +1,25 @@
-import { diffDaysBetweenIsoDates, getDateInSaoPaulo } from "@/lib/date-utils";
+import {
+	diffDaysBetweenIsoDates,
+	getDateInSaoPaulo,
+	getNowMinutesInSaoPaulo,
+} from "@/lib/date-utils";
+import { formatMinutes } from "@/lib/day-plan-display";
 import { estimateTodoMinutes } from "@/lib/todo-estimate";
 import { isTodoScheduledOn } from "@/lib/todo-recurrence";
+import { scheduledTimeToMinutes } from "@/lib/todo-schedule";
 import type {
 	AnalyticsGoal,
 	AnalyticsInput,
 	AnalyticsSnapshot,
 	AnalyticsTodo,
+	AnalyticsTodoLog,
+	DayPeriod,
 	GoalItem,
 	HabitItem,
 	RecurringItem,
 	Suggestion,
 } from "./types";
-import { RANGE_DAYS } from "./types";
+import { RANGE_DAYS, SCHEDULE_TOLERANCE_MINUTES } from "./types";
 
 const WEEKDAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const WEEKDAYS_LONG = [
@@ -133,6 +141,72 @@ export function expectedOccurrences(
 }
 
 // ---------- Cálculo principal ----------
+
+const DAY_PERIODS: DayPeriod[] = ["manhã", "tarde", "noite"];
+
+/** "As marcadas de manhã", "à tarde", "à noite". */
+const PERIOD_PHRASE: Record<DayPeriod, string> = {
+	manhã: "de manhã",
+	tarde: "à tarde",
+	noite: "à noite",
+};
+
+function dayPeriodOf(minutes: number): DayPeriod {
+	if (minutes < 12 * 60) return "manhã";
+	if (minutes < 18 * 60) return "tarde";
+	return "noite";
+}
+
+function median(values: number[]): number | null {
+	if (values.length === 0) return null;
+	const sorted = [...values].sort((a, b) => a - b);
+	const middle = Math.floor(sorted.length / 2);
+	return sorted.length % 2
+		? sorted[middle]
+		: Math.round((sorted[middle - 1] + sorted[middle]) / 2);
+}
+
+/**
+ * Horário planejado contra o real. Compara a hora do dia da conclusão com o fim do bloco
+ * (início + duração estimada) planejado naquele momento. Concluir antes conta como no horário.
+ */
+export function computeSchedule(
+	logs: AnalyticsTodoLog[],
+): AnalyticsSnapshot["schedule"] {
+	const planned = logs.flatMap((log) => {
+		if (!log.scheduledTime) return [];
+		const start = scheduledTimeToMinutes(log.scheduledTime);
+		const end = start + (log.estimatedMinutes ?? 0);
+		const delay = getNowMinutesInSaoPaulo(log.completedAt) - end;
+		return [
+			{
+				period: dayPeriodOf(start),
+				onTime: delay <= SCHEDULE_TOLERANCE_MINUTES,
+				delay,
+			},
+		];
+	});
+	const onTime = planned.filter((item) => item.onTime).length;
+
+	return {
+		withTime: planned.length,
+		onTime,
+		rate: planned.length ? percent(onTime, planned.length) : null,
+		typicalDelayMinutes: median(
+			planned.filter((item) => !item.onTime).map((item) => item.delay),
+		),
+		byPeriod: DAY_PERIODS.map((period) => {
+			const items = planned.filter((item) => item.period === period);
+			const done = items.filter((item) => item.onTime).length;
+			return {
+				period,
+				planned: items.length,
+				onTime: done,
+				rate: items.length ? percent(done, items.length) : null,
+			};
+		}),
+	};
+}
 
 export function computeAnalytics(input: AnalyticsInput): AnalyticsSnapshot {
 	const days = RANGE_DAYS[input.range];
@@ -447,6 +521,11 @@ export function computeAnalytics(input: AnalyticsInput): AnalyticsSnapshot {
 					: null,
 			overdue,
 		},
+		schedule: computeSchedule(
+			input.todoLogs.filter((log) =>
+				inRange(getDateInSaoPaulo(log.completedAt)),
+			),
+		),
 		habits: {
 			acquireScore: average(
 				habitItems
@@ -530,8 +609,16 @@ const LEVEL_ORDER = { alta: 0, media: 1, baixa: 2 } as const;
  * Cada regra só dispara com dados suficientes para não sugerir no escuro.
  */
 export function buildSuggestions(snapshot: AnalyticsSnapshot): Suggestion[] {
-	const { summary, recurring, punctuality, habits, goals, time, patterns } =
-		snapshot;
+	const {
+		summary,
+		recurring,
+		punctuality,
+		schedule,
+		habits,
+		goals,
+		time,
+		patterns,
+	} = snapshot;
 	const suggestions: Suggestion[] = [];
 	const board = { label: "Abrir quadro", href: "/tasks" };
 
@@ -650,6 +737,35 @@ export function buildSuggestions(snapshot: AnalyticsSnapshot): Suggestion[] {
 			level: "media",
 			title: `Só ${punctuality.rate}% das tarefas com prazo saíram no prazo`,
 			detail: "Defina prazos com folga e informe o tempo estimado: o plano do dia avisa quando o dia fica cheio.",
+		});
+	}
+
+	if (
+		schedule.rate !== null &&
+		schedule.withTime >= 5 &&
+		schedule.rate < 60
+	) {
+		const ranked = schedule.byPeriod
+			.filter((item) => item.rate !== null && item.planned >= 3)
+			.sort((a, b) => (b.rate ?? 0) - (a.rate ?? 0));
+		const best = ranked[0];
+		const worst = ranked[ranked.length - 1];
+		const delay =
+			schedule.typicalDelayMinutes !== null
+				? `Quando atrasam, costumam terminar ${formatMinutes(schedule.typicalDelayMinutes)} depois do fim do bloco. `
+				: "";
+		const periods =
+			best &&
+			worst &&
+			best !== worst &&
+			(best.rate ?? 0) > (worst.rate ?? 0)
+				? `As marcadas ${PERIOD_PHRASE[worst.period]} atrasam mais (${worst.rate}% no horário, contra ${best.rate}% ${PERIOD_PHRASE[best.period]}). `
+				: "";
+		suggestions.push({
+			id: "schedule-slipping",
+			level: "media",
+			title: `Só ${schedule.rate}% das tarefas com horário saíram no horário`,
+			detail: `${delay}${periods}Estime com mais folga ou deixe um intervalo livre depois dos blocos mais longos.`,
 		});
 	}
 

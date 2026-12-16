@@ -14,6 +14,8 @@ export type GetUserConfigOutput = {
 		notifications: boolean;
 		timezone: string;
 		dailyAvailableMinutes: number;
+		workdayStart?: string | null;
+		workdayEnd?: string | null;
 		createdAt: Date;
 		updatedAt: Date;
 	} | null;

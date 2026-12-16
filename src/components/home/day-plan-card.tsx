@@ -30,6 +30,7 @@ import {
 } from "@/hooks/use-day-plan";
 import { useTodos } from "@/hooks/use-todos";
 import { DayPlanAgenda } from "./day-plan-agenda";
+import { DayPlanWorkday } from "./day-plan-workday";
 import { formatMinutes, loadDisplay } from "@/lib/day-plan-display";
 import { formatTimeBlock } from "@/lib/todo-schedule";
 import { playAppSound } from "@/lib/sounds";
@@ -247,6 +248,7 @@ export function DayPlanCard() {
 				<DayPlanAgenda
 					agenda={plan.agenda}
 					date={plan.date}
+					workday={plan.workday}
 					onComplete={handleComplete}
 					disabled={isBusy}
 				/>
@@ -351,6 +353,7 @@ export function DayPlanCard() {
 							</span>
 						)}
 					</div>
+					<DayPlanWorkday plan={plan} disabled={isBusy} />
 				</section>
 
 				{/* Prazos */}

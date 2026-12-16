@@ -6,6 +6,13 @@
 
 const MINUTES_PER_DAY = 24 * 60;
 
+const SCHEDULED_TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** "HH:MM" de 00:00 a 23:59. */
+export function isValidScheduledTime(value: unknown): value is string {
+	return typeof value === "string" && SCHEDULED_TIME_PATTERN.test(value);
+}
+
 interface SchedulableTodo {
 	scheduledTime?: string | null;
 	order?: number;

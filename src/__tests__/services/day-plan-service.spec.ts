@@ -243,7 +243,12 @@ describe("agenda do dia", () => {
 		]);
 
 		expect(
-			agenda.items.map((i) => [i.title, i.completed, i.startMinutes, i.endMinutes]),
+			agenda.items.map((i) => [
+				i.title,
+				i.completed,
+				i.startMinutes,
+				i.endMinutes,
+			]),
 		).toEqual([
 			["Academia", false, at("07:00"), at("07:00")],
 			["Ligar", true, at("09:00"), at("09:00")],
@@ -266,7 +271,10 @@ describe("agenda do dia", () => {
 		]);
 
 		const overlaps = Object.fromEntries(
-			agenda.items.map((i) => [i.title, i.overlapsWith.map((o) => o.title)]),
+			agenda.items.map((i) => [
+				i.title,
+				i.overlapsWith.map((o) => o.title),
+			]),
 		);
 		expect(overlaps).toEqual({
 			A: ["B"],
@@ -283,7 +291,12 @@ describe("agenda do dia", () => {
 		const { agenda } = plan([
 			daily({ title: "Rotina", estimatedMinutes: 20, order: 1 }),
 			pontual({ title: "Foco", focusDate: TODAY, order: 2 }),
-			pontual({ title: "Vence", dueDate: TODAY, estimatedMinutes: 40, order: 0 }),
+			pontual({
+				title: "Vence",
+				dueDate: TODAY,
+				estimatedMinutes: 40,
+				order: 0,
+			}),
 			pontual({ title: "Espera" }),
 			daily({ title: "Com horário", scheduledTime: "10:00" }),
 		]);
@@ -298,11 +311,31 @@ describe("agenda do dia", () => {
 
 	describe("agendaAt", () => {
 		const agenda = plan([
-			daily({ title: "Feita", scheduledTime: "07:00", lastCompletedDate: TODAY }),
-			daily({ title: "Passou", scheduledTime: "08:00", estimatedMinutes: 30 }),
-			daily({ title: "Agora", scheduledTime: "09:00", estimatedMinutes: 60 }),
-			daily({ title: "Próxima", scheduledTime: "11:00", estimatedMinutes: 30 }),
-			daily({ title: "Depois", scheduledTime: "11:20", estimatedMinutes: 40 }),
+			daily({
+				title: "Feita",
+				scheduledTime: "07:00",
+				lastCompletedDate: TODAY,
+			}),
+			daily({
+				title: "Passou",
+				scheduledTime: "08:00",
+				estimatedMinutes: 30,
+			}),
+			daily({
+				title: "Agora",
+				scheduledTime: "09:00",
+				estimatedMinutes: 60,
+			}),
+			daily({
+				title: "Próxima",
+				scheduledTime: "11:00",
+				estimatedMinutes: 30,
+			}),
+			daily({
+				title: "Depois",
+				scheduledTime: "11:20",
+				estimatedMinutes: 40,
+			}),
 			daily({ title: "Tarde", scheduledTime: "15:00" }),
 			daily({ title: "Cabe 90", estimatedMinutes: 90, order: 1 }),
 			daily({ title: "Cabe 30", estimatedMinutes: 30, order: 2 }),
@@ -368,8 +401,121 @@ describe("agenda do dia", () => {
 				DayPlanService.agendaAt(agenda, at("15:00")).current?.title,
 			).toBe("Tarde");
 			expect(
-				DayPlanService.agendaAt(agenda, at("15:01")).items.at(-1)?.status,
+				DayPlanService.agendaAt(agenda, at("15:01")).items.at(-1)
+					?.status,
 			).toBe("passed");
 		});
+	});
+});
+
+describe("janela do dia", () => {
+	const at = (time: string) => {
+		const [h, m] = time.split(":").map(Number);
+		return h * 60 + m;
+	};
+	const workday = { start: "09:00", end: "18:00" };
+
+	it("converte a janela para minutos e fica null sem configuração", () => {
+		expect(plan([]).workday).toBeNull();
+		expect(
+			DayPlanService.calculate({
+				todos: [],
+				today: TODAY,
+				availableMinutes: 240,
+				workday,
+			}).workday,
+		).toEqual({
+			start: "09:00",
+			end: "18:00",
+			startMinutes: at("09:00"),
+			endMinutes: at("18:00"),
+		});
+	});
+
+	it("valida as duas pontas juntas, o formato e a duração mínima", () => {
+		const { validateWorkday } = DayPlanService;
+		expect(validateWorkday("09:00", "18:00")).toBeNull();
+		expect(validateWorkday(null, null)).toBeNull();
+		expect(validateWorkday("09:00", null)).toMatch(/início e o fim/);
+		expect(validateWorkday(undefined, "18:00")).toMatch(/início e o fim/);
+		expect(validateWorkday("9:00", "18:00")).toMatch(/HH:MM/);
+		expect(validateWorkday("18:00", "09:00")).toMatch(/30 min/);
+		expect(validateWorkday("09:00", "09:20")).toMatch(/30 min/);
+	});
+
+	it("compara o que resta da janela com o que falta fazer", () => {
+		const result = DayPlanService.calculate({
+			todos: [
+				daily({ title: "A", estimatedMinutes: 120 }),
+				daily({ title: "B", estimatedMinutes: 60 }),
+			],
+			today: TODAY,
+			availableMinutes: 240,
+			workday,
+		});
+
+		expect(DayPlanService.remainingAt(result, at("07:00"))).toEqual({
+			end: "18:00",
+			minutesLeft: 540,
+			pendingMinutes: 180,
+			status: "folgado",
+		});
+		expect(DayPlanService.remainingAt(result, at("15:00"))).toMatchObject({
+			minutesLeft: 180,
+			status: "cheio",
+		});
+		expect(DayPlanService.remainingAt(result, at("16:30"))).toMatchObject({
+			minutesLeft: 90,
+			status: "sobrecarregado",
+		});
+		expect(DayPlanService.remainingAt(result, at("19:00"))).toMatchObject({
+			minutesLeft: 0,
+			status: "sobrecarregado",
+		});
+		expect(DayPlanService.remainingAt(plan([]), at("15:00"))).toBeNull();
+	});
+
+	it("com janela, os intervalos livres começam no início dela e vão até o fim", () => {
+		const result = DayPlanService.calculate({
+			todos: [
+				daily({
+					title: "Cedo",
+					scheduledTime: "07:00",
+					estimatedMinutes: 30,
+				}),
+				daily({
+					title: "Reunião",
+					scheduledTime: "10:00",
+					estimatedMinutes: 60,
+				}),
+				daily({
+					title: "Noite",
+					scheduledTime: "19:00",
+					estimatedMinutes: 60,
+				}),
+				daily({ title: "Sem horário", estimatedMinutes: 120 }),
+			],
+			today: TODAY,
+			availableMinutes: 240,
+			workday,
+		});
+
+		const gaps = (now: string) =>
+			DayPlanService.agendaAt(
+				result.agenda,
+				at(now),
+				result.workday,
+			).gaps.map((g) => [
+				g.startMinutes,
+				g.endMinutes,
+				g.suggestion?.title,
+			]);
+
+		expect(gaps("06:00")).toEqual([
+			[at("09:00"), at("10:00"), undefined],
+			[at("11:00"), at("18:00"), "Sem horário"],
+		]);
+		expect(gaps("17:50")).toEqual([]);
+		expect(gaps("19:30")).toEqual([]);
 	});
 });

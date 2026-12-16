@@ -151,13 +151,17 @@ export const TodoModule = {
         return clearTodoFocus(todoRepo, id);
     },
 
-    /** Plano do dia do usuário, com o tempo livre da configuração dele. */
+    /** Plano do dia do usuário, com o tempo livre e a janela do dia da configuração dele. */
     async dayPlan(userId: string): Promise<DayPlan> {
         const config = await _userConfigRepo.findByUserId(userId);
-        return getDayPlan(
-            todoRepo,
-            config?.dailyAvailableMinutes ?? DEFAULT_DAILY_AVAILABLE_MINUTES,
-        );
+        return getDayPlan(todoRepo, {
+            availableMinutes:
+                config?.dailyAvailableMinutes ?? DEFAULT_DAILY_AVAILABLE_MINUTES,
+            workday:
+                config?.workdayStart && config.workdayEnd
+                    ? { start: config.workdayStart, end: config.workdayEnd }
+                    : null,
+        });
     },
 
     /**

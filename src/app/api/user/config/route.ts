@@ -2,6 +2,7 @@ import { GetUserConfigUseCase } from "@/application/use-cases/user-config/get-us
 import { UpdateUserConfigUseCase } from "@/application/use-cases/user-config/update-user-config/update-user-config-use-case";
 import { auth } from "@/auth";
 import {
+	DayPlanService,
 	MAX_DAILY_AVAILABLE_MINUTES,
 	MIN_DAILY_AVAILABLE_MINUTES,
 } from "@/domain/services/day-plan-service";
@@ -88,6 +89,14 @@ export async function GET() {
  *                 minimum: 30
  *                 maximum: 960
  *                 description: Tempo livre por dia para tarefas, em minutos (plano do dia)
+ *               workdayStart:
+ *                 type: string
+ *                 nullable: true
+ *                 description: Início da janela do dia (HH:MM, São Paulo). Enviar junto com workdayEnd; os dois null tiram a janela.
+ *               workdayEnd:
+ *                 type: string
+ *                 nullable: true
+ *                 description: Fim da janela do dia (HH:MM), ao menos 30 min depois do início.
  *     responses:
  *       200:
  *         description: Configurações atualizadas
@@ -120,7 +129,16 @@ export async function PUT(request: NextRequest) {
 			);
 		}
 
-		const { theme, language, homeLayout, notifications, timezone, dailyAvailableMinutes } = body;
+		const {
+			theme,
+			language,
+			homeLayout,
+			notifications,
+			timezone,
+			dailyAvailableMinutes,
+			workdayStart,
+			workdayEnd,
+		} = body;
 
 		/**
 		 * Validação de entrada - idiomas suportados limitados a pt-BR, en-US e es-ES
@@ -165,6 +183,14 @@ export async function PUT(request: NextRequest) {
 			);
 		}
 
+		const hasWorkday = workdayStart !== undefined || workdayEnd !== undefined;
+		const workdayError = hasWorkday
+			? DayPlanService.validateWorkday(workdayStart, workdayEnd)
+			: null;
+		if (workdayError) {
+			return NextResponse.json({ error: workdayError }, { status: 400 });
+		}
+
 		// Sanitizar userId e dados de entrada
 		const sanitizedUserId = InputSanitizer.sanitizeId(session.user.id);
 		const sanitizedInput = {
@@ -175,6 +201,10 @@ export async function PUT(request: NextRequest) {
 			...(typeof notifications === "boolean" && { notifications }),
 			...(timezone && { timezone: String(timezone) }),
 			...(dailyAvailableMinutes !== undefined && { dailyAvailableMinutes }),
+			...(hasWorkday && {
+				workdayStart: workdayStart as string | null,
+				workdayEnd: workdayEnd as string | null,
+			}),
 		};
 
 		// Executar use case
