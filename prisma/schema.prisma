@@ -98,6 +98,7 @@ model Todo {
     dueDate            String? // Prazo (AAAA-MM-DD), só em tarefas pontuais
     estimatedMinutes   Int? // Duração estimada, em minutos
     scheduledTime      String? // Horário planejado (HH:MM, São Paulo); vale para cada dia em que a tarefa acontece
+    reminderSentFor    String? // Dia e horário (AAAA-MM-DDTHH:MM) do último lembrete push enviado antes do horário
     focusDate          String? // Dia (AAAA-MM-DD) em que a tarefa é foco; vale só para aquele dia
     userId             String
     createdAt          DateTime  @default(now())

@@ -1,11 +1,14 @@
 import { DayPlanService } from "@/domain/services/day-plan-service";
 import { diffDaysBetweenIsoDates } from "@/lib/date-utils";
+import { formatTimeBlock, scheduledTimeToMinutes } from "@/lib/todo-schedule";
 import { isTodoPendingForToday } from "@/lib/todo-recurrence";
 import type {
 	ReminderDeadline,
 	ReminderInput,
 	ReminderPayload,
 	ReminderTodo,
+	TaskReminderInput,
+	TaskReminderItem,
 } from "./types";
 
 /** Metas e marcos a esta distância (em dias) ou menos entram no lembrete da manhã. */
@@ -58,30 +61,131 @@ function isRecurringPending(todo: ReminderTodo, today: string): boolean {
 	);
 }
 
-/** Tarefas com horário que fazem parte de hoje, na ordem do relógio (mesma regra do plano do dia). */
+/** Tarefa com horário, ativa e pendente para hoje pela regra do plano do dia. */
+function isInTodayAgenda(todo: ReminderTodo, today: string): boolean {
+	return (
+		Boolean(todo.scheduledTime) &&
+		!todo.endedAt &&
+		DayPlanService.isDueToday(
+			{
+				id: todo.id,
+				title: todo.title,
+				recurrence: todo.recurrence,
+				recurrenceInterval: todo.recurrenceInterval ?? undefined,
+				lastCompletedDate: todo.lastCompletedDate ?? undefined,
+				startDate: todo.startDate,
+				dueDate: todo.dueDate ?? undefined,
+				focusDate: todo.focusDate ?? undefined,
+			},
+			today,
+		)
+	);
+}
+
+const byScheduledTime = (a: ReminderTodo, b: ReminderTodo) =>
+	(a.scheduledTime as string).localeCompare(b.scheduledTime as string);
+
+/** Tarefas com horário que fazem parte de hoje, na ordem do relógio. */
 function agendaForToday(todos: ReminderTodo[], today: string): ReminderTodo[] {
 	return todos
-		.filter(
-			(todo) =>
-				todo.scheduledTime &&
-				!todo.endedAt &&
-				DayPlanService.isDueToday(
-					{
-						id: todo.id,
-						title: todo.title,
-						recurrence: todo.recurrence,
-						recurrenceInterval: todo.recurrenceInterval ?? undefined,
-						lastCompletedDate: todo.lastCompletedDate ?? undefined,
-						startDate: todo.startDate,
-						dueDate: todo.dueDate ?? undefined,
-						focusDate: todo.focusDate ?? undefined,
-					},
-					today,
-				),
-		)
-		.sort((a, b) =>
-			(a.scheduledTime as string).localeCompare(b.scheduledTime as string),
-		);
+		.filter((todo) => isInTodayAgenda(todo, today))
+		.sort(byScheduledTime);
+}
+
+// ---- Lembrete antes do horário ----
+
+/** Antecedência do aviso. */
+export const TASK_REMINDER_LEAD_MINUTES = 10;
+/**
+ * Atraso tolerado do disparo: o agendador pode atrasar ou pular uma execução.
+ * Até este limite depois do horário o aviso ainda sai ("começou há N min").
+ */
+export const TASK_REMINDER_LATE_MINUTES = 10;
+
+/** Chave do aviso: muda com o dia e com o horário, então mudar o horário gera aviso novo. */
+export function taskReminderKey(today: string, scheduledTime: string): string {
+	return `${today}T${scheduledTime}`;
+}
+
+/**
+ * Tarefas que devem receber o aviso agora: pendentes hoje, com horário entre
+ * 10 min à frente e 10 min atrás, e ainda sem aviso para este dia e horário.
+ * Pontuais atrasadas só entram se estiverem no foco de hoje: o aviso é para o que
+ * foi marcado para hoje, não um lembrete diário de atraso.
+ */
+export function selectTaskReminders(
+	input: TaskReminderInput,
+): TaskReminderItem[] {
+	const { today, nowMinutes } = input;
+
+	return input.todos
+		.filter((todo) => {
+			if (!isInTodayAgenda(todo, today)) return false;
+			const isOverduePontual =
+				todo.recurrence === "none" &&
+				todo.dueDate !== null &&
+				todo.dueDate < today &&
+				todo.focusDate !== today;
+			if (isOverduePontual) return false;
+
+			const time = todo.scheduledTime as string;
+			if (todo.reminderSentFor === taskReminderKey(today, time))
+				return false;
+			const minutesUntil = scheduledTimeToMinutes(time) - nowMinutes;
+			return (
+				minutesUntil <= TASK_REMINDER_LEAD_MINUTES &&
+				minutesUntil >= -TASK_REMINDER_LATE_MINUTES
+			);
+		})
+		.sort(byScheduledTime)
+		.map((todo) => ({
+			id: todo.id,
+			title: todo.title,
+			scheduledTime: todo.scheduledTime as string,
+			estimatedMinutes: todo.estimatedMinutes,
+			key: taskReminderKey(today, todo.scheduledTime as string),
+		}));
+}
+
+function describeStart(minutesUntil: number): string {
+	if (minutesUntil > 0) return `em ${minutesUntil} min`;
+	if (minutesUntil === 0) return "agora";
+	return `começou há ${-minutesUntil} min`;
+}
+
+/** Notificação das tarefas que começam: uma tarefa vira o título; várias, uma linha cada. */
+export function buildTaskReminder(
+	items: TaskReminderItem[],
+	nowMinutes: number,
+	today: string,
+): ReminderPayload | null {
+	if (items.length === 0) return null;
+	const until = (item: TaskReminderItem) =>
+		scheduledTimeToMinutes(item.scheduledTime) - nowMinutes;
+	const tag = `orbia-task-${today}-${items[0].scheduledTime}`;
+	const url = "/tasks";
+
+	if (items.length === 1) {
+		const [item] = items;
+		return {
+			title: item.title,
+			body: `🕑 ${formatTimeBlock(item.scheduledTime, item.estimatedMinutes)} · ${describeStart(until(item))}`,
+			url,
+			tag,
+		};
+	}
+
+	return {
+		title: `🕑 ${items.length} tarefas começando`,
+		body: items
+			.map(
+				(item) =>
+					`${item.scheduledTime} ${item.title} · ${describeStart(until(item))}`,
+			)
+			.join("\n"),
+		url,
+		tag,
+	};
 }
 
 function describeDeadline(deadline: ReminderDeadline, today: string): string {
