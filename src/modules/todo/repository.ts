@@ -1,4 +1,4 @@
-import type { Todo } from "./types";
+import type { Todo, TodoPause } from "./types";
 
 export interface TodoLogCreateData {
     todoId: string;
@@ -36,6 +36,8 @@ export interface TodoRepository {
     markComplete(id: string): Promise<Todo>;
     markIncomplete(id: string): Promise<Todo>;
     reorder(ids: string[]): Promise<void>;
+    /** Grava a interrupção encerrada e limpa `endedAt`, juntos. */
+    resumeRecurrence(id: string, pause: TodoPause): Promise<Todo>;
 }
 
 export interface TodoLogRepository {

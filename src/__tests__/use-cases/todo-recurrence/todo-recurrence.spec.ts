@@ -238,4 +238,35 @@ describe("todo recurrence flow", () => {
             expect(getTodoOverdueOccurrences(done, "2026-05-05")).toBe(0);
         });
     });
+
+    describe("atraso da recorrente retomada", () => {
+        const sp = (date: string) => new Date(`${date}T12:00:00-03:00`);
+
+        it("não conta os dias entre a interrupção e a retomada", () => {
+            const daily: TodoRecurrenceLike = {
+                recurrence: "daily",
+                startDate: sp("2026-04-01"),
+                lastCompletedDate: "2026-05-01",
+            };
+            // Sem pausa: 02 a 09 venceram.
+            expect(getTodoOverdueOccurrences(daily, "2026-05-10")).toBe(8);
+            // Pausada no dia 02 e retomada no 09: contam só esses dois dias, em que estava ativa.
+            const paused = { ...daily, pauses: [{ pausedAt: sp("2026-05-02"), resumedAt: sp("2026-05-09") }] };
+            expect(getTodoOverdueOccurrences(paused, "2026-05-10")).toBe(2);
+        });
+
+        it("ocorrência semanal que caiu na pausa não fica atrasada", () => {
+            const weekly: TodoRecurrenceLike = {
+                recurrence: "weekly",
+                startDate: sp("2026-05-01"),
+                lastCompletedDate: "2026-05-01",
+            };
+            expect(getTodoOverdueOccurrences(weekly, "2026-05-23")).toBe(2);
+            const paused = {
+                ...weekly,
+                pauses: [{ pausedAt: "2026-05-03T15:00:00.000Z", resumedAt: "2026-05-20T15:00:00.000Z" }],
+            };
+            expect(getTodoOverdueOccurrences(paused, "2026-05-23")).toBe(0);
+        });
+    });
 });

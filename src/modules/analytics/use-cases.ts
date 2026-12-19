@@ -5,7 +5,7 @@ import {
 } from "@/lib/date-utils";
 import { formatDelay } from "@/lib/day-plan-display";
 import { estimateTodoMinutes } from "@/lib/todo-estimate";
-import { isTodoScheduledOn } from "@/lib/todo-recurrence";
+import { isTodoPausedOn, isTodoScheduledOn } from "@/lib/todo-recurrence";
 import { scheduledTimeToMinutes } from "@/lib/todo-schedule";
 import type {
 	AnalyticsGoal,
@@ -117,6 +117,8 @@ export function longestStreak(activeDates: Set<string>): number {
 /**
  * Ocorrências previstas de uma tarefa recorrente entre `start` e `today`, pela regra
  * de recorrência. Hoje só conta se já foi feita hoje: o dia ainda não terminou.
+ * Só contam os dias em que a tarefa estava ativa: até a interrupção em curso e fora
+ * das interrupções já encerradas.
  */
 export function expectedOccurrences(
 	todo: AnalyticsTodo,
@@ -135,8 +137,9 @@ export function expectedOccurrences(
 		recurrenceInterval: todo.recurrenceInterval ?? undefined,
 		startDate: todo.startDate,
 	};
-	return datesBetween(from, to).filter((date) =>
-		isTodoScheduledOn(rule, date),
+	return datesBetween(from, to).filter(
+		(date) =>
+			isTodoScheduledOn(rule, date) && !isTodoPausedOn(todo.pauses, date),
 	).length;
 }
 

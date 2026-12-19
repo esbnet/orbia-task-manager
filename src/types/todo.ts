@@ -26,6 +26,8 @@ export interface Todo {
 	scheduledTime?: string | null;
 	/** Dia (AAAA-MM-DD) em que a tarefa é foco. */
 	focusDate?: string;
+	/** Interrupções já encerradas: os dias pausados não contam como atraso nem como ocorrência prevista. */
+	pauses?: Array<{ pausedAt: Date | string; resumedAt: Date | string }>;
 	subtasks?: TodoSubtask[];
 }
 

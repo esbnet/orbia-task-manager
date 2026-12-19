@@ -27,7 +27,7 @@ A arquitetura está em **transição**: os use cases granulares de `src/applicat
 
 ### 1. Domínio (`src/domain`)
 
-- **Entidades**: `Todo`, `TodoLog`, `TodoSubtask`, `Habit`, `HabitLog`, `HabitPeriod`, `HabitEntry`, `Goal`, `GoalMilestone`, `Tag` (a configuração do usuário é tipo do módulo `user-config`)
+- **Entidades**: `Todo`, `TodoLog`, `TodoSubtask`, `TodoPause`, `Habit`, `HabitLog`, `HabitPeriod`, `HabitEntry`, `Goal`, `GoalMilestone`, `Tag` (a configuração do usuário é tipo do módulo `user-config`)
 - **Value Objects**: `EntityId`, `Priority`, `Tag`, `TaskTitle`, `TodoType`, `UserId`
 - **Contratos de repositório**: `src/domain/repositories/*`
 - **Serviços de domínio**:
@@ -81,7 +81,7 @@ Restam apenas os use cases que ainda não foram migrados:
 
 ## Modelo de Domínio e Persistência (Prisma)
 
-- **Todos**: `Todo`, `TodoLog`, `TodoSubtask`
+- **Todos**: `Todo`, `TodoLog`, `TodoSubtask`, `TodoPause` (interrupções encerradas de recorrentes)
   - `todoType`: `pontual` ou `recorrente`
   - `recurrence`: `none`, `daily`, `weekly`, `monthly`, `custom` (com `recurrenceInterval` em dias)
   - `startDate` e `lastCompletedDate` controlam se a tarefa já foi feita no período atual
@@ -141,14 +141,14 @@ Exemplo (listar tarefas):
 
 | Área | Rotas | Implementação |
 |---|---|---|
-| Todos | `/api/todos`, `/api/todos/[id]/complete`, `/api/todos/[id]/complete-pontual`, `/api/todos/[id]/end-recurrence` e `resume-recurrence`, `/api/todos/ended` (tarefas com `endedAt` saem das listas e podem ser retomadas), `/api/todos/day-plan`, `/api/todos/[id]/focus` | `TodoModule` |
+| Todos | `/api/todos`, `/api/todos/[id]/complete`, `/api/todos/[id]/complete-pontual`, `/api/todos/[id]/end-recurrence` e `resume-recurrence`, `/api/todos/ended` (tarefas com `endedAt` saem das listas e podem ser retomadas; a retomada grava a interrupção em `TodoPause`, e os dias pausados não contam como atraso no card nem como ocorrência prevista no Analytics), `/api/todos/day-plan`, `/api/todos/[id]/focus` | `TodoModule` |
 | Logs de todo | `/api/todo-logs` (só leitura; `since` limita o período), `/api/todos/logs/count` — ambos só do usuário | `TodoModule` |
 | Subtarefas | `/api/todo-subtasks` | Use cases de `application/todo-subtask` + repositórios Prisma |
 | Hábitos | `/api/habits`, `/api/habits/[id]` e subrotas (`archive`, `complete`, `register`, `stats`), `available`, `reorder`, `register`, `tags`, `tags/stats`, `cleanup-periods` | `HabitModule` |
 | Logs/períodos de hábito | `/api/habit-logs`, `/api/habit-periods` (só do usuário; `since` limita os registros) | `HabitModule` |
 | Metas | `/api/goals`, `/api/goals/[id]`, `/api/goals/[id]/finish`, `/api/goals/[id]/tasks`, `/api/goals/[id]/tasks/[taskId]`, `/api/goals/[id]/milestones`, `/api/goals/[id]/milestones/[milestoneId]`, `/api/goals/[id]/milestones/reorder` | `GoalModule` |
 | Tags | `/api/tags` (GET, POST, PATCH, DELETE) | `TagModule` |
-| Analytics | `/api/analytics?range=week\|month\|quarter`: retrato do período calculado do histórico real (`TodoLog`, `HabitEntry`, metas) no calendário de São Paulo, com conclusões por dia, consistência, sequência, cumprimento das recorrentes (feitas ÷ previstas), pontualidade, aderência por hábito, metas, tempo estimado, padrões por dia/hora, horário planejado contra o real (`schedule`: no horário até 15 min depois do fim do bloco, atraso típico e manhã/tarde/noite, a partir de `TodoLog.scheduledDate`/`scheduledTime`/`estimatedMinutes`, gravados na conclusão; o dia planejado vem de `getTodoPlannedDateIso`, que usa a ocorrência da recorrente ou o foco, senão o prazo, da pontual, e conclusões em outro dia somam os dias ao atraso; logs sem dia planejado comparam só a hora), tags e sugestões de gestão. `/api/analytics/habits` (inclui o bloco `progress` com a tendência de cada hábito) | `AnalyticsModule`, `HabitModule` |
+| Analytics | `/api/analytics?range=week\|month\|quarter`: retrato do período calculado do histórico real (`TodoLog`, `HabitEntry`, metas) no calendário de São Paulo, com conclusões por dia, consistência, sequência, cumprimento das recorrentes (feitas ÷ previstas, só nos dias em que a tarefa estava ativa), pontualidade, aderência por hábito, metas, tempo estimado, padrões por dia/hora, horário planejado contra o real (`schedule`: no horário até 15 min depois do fim do bloco, atraso típico e manhã/tarde/noite, a partir de `TodoLog.scheduledDate`/`scheduledTime`/`estimatedMinutes`, gravados na conclusão; o dia planejado vem de `getTodoPlannedDateIso`, que usa a ocorrência da recorrente ou o foco, senão o prazo, da pontual, e conclusões em outro dia somam os dias ao atraso; logs sem dia planejado comparam só a hora), tags e sugestões de gestão. `/api/analytics/habits` (inclui o bloco `progress` com a tendência de cada hábito) | `AnalyticsModule`, `HabitModule` |
 | Notificações push | `/api/push/subscription` (GET chave pública VAPID, POST inscrever o aparelho, DELETE cancelar; inscrições em `push_subscriptions`, uma por aparelho). `/api/cron/reminders?slot=morning\|evening`: chamada pelos crons de `vercel.json` (8h e 18h em São Paulo), pública na `middleware.ts` e protegida pelo `CRON_SECRET`. O texto do lembrete sai de `buildReminder` em `src/modules/notification/use-cases.ts`; o envio usa `web-push` (`src/infra/push/web-push-sender.ts`) e apaga inscrições expiradas (404/410). O service worker (`public/sw.js`) mostra a notificação e abre `/tasks` ao tocar. `slot=upcoming`: chamada a cada 5 min por `.github/workflows/task-reminders.yml`; `selectTaskReminders` escolhe as tarefas pendentes hoje com horário entre 10 min à frente e 10 min atrás (pontuais atrasadas só se estiverem no foco), `claimTaskReminder` grava `todos.reminderSentFor` (`AAAA-MM-DDTHH:MM`) com update condicional antes do envio e `buildTaskReminder` monta o texto | `NotificationModule` |
 | Configuração do usuário | `/api/user/config` (GET devolve `{ config }`, ou `{ config: null }` antes do primeiro salvamento; PUT grava só os campos válidos enviados, responde 400 com a mensagem da primeira regra violada, inclusive quando o corpo não é um objeto JSON, e grava o cookie de idioma). A validação fica em `parseUserConfigChanges` (`src/modules/user-config/use-cases.ts`); a página `/tasks` e o plano do dia leem pelo facade | `UserConfigModule` |
 | Outros | `/api/active-tasks` (`UseCaseFactory`), `/api/docs` | variado |

@@ -26,6 +26,7 @@ export class PrismaAnalyticsRepository implements AnalyticsRepository {
 				difficulty: true,
 				tags: true,
 				endedAt: true,
+				pauses: { select: { pausedAt: true, resumedAt: true } },
 			},
 		});
 		return todos.map((todo) => ({
