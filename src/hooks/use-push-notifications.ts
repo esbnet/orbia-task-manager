@@ -21,6 +21,9 @@ const ENDPOINT = "/api/push/subscription";
 
 function isPushSupported(): boolean {
 	return (
+		// O service worker só é registrado em produção (veja src/app/pwa-register.tsx);
+		// sem ele, navigator.serviceWorker.ready nunca resolve.
+		process.env.NODE_ENV === "production" &&
 		typeof window !== "undefined" &&
 		"serviceWorker" in navigator &&
 		"PushManager" in window &&
