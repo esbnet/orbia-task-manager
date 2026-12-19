@@ -214,7 +214,7 @@ export function GoalColumn() {
 								<AlertTriangle className="w-4 h-4" />
 								Metas Atrasadas
 							</h3>
-							<div className="space-y-3">
+							<div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
 								{overdueGoals.map((goal) => (
 									<GoalCard
 										key={goal.id}
@@ -235,7 +235,7 @@ export function GoalColumn() {
 								<Target className="w-4 h-4" />
 								Em Andamento
 							</h3> */}
-							<div className="space-y-3">
+							<div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
 								{inProgressGoals
 									.filter((goal) => new Date(goal.targetDate) >= new Date())
 									.sort(

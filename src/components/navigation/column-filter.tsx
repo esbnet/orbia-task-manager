@@ -1,30 +1,22 @@
 "use client";
 
 import { CheckCheck } from "@/components/animate-ui/icons/check-check";
-import { Layers } from "@/components/animate-ui/icons/layers";
 import { Repeat } from "@/components/animate-ui/icons/repeat";
 import { Trophy } from "@/components/animate-ui/icons/trophy";
 import { RollingNumber } from "@/components/motion/rolling-number";
 import { useTaskCounts } from "@/hooks/use-task-counts";
 import { useTranslation } from "@/hooks/use-translation";
+import type { TaskBoardView } from "@/lib/task-board-view";
 import { cn } from "@/lib/utils";
 import { AnimateIcon } from "@animate-ui/react/icons";
 import { motion } from "motion/react";
-import { useState } from "react";
-
-type ColumnType = "all" | "habits" | "todos" | "goals";
 
 interface ColumnFilterProps {
-	onFilterChange: (filter: ColumnType) => void;
+	value: TaskBoardView;
+	onChange: (view: TaskBoardView) => void;
 }
 
 const FILTERS = [
-	{
-		id: "all",
-		labelKey: "home.filterAll",
-		Icon: Layers,
-		tone: "text-foreground",
-	},
 	{
 		id: "habits",
 		labelKey: "home.filterHabits",
@@ -46,22 +38,17 @@ const FILTERS = [
 ] as const;
 
 /**
- * Filtro das colunas da home como controle segmentado: um indicador desliza
- * até a opção ativa e cada opção mostra a contagem de itens.
+ * Troca a categoria do quadro (uma por vez) num controle segmentado: um
+ * indicador desliza até a opção ativa e cada opção mostra a contagem de itens,
+ * para as pendências das outras categorias continuarem à vista.
  */
-export function ColumnFilter({ onFilterChange }: ColumnFilterProps) {
-	const [activeFilter, setActiveFilter] = useState<ColumnType>("all");
+export function ColumnFilter({ value, onChange }: ColumnFilterProps) {
 	const { data: taskCounts, isLoading } = useTaskCounts();
 	const { t } = useTranslation();
 
-	const countFor = (id: ColumnType): number => {
+	const countFor = (id: TaskBoardView): number => {
 		if (!taskCounts || isLoading) return 0;
-		return id === "all" ? taskCounts.total : taskCounts[id];
-	};
-
-	const select = (id: ColumnType) => {
-		setActiveFilter(id);
-		onFilterChange(id);
+		return taskCounts[id];
 	};
 
 	return (
@@ -72,14 +59,14 @@ export function ColumnFilter({ onFilterChange }: ColumnFilterProps) {
 			className="flex items-center gap-0.5 bg-muted/60 p-1 border rounded-full w-fit"
 		>
 			{FILTERS.map(({ id, labelKey, Icon, tone }) => {
-				const active = activeFilter === id;
+				const active = value === id;
 				const count = countFor(id);
 				return (
 					<AnimateIcon key={id} animateOnHover asChild>
 						<button
 							type="button"
 							aria-pressed={active}
-							onClick={() => select(id)}
+							onClick={() => onChange(id)}
 							className={cn(
 								"isolate relative flex items-center gap-1.5 px-3 py-1.5 rounded-full outline-none font-medium text-xs transition-colors",
 								"focus-visible:ring-2 focus-visible:ring-ring",

@@ -182,7 +182,7 @@ export function HabitColumn() {
 			{/* Habits List */}
 			<div className="space-y-4">
 				{!isLoading && availableHabits.length > 0 && (
-					<div className="space-y-3">
+					<div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
 						{availableHabits
 							.map((habit) => {
 								const stats = habitStats?.[habit.id];

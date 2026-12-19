@@ -135,7 +135,7 @@ Exemplo (listar tarefas):
 
 `src/app/(home)/page.tsx` (`/`) é o painel inicial (`OverviewPage`, em `src/components/overview`): só leitura, cabe na tela sem rolagem e mostra progresso do dia, foco, atividade dos últimos 7 dias, prazos e metas. Os indicadores vêm de `computeOverview` (`src/lib/overview-stats.ts`), alimentado pelo hook `useOverview`, que reaproveita as mesmas queries do quadro. Um botão leva ao quadro de tarefas.
 
-`src/app/(home)/tasks/page.tsx` (`/tasks`) é o quadro de tarefas e escolhe entre dois layouts: `HomePage` (padrão) e `HomeOpenclawAlternative`. A alternativa é usada se qualquer uma destas fontes pedir `openclaw`: parâmetro `?layout=` (também aceita `alt`) ou `?variant=`, variável `HOME_LAYOUT_VARIANT` ou `homeLayout` salvo em `UserConfig`.
+`src/app/(home)/tasks/page.tsx` (`/tasks`) é o quadro de tarefas e escolhe entre dois layouts: `HomePage` (padrão) e `HomeOpenclawAlternative`. A alternativa é usada se qualquer uma destas fontes pedir `openclaw`: parâmetro `?layout=` (também aceita `alt`) ou `?variant=`, variável `HOME_LAYOUT_VARIANT` ou `homeLayout` salvo em `UserConfig`. No `HomePage` o quadro mostra uma categoria por vez (Hábitos, Tarefas ou Metas), trocada pela barra `ColumnFilter`: a escolha vai em `?ver=habitos|tarefas|metas` e a última usada fica no cookie `orbia-task-view`, lido pela página no servidor; sem nenhum dos dois, abre em Tarefas (`src/lib/task-board-view.ts`). O plano do dia aparece só em Tarefas.
 
 ## Rotas de API
 
