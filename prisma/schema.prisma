@@ -106,9 +106,25 @@ model Todo {
     user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
     logs     TodoLog[]
     subtasks TodoSubtask[]
+    pauses   TodoPause[]
 
     @@index([userId])
     @@map("todos")
+}
+
+/// Interrupção já encerrada de uma tarefa recorrente: de `endedAt` até a retomada.
+/// Os dias entre a pausa e a retomada não contam como atraso nem como ocorrência prevista.
+/// A interrupção em curso fica em `Todo.endedAt`.
+model TodoPause {
+    id        String   @id @default(cuid())
+    todoId    String
+    pausedAt  DateTime
+    resumedAt DateTime
+
+    todo Todo @relation(fields: [todoId], references: [id], onDelete: Cascade)
+
+    @@index([todoId])
+    @@map("todo_pauses")
 }
 
 model TodoLog {

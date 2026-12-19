@@ -51,7 +51,7 @@ export default function HomeOpenclawAlternative() {
     ];
 
     return (
-        <section className="relative flex flex-col gap-8 mx-auto px-4 sm:px-6 lg:px-10 py-6 w-full max-w-[1200px] min-h-screen">
+        <section className="relative flex flex-col gap-8 mx-auto p-4 md:p-6 w-full max-w-7xl min-h-screen">
             <div className="-z-10 absolute inset-0 overflow-hidden pointer-events-none">
                 <div className="top-10 -left-32 absolute bg-[radial-gradient(circle,rgba(255,170,38,0.35)_0%,rgba(255,170,38,0)_70%)] blur-2xl rounded-full w-72 h-72" />
                 <div className="top-56 right-0 absolute bg-[radial-gradient(circle,rgba(50,120,255,0.22)_0%,rgba(50,120,255,0)_70%)] blur-2xl rounded-full w-80 h-80" />

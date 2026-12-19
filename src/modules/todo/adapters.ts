@@ -26,6 +26,7 @@ export function fromDomain(d: DomainTodo): Todo {
         recurrenceInterval: d.recurrenceInterval,
         todoType: d.todoType.getValue() as Todo["todoType"],
         endedAt: d.endedAt,
+        pauses: d.pauses,
         dueDate: d.dueDate,
         estimatedMinutes: d.estimatedMinutes,
         scheduledTime: d.scheduledTime,

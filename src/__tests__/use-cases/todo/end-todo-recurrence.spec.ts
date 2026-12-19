@@ -1,5 +1,5 @@
 import type { TodoRepository } from "@/modules/todo/repository";
-import type { Todo } from "@/modules/todo/types";
+import type { Todo, TodoPause } from "@/modules/todo/types";
 import {
 	TodoNotFoundError,
 	TodoNotRecurringError,
@@ -31,14 +31,23 @@ function makeTodo(overrides: Partial<Todo> = {}): Todo {
 
 function setup(todo: Todo | null) {
 	const updates: Todo[] = [];
+	const resumes: Array<{ id: string; pause: TodoPause }> = [];
 	const repo = {
 		findById: async (id: string) => (todo && todo.id === id ? todo : null),
 		update: async (data: Todo) => {
 			updates.push(data);
 			return data;
 		},
+		resumeRecurrence: async (id: string, pause: TodoPause) => {
+			resumes.push({ id, pause });
+			return {
+				...(todo as Todo),
+				endedAt: undefined,
+				pauses: [...((todo as Todo).pauses ?? []), pause],
+			};
+		},
 	} as unknown as TodoRepository;
-	return { repo, updates };
+	return { repo, updates, resumes };
 }
 
 describe("endTodoRecurrence", () => {
@@ -88,16 +97,19 @@ describe("endTodoRecurrence", () => {
 });
 
 describe("resumeTodoRecurrence", () => {
-	it("devolve a tarefa encerrada às listas mantendo recorrência e histórico", async () => {
-		const { repo, updates } = setup(
-			makeTodo({ endedAt: new Date("2026-06-01T12:00:00-03:00") }),
-		);
+	it("devolve a tarefa às listas e registra a interrupção, mantendo recorrência e histórico", async () => {
+		const endedAt = new Date("2026-06-01T12:00:00-03:00");
+		const { repo, updates, resumes } = setup(makeTodo({ endedAt }));
 
-		const result = await resumeTodoRecurrence(repo, "todo-1");
+		const result = await resumeTodoRecurrence(repo, "todo-1", NOW);
 
 		expect(result.endedAt).toBeUndefined();
-		expect(updates).toHaveLength(1);
-		expect(updates[0]).toMatchObject({
+		expect(result.pauses).toEqual([{ pausedAt: endedAt, resumedAt: NOW }]);
+		expect(resumes).toEqual([
+			{ id: "todo-1", pause: { pausedAt: endedAt, resumedAt: NOW } },
+		]);
+		expect(updates).toHaveLength(0);
+		expect(result).toMatchObject({
 			recurrence: "daily",
 			todoType: "recorrente",
 			lastCompletedDate: "2026-06-14",
@@ -105,36 +117,20 @@ describe("resumeTodoRecurrence", () => {
 	});
 
 	it("não altera uma tarefa que não está encerrada", async () => {
-		const { repo, updates } = setup(makeTodo());
+		const { repo, updates, resumes } = setup(makeTodo());
 
-		await resumeTodoRecurrence(repo, "todo-1");
+		await resumeTodoRecurrence(repo, "todo-1", NOW);
 
 		expect(updates).toHaveLength(0);
+		expect(resumes).toHaveLength(0);
 	});
 
 	it("recusa tarefa inexistente ou de outro usuário", async () => {
 		const { repo } = setup(null);
 
 		await expect(
-			resumeTodoRecurrence(repo, "todo-1"),
+			resumeTodoRecurrence(repo, "todo-1", NOW),
 		).rejects.toBeInstanceOf(TodoNotFoundError);
-	});
-
-	it("interromper e retomar volta ao estado original", async () => {
-		const original = makeTodo();
-		let stored: Todo = original;
-		const repo = {
-			findById: async () => stored,
-			update: async (data: Todo) => {
-				stored = data;
-				return data;
-			},
-		} as unknown as TodoRepository;
-
-		await endTodoRecurrence(repo, "todo-1", NOW);
-		await resumeTodoRecurrence(repo, "todo-1");
-
-		expect(stored).toEqual({ ...original, endedAt: undefined });
 	});
 });
 

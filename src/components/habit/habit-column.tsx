@@ -182,7 +182,7 @@ export function HabitColumn() {
 			{/* Habits List */}
 			<div className="space-y-4">
 				{!isLoading && availableHabits.length > 0 && (
-					<div className="space-y-3">
+					<div className="grid grid-cols-3 min-[480px]:grid-cols-4 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-8 justify-items-center items-start gap-x-2 gap-y-6 px-1 pt-3 pb-2">
 						{availableHabits
 							.map((habit) => {
 								const stats = habitStats?.[habit.id];
@@ -195,7 +195,7 @@ export function HabitColumn() {
 										onRegister={handleRegisterHabit}
 										currentCount={stats?.currentPeriod?.period.count || 0}
 										target={stats?.currentPeriod?.period.target}
-										todayCount={stats?.todayEntries || 0}
+										todayCount={habit.todayEntries ?? stats?.todayEntries ?? 0}
 										streak={stats?.streak}
 										progress={stats?.progress}
 									/>

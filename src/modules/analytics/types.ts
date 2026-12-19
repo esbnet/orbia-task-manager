@@ -34,6 +34,8 @@ export interface AnalyticsTodo {
 	tags: string[];
 	/** Recorrência interrompida: a tarefa saiu das listas. */
 	endedAt?: Date | null;
+	/** Interrupções já encerradas: os dias pausados não contam como ocorrência prevista. */
+	pauses?: Array<{ pausedAt: Date; resumedAt: Date }>;
 }
 
 export interface AnalyticsTodoLog {

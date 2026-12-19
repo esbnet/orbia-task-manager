@@ -2,8 +2,14 @@ import { auth } from "@/auth";
 import SignInForm from "@/components/auth/signin-form";
 import HomeOpenclawAlternative from "@/components/home/home-openclaw-alternative";
 import HomePage from "@/components/home/home-page";
+import {
+	TASK_BOARD_VIEW_COOKIE,
+	TASK_BOARD_VIEW_PARAM,
+	resolveTaskBoardView,
+} from "@/lib/task-board-view";
 import { UserConfigModule } from "@/modules/user-config";
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 
 export const metadata: Metadata = {
 	title: "Tarefas",
@@ -44,5 +50,13 @@ export default async function TasksPage({ searchParams }: HomeProps) {
 		layoutFromEnv === "openclaw" ||
 		persistedLayout === "openclaw";
 
-	return wantsAlternative ? <HomeOpenclawAlternative /> : <HomePage />;
+	if (wantsAlternative) return <HomeOpenclawAlternative />;
+
+	// Categoria do quadro: endereço, depois a última usada (cookie), depois Tarefas.
+	const view = resolveTaskBoardView(
+		normalizeParam(params[TASK_BOARD_VIEW_PARAM]),
+		(await cookies()).get(TASK_BOARD_VIEW_COOKIE)?.value,
+	);
+
+	return <HomePage initialView={view} />;
 }

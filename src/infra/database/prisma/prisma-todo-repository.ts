@@ -5,6 +5,12 @@ import { getCurrentUserId } from "@/hooks/use-current-user";
 import { getTodayDateInSaoPaulo } from "@/lib/date-utils";
 import { prisma } from "@/infra/database/prisma/prisma-client";
 
+/** Interrupções encerradas, da mais antiga para a mais recente. */
+const PAUSES_INCLUDE = {
+	select: { pausedAt: true, resumedAt: true },
+	orderBy: { pausedAt: "asc" },
+} as const;
+
 export class PrismaTodoRepository implements TodoRepository {
 	async findByUserId(userId: string): Promise<Todo[]> {
 		const todos = await prisma.todo.findMany({
@@ -13,6 +19,7 @@ export class PrismaTodoRepository implements TodoRepository {
 				subtasks: {
 					orderBy: { order: "asc" },
 				},
+				pauses: PAUSES_INCLUDE,
 			},
 			orderBy: { order: "asc" },
 		});
@@ -29,6 +36,7 @@ export class PrismaTodoRepository implements TodoRepository {
 				subtasks: {
 					orderBy: { order: "asc" },
 				},
+				pauses: PAUSES_INCLUDE,
 			},
 			orderBy: { endedAt: "desc" },
 		});
@@ -47,6 +55,7 @@ export class PrismaTodoRepository implements TodoRepository {
 				subtasks: {
 					orderBy: { order: "asc" },
 				},
+				pauses: PAUSES_INCLUDE,
 			},
 		});
 
@@ -108,6 +117,7 @@ export class PrismaTodoRepository implements TodoRepository {
 				subtasks: {
 					orderBy: { order: "asc" },
 				},
+				pauses: PAUSES_INCLUDE,
 			},
 		});
 		return todos.map(this.toDomain);
@@ -147,6 +157,7 @@ export class PrismaTodoRepository implements TodoRepository {
 				subtasks: {
 					orderBy: { order: "asc" },
 				},
+				pauses: PAUSES_INCLUDE,
 			},
 			orderBy: { order: "asc" },
 		});
@@ -154,7 +165,7 @@ export class PrismaTodoRepository implements TodoRepository {
 	}
 
 	async create(
-		data: Omit<Todo, "id" | "createdAt" | "subtasks">,
+		data: Omit<Todo, "id" | "createdAt" | "subtasks" | "pauses">,
 	): Promise<Todo> {
 		const userId = await getCurrentUserId();
 		if (!userId) throw new Error("User not authenticated");
@@ -230,6 +241,38 @@ export class PrismaTodoRepository implements TodoRepository {
 		await prisma.todo.delete({ where: { id, userId } });
 	}
 
+	/** Grava a interrupção encerrada e devolve a tarefa às listas, numa única transação. */
+	async resumeRecurrence(
+		id: string,
+		pause: { pausedAt: Date; resumedAt: Date },
+	): Promise<Todo> {
+		const userId = await getCurrentUserId();
+		if (!userId) throw new Error("User not authenticated");
+
+		const updated = await prisma.$transaction(async (tx) => {
+			await tx.todo.findUniqueOrThrow({
+				where: { id, userId },
+				select: { id: true },
+			});
+			await tx.todoPause.create({
+				data: {
+					todoId: id,
+					pausedAt: pause.pausedAt,
+					resumedAt: pause.resumedAt,
+				},
+			});
+			return tx.todo.update({
+				where: { id, userId },
+				data: { endedAt: null },
+				include: {
+					subtasks: { orderBy: { order: "asc" } },
+					pauses: PAUSES_INCLUDE,
+				},
+			});
+		});
+		return this.toDomain(updated);
+	}
+
 	private toDomain(todo: {
 		id: string;
 		userId: string;
@@ -251,6 +294,7 @@ export class PrismaTodoRepository implements TodoRepository {
 		estimatedMinutes?: number | null;
 		scheduledTime?: string | null;
 		focusDate?: string | null;
+		pauses?: Array<{ pausedAt: Date; resumedAt: Date }>;
 		subtasks?: Array<{
 			id: string;
 			title: string;
@@ -281,6 +325,10 @@ export class PrismaTodoRepository implements TodoRepository {
 			estimatedMinutes: todo.estimatedMinutes ?? undefined,
 			scheduledTime: todo.scheduledTime ?? undefined,
 			focusDate: todo.focusDate ?? undefined,
+			pauses: todo.pauses?.map((pause) => ({
+				pausedAt: pause.pausedAt,
+				resumedAt: pause.resumedAt,
+			})),
 			subtasks:
 				todo.subtasks?.map((s) => ({
 					id: s.id,

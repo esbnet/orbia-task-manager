@@ -86,6 +86,9 @@ const todoRepo: TodoRepository = {
     async reorder(ids) {
         return _todoRepo.reorder(ids);
     },
+    async resumeRecurrence(id, pause) {
+        return fromDomain(await _todoRepo.resumeRecurrence(id, pause));
+    },
 };
 
 const todoLogRepo: TodoLogRepository = {

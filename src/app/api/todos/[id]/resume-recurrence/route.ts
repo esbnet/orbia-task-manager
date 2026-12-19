@@ -13,7 +13,8 @@ import { z } from "zod";
  *     summary: Desfaz a interrupção da recorrência de uma tarefa
  *     description: |
  *       A tarefa volta às listas com a mesma recorrência e o mesmo histórico (`endedAt` vira nulo).
- *       Ocorrências que venceram durante a interrupção aparecem como atrasadas.
+ *       A interrupção fica registrada em `pauses`: as ocorrências que caíram nela não contam
+ *       como atraso nem como previstas no Analytics.
  *       Chamar numa tarefa que não está encerrada não muda nada.
  *     parameters:
  *       - in: path

@@ -9,6 +9,12 @@ export type TodoDifficulty = "Trivial" | "Fácil" | "Média" | "Difícil";
 export type TodoRecurrence = "none" | "daily" | "weekly" | "monthly" | "custom";
 export type TodoType = "pontual" | "recorrente";
 
+/** Interrupção encerrada da recorrência: de `pausedAt` (o antigo `endedAt`) até a retomada. */
+export interface TodoPause {
+    pausedAt: Date;
+    resumedAt: Date;
+}
+
 export interface TodoSubtask {
     id: string;
     title: string;
@@ -40,6 +46,8 @@ export interface Todo {
     todoType: TodoType;
     /** Quando a recorrência foi interrompida. Tarefas encerradas saem das listas; os logs ficam. */
     endedAt?: Date;
+    /** Interrupções já encerradas: os dias pausados não contam como atraso nem como ocorrência prevista. */
+    pauses?: TodoPause[];
     /** Prazo (AAAA-MM-DD). Só em tarefas pontuais. */
     dueDate?: string;
     /** Duração estimada, em minutos. */

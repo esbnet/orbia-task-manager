@@ -1,5 +1,5 @@
 import { getTodayDateInSaoPaulo } from "@/lib/date-utils";
-import { getTodoOverdueOccurrences, isTodoPendingForToday } from "@/lib/todo-recurrence";
+import { getTodoOverdueOccurrences, isTodoPendingForToday, type TodoRecurrenceLike } from "@/lib/todo-recurrence";
 import { listTodos, toggleTodo } from "@/modules/todo/use-cases";
 
 interface TestTodo {
@@ -17,6 +17,7 @@ interface TestTodo {
     todoType: string;
     lastCompletedDate?: string;
     lastCompletedAt?: Date;
+    dueDate?: string | null;
 }
 
 interface TestTodoLogCreateData {
@@ -212,5 +213,60 @@ describe("todo recurrence flow", () => {
 
         expect(getTodoOverdueOccurrences(dailyTodo, "2026-05-05")).toBe(3);
         expect(isTodoPendingForToday(dailyTodo, "2026-05-05")).toBe(true);
+    });
+
+    describe("atraso da tarefa pontual", () => {
+        const pontual = (overrides: Partial<TestTodo> = {}): TodoRecurrenceLike => ({
+            ...makeTodo({ startDate: new Date("2026-05-01T12:00:00.000Z"), ...overrides }),
+            recurrence: "none",
+            todoType: "pontual",
+        });
+
+        it("conta pelo prazo, não pela data de início", () => {
+            expect(getTodoOverdueOccurrences(pontual({ dueDate: "2026-05-04" }), "2026-05-05")).toBe(1);
+            expect(getTodoOverdueOccurrences(pontual({ dueDate: "2026-05-05" }), "2026-05-05")).toBe(0);
+            expect(getTodoOverdueOccurrences(pontual({ dueDate: "2026-05-10" }), "2026-05-05")).toBe(0);
+        });
+
+        it("sem prazo nunca fica atrasada, mesmo iniciada há dias", () => {
+            expect(getTodoOverdueOccurrences(pontual(), "2026-05-05")).toBe(0);
+            expect(getTodoOverdueOccurrences(pontual({ dueDate: null }), "2026-05-05")).toBe(0);
+        });
+
+        it("concluída não fica atrasada", () => {
+            const done = pontual({ dueDate: "2026-05-02", lastCompletedDate: "2026-05-03" });
+            expect(getTodoOverdueOccurrences(done, "2026-05-05")).toBe(0);
+        });
+    });
+
+    describe("atraso da recorrente retomada", () => {
+        const sp = (date: string) => new Date(`${date}T12:00:00-03:00`);
+
+        it("não conta os dias entre a interrupção e a retomada", () => {
+            const daily: TodoRecurrenceLike = {
+                recurrence: "daily",
+                startDate: sp("2026-04-01"),
+                lastCompletedDate: "2026-05-01",
+            };
+            // Sem pausa: 02 a 09 venceram.
+            expect(getTodoOverdueOccurrences(daily, "2026-05-10")).toBe(8);
+            // Pausada no dia 02 e retomada no 09: contam só esses dois dias, em que estava ativa.
+            const paused = { ...daily, pauses: [{ pausedAt: sp("2026-05-02"), resumedAt: sp("2026-05-09") }] };
+            expect(getTodoOverdueOccurrences(paused, "2026-05-10")).toBe(2);
+        });
+
+        it("ocorrência semanal que caiu na pausa não fica atrasada", () => {
+            const weekly: TodoRecurrenceLike = {
+                recurrence: "weekly",
+                startDate: sp("2026-05-01"),
+                lastCompletedDate: "2026-05-01",
+            };
+            expect(getTodoOverdueOccurrences(weekly, "2026-05-23")).toBe(2);
+            const paused = {
+                ...weekly,
+                pauses: [{ pausedAt: "2026-05-03T15:00:00.000Z", resumedAt: "2026-05-20T15:00:00.000Z" }],
+            };
+            expect(getTodoOverdueOccurrences(paused, "2026-05-23")).toBe(0);
+        });
     });
 });

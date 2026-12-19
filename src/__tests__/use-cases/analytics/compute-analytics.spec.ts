@@ -357,6 +357,33 @@ describe("sequências e ocorrências", () => {
 			),
 		).toBe(3);
 	});
+
+	it("não conta como prevista a ocorrência que caiu numa interrupção já encerrada", () => {
+		const daily = todo({
+			recurrence: "daily",
+			startDate: at("2026-12-01"),
+		});
+		expect(
+			expectedOccurrences(daily, "2026-12-01", "2026-12-16", false),
+		).toBe(15);
+		// Pausada no dia 03 e retomada no 10: os dias 04 a 09 ficam de fora.
+		expect(
+			expectedOccurrences(
+				{
+					...daily,
+					pauses: [
+						{
+							pausedAt: at("2026-12-03"),
+							resumedAt: at("2026-12-10"),
+						},
+					],
+				},
+				"2026-12-01",
+				"2026-12-16",
+				false,
+			),
+		).toBe(9);
+	});
 });
 
 describe("horário planejado contra o real", () => {

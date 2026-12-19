@@ -7,7 +7,17 @@ export interface TodoRecurrenceLike {
     recurrenceInterval?: number;
     lastCompletedDate?: string;
     startDate?: Date | string;
+    /** Prazo (AAAA-MM-DD) das tarefas pontuais. */
+    dueDate?: string | null;
     todoType?: TodoTypeLike;
+    /** Interrupções já encerradas da recorrência; os dias pausados não contam como atraso. */
+    pauses?: TodoPauseLike[];
+}
+
+/** Interrupção encerrada de uma tarefa recorrente: de `pausedAt` até a retomada. */
+export interface TodoPauseLike {
+    pausedAt: Date | string;
+    resumedAt: Date | string;
 }
 
 function diffDays(olderIso: string, newerIso: string): number {
@@ -114,41 +124,68 @@ function getNextDueDateIso(todo: TodoRecurrenceLike): string | null {
     }
 }
 
-function countMonthlyOccurrencesBefore(startIso: string, endIso: string): number {
-    let count = 0;
+/**
+ * Indica se o dia (AAAA-MM-DD, São Paulo) caiu numa interrupção da tarefa.
+ * Contam só os dias entre a pausa e a retomada: no dia da pausa a tarefa ainda estava
+ * ativa e no dia da retomada ela já voltou às listas.
+ */
+export function isTodoPausedOn(
+    pauses: TodoPauseLike[] | undefined,
+    isoDate: string,
+): boolean {
+    if (!pauses?.length) return false;
+    return pauses.some(
+        (pause) =>
+            toIsoDateInSaoPaulo(pause.pausedAt) < isoDate &&
+            isoDate < toIsoDateInSaoPaulo(pause.resumedAt),
+    );
+}
+
+/** Ocorrências mensais a partir de `startIso`, antes de `endIso`. */
+function monthlyOccurrencesBefore(startIso: string, endIso: string): string[] {
+    const dates: string[] = [];
     let cursor = startIso;
 
     while (cursor < endIso) {
-        count += 1;
+        dates.push(cursor);
         cursor = addMonthsToIsoDate(cursor, 1);
     }
 
-    return count;
+    return dates;
 }
 
 export function getTodoOverdueOccurrences(
     todo: TodoRecurrenceLike,
     todayIso: string = getTodayDateInSaoPaulo(),
 ): number {
+    // Pontual atrasa pelo prazo, como no plano do dia: sem prazo, nunca atrasa.
+    if (todo.recurrence === "none") {
+        if (todo.lastCompletedDate || !todo.dueDate) return 0;
+        return todo.dueDate < todayIso ? 1 : 0;
+    }
+
     const nextDueIso = getNextDueDateIso(todo);
     if (!nextDueIso || todayIso <= nextDueIso) return 0;
-
-    if (todo.recurrence === "none") {
-        return 1;
-    }
 
     // Tarefas recorrentes sem lastCompletedDate não possuem histórico de conclusão:
     // podem ser novas ou ter sido reabertas pelo início de um novo período.
     // Sem histórico confirmado de período perdido, não exibimos atraso.
     if (!todo.lastCompletedDate) return 0;
 
+    // Ocorrências vencidas, a partir da próxima prevista; as que caíram numa
+    // interrupção não contam, porque a tarefa não estava ativa.
+    let missed: string[];
     if (todo.recurrence === "monthly") {
-        return countMonthlyOccurrencesBefore(nextDueIso, todayIso);
+        missed = monthlyOccurrencesBefore(nextDueIso, todayIso);
+    } else {
+        const interval = getIntervalInDays(todo);
+        const count = Math.floor(diffDays(nextDueIso, todayIso) / interval);
+        missed = Array.from({ length: count }, (_, i) =>
+            addDaysToIsoDate(nextDueIso, i * interval),
+        );
     }
 
-    const interval = getIntervalInDays(todo);
-    const daysLate = diffDays(nextDueIso, todayIso);
-    return Math.floor(daysLate / interval);
+    return missed.filter((date) => !isTodoPausedOn(todo.pauses, date)).length;
 }
 
 export function isCompletedInCurrentRecurrencePeriod(

@@ -170,20 +170,22 @@ export const TodoColumn = () => {
 
 			<div className="space-y-4">
 				{inProgressTodos.length > 0 ? (
-					inProgressTodos.map((todo) => (
-						<TodoCard
-							key={todo.id}
-							todo={{
-								...todo,
-								todoType: {
-									isPontual: () => todo.todoType === "pontual",
-									isRecorrente: () => todo.todoType === "recorrente"
-								} as any
-							} as any}
-							onEdit={openEditForm}
-							onDelete={handleDeleteTodo}
-						/>
-					))
+					<div className="grid grid-cols-3 min-[480px]:grid-cols-4 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-8 justify-items-center items-start gap-x-2 gap-y-6 px-1 pt-3 pb-2">
+						{inProgressTodos.map((todo) => (
+							<TodoCard
+								key={todo.id}
+								todo={{
+									...todo,
+									todoType: {
+										isPontual: () => todo.todoType === "pontual",
+										isRecorrente: () => todo.todoType === "recorrente"
+									} as any
+								} as any}
+								onEdit={openEditForm}
+								onDelete={handleDeleteTodo}
+							/>
+						))}
+					</div>
 				) : (
 					!isLoading &&
 					(todos.length === 0 ? (

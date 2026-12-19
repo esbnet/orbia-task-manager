@@ -125,10 +125,10 @@ describe("computeOverview", () => {
 						{ completedAt: "2026-12-14T15:00:00Z" },
 					],
 					habitEntries: [
-						{ timestamp: "2026-12-14T12:00:00Z" },
-						{ timestamp: "2026-12-08T12:00:00Z" },
+						{ habitId: "h1", timestamp: "2026-12-14T12:00:00Z" },
+						{ habitId: "h1", timestamp: "2026-12-08T12:00:00Z" },
 						// Fora da janela: 8 dias atrás.
-						{ timestamp: "2026-12-06T12:00:00Z" },
+						{ habitId: "h1", timestamp: "2026-12-06T12:00:00Z" },
 					],
 				}),
 			);
@@ -149,6 +149,25 @@ describe("computeOverview", () => {
 			expect(overview.week.activeDays).toBe(3);
 			expect(overview.week.average).toBe(0.6);
 			expect(overview.week.best?.date).toBe(TODAY);
+		});
+
+		it("conta cada hábito uma vez por dia, mesmo com vários registros", () => {
+			const overview = computeOverview(
+				input({
+					habitEntries: [
+						{ habitId: "h1", timestamp: "2026-12-14T12:00:00Z" },
+						{ habitId: "h1", timestamp: "2026-12-14T15:00:00Z" },
+						{ habitId: "h1", timestamp: "2026-12-14T18:00:00Z" },
+						{ habitId: "h2", timestamp: "2026-12-14T13:00:00Z" },
+						{ habitId: "h1", timestamp: "2026-12-13T12:00:00Z" },
+					],
+				}),
+			);
+
+			const { days } = overview.week;
+			expect(days[6]).toMatchObject({ date: TODAY, habits: 2 });
+			expect(days[5]).toMatchObject({ date: "2026-12-13", habits: 1 });
+			expect(overview.week.total).toBe(3);
 		});
 
 		it("não aponta melhor dia quando a semana está vazia", () => {

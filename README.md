@@ -54,7 +54,7 @@
 - ✅ Criação e gerenciamento de tags
 - ✅ Cores personalizadas
 - ✅ Associação com tarefas
-- ✅ Filtros por categoria
+- ✅ Quadro com uma categoria por vez (hábitos, tarefas ou metas), lembrando a última escolhida
 
 #### 📈 **Analytics & Insights**
 - ✅ Dashboard de indicadores

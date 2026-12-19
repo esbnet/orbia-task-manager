@@ -174,18 +174,20 @@ export async function endTodoRecurrence(
 
 /**
  * Desfaz a interrupção: a tarefa volta às listas com a mesma recorrência e o mesmo histórico.
- * As ocorrências que venceram durante a interrupção aparecem como atrasadas, como em qualquer
- * tarefa recorrente não concluída. Retomar uma tarefa que não está encerrada não muda nada.
+ * A interrupção fica registrada (de `endedAt` até agora): as ocorrências que caíram nela não
+ * contam como atraso no card nem como previstas no Analytics, porque a tarefa não estava ativa.
+ * Retomar uma tarefa que não está encerrada não muda nada.
  */
 export async function resumeTodoRecurrence(
     repo: TodoRepository,
     id: string,
+    now: Date = new Date(),
 ): Promise<Todo> {
     const todo = await repo.findById(id);
     if (!todo) throw new TodoNotFoundError(id);
     if (!todo.endedAt) return todo;
 
-    return repo.update({ ...todo, endedAt: undefined });
+    return repo.resumeRecurrence(id, { pausedAt: todo.endedAt, resumedAt: now });
 }
 
 export async function listEndedTodos(repo: TodoRepository): Promise<Todo[]> {

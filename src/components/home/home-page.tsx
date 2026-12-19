@@ -6,9 +6,16 @@ import { Button } from "@/components/ui/button";
 import { useInitialDialog } from "@/hooks/use-initial-dialog";
 import { useTodayTasks } from "@/hooks/use-today-tasks";
 import { useTranslation } from "@/hooks/use-translation";
+import {
+	DEFAULT_TASK_BOARD_VIEW,
+	TASK_BOARD_VIEW_COOKIE,
+	TASK_BOARD_VIEW_PARAM,
+	type TaskBoardView,
+	taskBoardViewToParam,
+} from "@/lib/task-board-view";
 import { AnimateIcon } from "@animate-ui/react/icons";
 import { AnimatePresence, motion } from "motion/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { WeeklyEvolutionChart } from "../dashboard/weekly-evolution-chart";
 import { ColumnFilter } from "../navigation/column-filter";
 import { ClientProviders } from "../providers/client-providers";
@@ -21,14 +28,32 @@ const fadeUp = {
 	animate: { opacity: 1, y: 0 },
 };
 
-export default function HomePage() {
+/** Guarda a categoria no endereço (sem nova entrada no histórico) e no cookie. */
+function persistView(view: TaskBoardView) {
+	const url = new URL(window.location.href);
+	url.searchParams.set(TASK_BOARD_VIEW_PARAM, taskBoardViewToParam(view));
+	window.history.replaceState(window.history.state, "", url);
+	document.cookie = `${TASK_BOARD_VIEW_COOKIE}=${view}; path=/; max-age=31536000; SameSite=Lax`;
+}
+
+export default function HomePage({
+	initialView = DEFAULT_TASK_BOARD_VIEW,
+}: {
+	/** Categoria resolvida no servidor (endereço, cookie ou padrão). */
+	initialView?: TaskBoardView;
+}) {
 	const { t } = useTranslation();
 	const { shouldShowDialog, markDialogAsShown } = useInitialDialog();
 	const { totalCount, isLoading: tasksLoading } = useTodayTasks();
-	const [columnFilter, setColumnFilter] = useState<
-		"all" | "habits" | "todos" | "goals"
-	>("all");
+	const [view, setView] = useState<TaskBoardView>(initialView);
+	// Um link para outra categoria (ex.: /tasks?ver=metas) estando já no quadro.
+	useEffect(() => setView(initialView), [initialView]);
 	const [isChartVisible, setIsChartVisible] = useState(false);
+
+	const changeView = (next: TaskBoardView) => {
+		setView(next);
+		persistView(next);
+	};
 
 	const handleDialogClose = (open: boolean) => {
 		if (!open) {
@@ -41,7 +66,7 @@ export default function HomePage() {
 		: t("home.showChart");
 
 	return (
-		<section className="relative flex flex-col gap-6 mx-auto p-4 md:p-6 min-h-screen">
+		<section className="relative flex flex-col gap-6 mx-auto p-4 md:p-6 w-full max-w-7xl min-h-screen">
 			<HomeHero totalCount={totalCount} isLoading={tasksLoading} />
 
 			<motion.div
@@ -49,7 +74,7 @@ export default function HomePage() {
 				transition={{ delay: 0.2, duration: 0.4, ease: "easeOut" }}
 				className="flex justify-end items-center gap-2"
 			>
-				<ColumnFilter onFilterChange={setColumnFilter} />
+				<ColumnFilter value={view} onChange={changeView} />
 				<AnimateIcon animateOnHover asChild>
 					<Button
 						variant="outline"
@@ -88,19 +113,22 @@ export default function HomePage() {
 				)}
 			</AnimatePresence>
 
-			<motion.div
-				{...fadeUp}
-				transition={{ delay: 0.25, duration: 0.4, ease: "easeOut" }}
-			>
-				<DayPlanCard />
-			</motion.div>
+			{/* O plano do dia é das tarefas: fica só na categoria Tarefas. */}
+			{view === "todos" && (
+				<motion.div
+					{...fadeUp}
+					transition={{ delay: 0.25, duration: 0.4, ease: "easeOut" }}
+				>
+					<DayPlanCard />
+				</motion.div>
+			)}
 
 			<motion.div
 				{...fadeUp}
 				transition={{ delay: 0.3, duration: 0.5, ease: "easeOut" }}
 				className="flex-1 min-h-0"
 			>
-				<ClientProviders columnFilter={columnFilter} />
+				<ClientProviders view={view} />
 			</motion.div>
 
 			<TasksOverviewDialog
