@@ -182,7 +182,7 @@ export function OverviewPage({ firstName }: { firstName?: string }) {
 		// (no celular, 100vh passa da área visível e o conteúdo deslizava sob o menu).
 		<div
 			data-scroll-lock
-			className="relative flex flex-col gap-3 md:gap-4 mx-auto p-3 md:p-5 w-full max-w-7xl h-[calc(100dvh-4rem-1px)] overflow-hidden isolate"
+			className="relative flex flex-col gap-3 md:gap-4 mx-auto px-4 md:px-6 py-3 md:py-5 w-full max-w-7xl h-[calc(100dvh-4rem-1px)] overflow-hidden isolate"
 		>
 			<OrbitBackground className="opacity-70" />
 

@@ -41,7 +41,7 @@ export default function HomePage() {
 		: t("home.showChart");
 
 	return (
-		<section className="relative flex flex-col gap-6 mx-auto p-4 md:p-6 min-h-screen">
+		<section className="relative flex flex-col gap-6 mx-auto p-4 md:p-6 w-full max-w-7xl min-h-screen">
 			<HomeHero totalCount={totalCount} isLoading={tasksLoading} />
 
 			<motion.div
