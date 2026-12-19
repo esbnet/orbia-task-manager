@@ -32,7 +32,8 @@ export interface OverviewInput {
 	/** Hábitos em andamento, com os registros feitos hoje. */
 	habits: OverviewHabit[];
 	todoLogs: Array<{ completedAt: string | Date }>;
-	habitEntries: Array<{ timestamp: string | Date }>;
+	/** Registros de hábitos; um hábito conta no máximo uma vez por dia. */
+	habitEntries: Array<{ habitId: string; timestamp: string | Date }>;
 	goals: GoalWithProgress[];
 }
 
@@ -135,8 +136,14 @@ export function computeOverview(input: OverviewInput): Overview {
 	const todoCounts = countByDate(
 		input.todoLogs.map((log) => toIsoDate(log.completedAt)),
 	);
+	// Hábito registrado várias vezes no mesmo dia conta uma vez, como em "Hábitos hoje".
+	const habitDays = new Set(
+		input.habitEntries.map(
+			(entry) => `${toIsoDate(entry.timestamp)}|${entry.habitId}`,
+		),
+	);
 	const habitCounts = countByDate(
-		input.habitEntries.map((entry) => toIsoDate(entry.timestamp)),
+		[...habitDays].map((key) => key.split("|")[0]),
 	);
 	const days: OverviewDay[] = Array.from(
 		{ length: OVERVIEW_DAYS },

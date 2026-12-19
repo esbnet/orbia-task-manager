@@ -31,7 +31,12 @@ export function useOverview() {
 				// Registro de hábito a abandonar é recaída, não conclusão.
 				habitEntries: (habitPeriods.data ?? [])
 					.filter((period) => period.habit.direction !== "abandonar")
-					.flatMap((period) => period.HabitEntry),
+					.flatMap((period) =>
+						period.HabitEntry.map((entry) => ({
+							habitId: period.habitId,
+							timestamp: entry.timestamp,
+						})),
+					),
 				goals: goals.data ?? [],
 			}),
 		[todos.data, habits.data, goals.data, todoLogs.data, habitPeriods.data],

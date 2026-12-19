@@ -258,6 +258,27 @@ export function useCompleteHabit() {
 }
 
 // Hook para registrar execução de hábito
+/**
+ * Devolve a resposta de hábitos disponíveis com as execuções de hoje de um
+ * hábito trocadas por `todayEntries(atual)`. Usado para refletir o registro
+ * no cache antes (e logo depois) da resposta do servidor.
+ */
+export function withHabitTodayEntries(
+	data: AvailableHabitsResponse | undefined,
+	habitId: string,
+	todayEntries: (current: number) => number,
+): AvailableHabitsResponse | undefined {
+	if (!data) return data;
+	return {
+		...data,
+		availableHabits: data.availableHabits.map((habit) =>
+			habit.id === habitId
+				? { ...habit, todayEntries: todayEntries(habit.todayEntries ?? 0) }
+				: habit,
+		),
+	};
+}
+
 export function useRegisterHabit() {
 	const queryClient = useQueryClient();
 	const { playComplete } = useSound();
@@ -292,21 +313,47 @@ export function useRegisterHabit() {
 			const result = await response.json();
 			return result;
 		},
-		onSuccess: (_, variables) => {
+		// Painel "Hábitos hoje" e contagem do dia mudam no clique, sem esperar a rede.
+		onMutate: async ({ id }) => {
+			await queryClient.cancelQueries({ queryKey: habitKeys.available() });
+			const previous = queryClient.getQueryData<AvailableHabitsResponse>(
+				habitKeys.available(),
+			);
+			queryClient.setQueryData<AvailableHabitsResponse | undefined>(
+				habitKeys.available(),
+				(data) => withHabitTodayEntries(data, id, (count) => count + 1),
+			);
+			return { previous };
+		},
+		onError: (_error, _variables, context) => {
+			if (context?.previous) {
+				queryClient.setQueryData(habitKeys.available(), context.previous);
+			}
+		},
+		onSuccess: (result, variables) => {
 			playComplete();
-			// Invalidate queries relacionadas ao hábito para atualizar estatísticas
+			// Valor oficial do servidor para as execuções de hoje.
+			queryClient.setQueryData<AvailableHabitsResponse | undefined>(
+				habitKeys.available(),
+				(data) =>
+					withHabitTodayEntries(data, variables.id, () => result.todayCount),
+			);
+		},
+		onSettled: (_result, _error, variables) => {
+			// refetchType "all": também atualiza o que está em cache sem tela aberta
+			// (ex.: painel inicial e gráfico dos últimos 7 dias, em outra rota).
+			const refetchAll = { refetchType: "all" } as const;
 			queryClient.invalidateQueries({ queryKey: habitKeys.detail(variables.id) });
 			queryClient.invalidateQueries({ queryKey: habitKeys.lists() });
-			queryClient.invalidateQueries({ queryKey: habitKeys.available() });
-			// Invalidate estatísticas múltiplas de hábitos
-			queryClient.removeQueries({ queryKey: ["multiple-habit-stats"] });
-			// Invalidate estatísticas individuais do hábito
-			queryClient.removeQueries({ queryKey: ["habit-stats", variables.id] });
-			// Invalidate tarefas do dia para atualizar coração
+			queryClient.invalidateQueries({ queryKey: habitKeys.available(), ...refetchAll });
+			// Registros dos últimos 7 dias do painel inicial.
+			queryClient.invalidateQueries({ queryKey: ["habitPeriods"], ...refetchAll });
+			// Estatísticas dos cards ("Hoje: N"). removeQueries não faria os cards já
+			// montados buscarem de novo; invalidar faz.
+			queryClient.invalidateQueries({ queryKey: ["multiple-habit-stats"] });
+			queryClient.invalidateQueries({ queryKey: ["habit-stats", variables.id] });
 			queryClient.invalidateQueries({ queryKey: ["today-tasks"] });
-			// Invalidate cache de contagens de tarefas
 			queryClient.invalidateQueries({ queryKey: taskCountKeys.counts() });
-			// Invalidate cache do gráfico de evolução semanal
 			queryClient.invalidateQueries({ queryKey: ["weekly-evolution"] });
 			// Tendência rumo ao êxito nas estatísticas, relatórios e indicadores.
 			queryClient.invalidateQueries({ queryKey: ["habits-analytics"] });
