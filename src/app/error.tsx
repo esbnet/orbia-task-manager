@@ -22,12 +22,12 @@ export default function Error({
         error.message.toLowerCase().includes('network')
 
     return (
-        <div className="flex justify-center items-center bg-gray-50 min-h-screen">
-            <div className="bg-white shadow-lg p-6 rounded-lg w-full max-w-md text-center">
+        <div className="flex justify-center items-center p-4 min-h-screen">
+            <div className="glass-strong shadow-glass-lg p-6 border rounded-2xl w-full max-w-md text-center">
                 <div className="mb-4">
-                    <div className="flex justify-center items-center bg-red-100 mx-auto rounded-full w-16 h-16">
+                    <div className="flex justify-center items-center bg-red-500/15 mx-auto border border-red-500/25 rounded-full w-16 h-16">
                         <svg
-                            className="w-8 h-8 text-red-600"
+                            className="w-8 h-8 text-red-600 dark:text-red-400"
                             fill="none"
                             stroke="currentColor"
                             viewBox="0 0 24 24"
@@ -42,11 +42,11 @@ export default function Error({
                     </div>
                 </div>
 
-                <h1 className="mb-2 font-bold text-gray-900 text-2xl">
+                <h1 className="mb-2 font-bold text-foreground text-2xl">
                     Ops! Algo deu errado
                 </h1>
 
-                <p className="mb-6 text-gray-600">
+                <p className="mb-6 text-muted-foreground">
                     {isDatabaseError
                         ? 'Estamos com problemas de conexão com o banco de dados. Por favor, tente novamente em alguns minutos.'
                         : isApiError
@@ -57,14 +57,14 @@ export default function Error({
                 <div className="space-y-3">
                     <button
                         onClick={reset}
-                        className="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-md w-full font-medium text-white transition-colors"
+                        className="bg-primary/90 hover:bg-primary shadow-[0_8px_20px_-10px_var(--primary),inset_0_1px_0_0_rgb(255_255_255/0.45)] backdrop-blur-md px-4 py-2 border border-white/30 rounded-lg w-full font-medium text-primary-foreground transition-colors"
                     >
                         Tentar novamente
                     </button>
 
                     <button
                         onClick={() => window.location.href = '/'}
-                        className="bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-md w-full font-medium text-gray-800 transition-colors"
+                        className="glass shadow-glass hover:bg-(--glass-strong) px-4 py-2 border rounded-lg w-full font-medium text-foreground transition-colors"
                     >
                         Voltar ao início
                     </button>
@@ -72,10 +72,10 @@ export default function Error({
 
                 {process.env.NODE_ENV === 'development' && (
                     <details className="mt-6 text-left">
-                        <summary className="text-gray-500 hover:text-gray-700 text-sm cursor-pointer">
+                        <summary className="text-muted-foreground hover:text-foreground text-sm cursor-pointer">
                             Detalhes do erro (desenvolvimento)
                         </summary>
-                        <pre className="bg-gray-100 mt-2 p-2 rounded overflow-auto text-xs">
+                        <pre className="glass-subtle mt-2 p-2 border rounded-lg overflow-auto text-xs">
                             {error.message}
                             {error.stack && `\n\n${error.stack}`}
                         </pre>

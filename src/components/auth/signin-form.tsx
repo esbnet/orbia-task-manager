@@ -11,11 +11,11 @@ const features = [
 
 export default function SignInForm() {
 	return (
-		<div className="relative flex justify-center items-center bg-background px-5 py-12 w-full min-h-dvh overflow-hidden isolate">
+		<div className="relative flex justify-center items-center px-5 py-12 w-full min-h-dvh overflow-hidden isolate">
 			{/* Fundo: brilho e órbitas decorativas */}
 			<OrbitBackground />
 
-			<div className="flex flex-col items-center w-full max-w-sm sm:max-w-md text-center motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-4 motion-safe:duration-700">
+			<div className="flex flex-col items-center glass-strong shadow-glass-lg px-6 sm:px-10 py-10 border rounded-3xl w-full max-w-sm sm:max-w-md text-center motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-4 motion-safe:duration-700">
 				<Image
 					src="/icon-512x512.png"
 					alt=""
@@ -42,7 +42,7 @@ export default function SignInForm() {
 					{features.map(({ icon: Icon, label }) => (
 						<li
 							key={label}
-							className="inline-flex items-center gap-1.5 bg-muted/60 backdrop-blur px-3 py-1 border border-border rounded-full text-muted-foreground text-xs"
+							className="inline-flex items-center gap-1.5 glass shadow-glass px-3 py-1 border rounded-full text-muted-foreground text-xs"
 						>
 							<Icon
 								className="size-3.5 text-primary"

@@ -209,8 +209,8 @@ export function TaskOrganizer() {
                 onDragOver={handleDragOver}
                 onDrop={(e) => handleDrop(e, task.id)}
                 className={`
-                  p-4 border rounded-lg cursor-move hover:shadow-md transition-all
-                  ${focusMode ? 'bg-blue-50 dark:bg-blue-900/20' : 'bg-white dark:bg-gray-800'}
+                  p-4 border rounded-xl cursor-move hover:shadow-glass transition-all
+                  ${focusMode ? 'bg-blue-500/10 backdrop-blur-md' : 'glass-subtle'}
                 `}
               >
                 <div className="flex items-center justify-between">

@@ -133,7 +133,7 @@ export function FocusMode() {
   return (
     <div className="space-y-6">
       {/* Focus Controls */}
-      <Card className={focusEnabled ? "bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800" : ""}>
+      <Card className={focusEnabled ? "bg-blue-500/10 border-blue-500/30" : ""}>
         <CardHeader>
           <div className="flex justify-between items-center">
             <CardTitle className="flex items-center gap-2">
@@ -161,7 +161,7 @@ export function FocusMode() {
         
         {focusEnabled && (
           <CardContent>
-            <div className="p-4 bg-white dark:bg-gray-800 rounded-lg border-2 border-dashed border-blue-300 dark:border-blue-700">
+            <div className="p-4 bg-blue-500/5 backdrop-blur-md rounded-xl border-2 border-dashed border-blue-500/40">
               <div className="text-center">
                 <Focus className="w-12 h-12 mx-auto mb-4 text-blue-500" />
                 <h3 className="font-medium text-lg mb-2">Modo Foco Ativado</h3>
@@ -227,10 +227,10 @@ export function FocusMode() {
               <div
                 key={task.id}
                 className={`
-                  p-4 border rounded-lg transition-all
-                  ${focusEnabled ? 'bg-gray-50 dark:bg-gray-800' : 'hover:shadow-md'}
+                  p-4 border rounded-xl transition-all
+                  ${currentSession?.taskId === task.id ? 'border-blue-500 bg-blue-500/10 backdrop-blur-md' : 'glass-subtle'}
+                  ${focusEnabled ? '' : 'hover:shadow-glass'}
                   ${task.completed ? 'opacity-50' : ''}
-                  ${currentSession?.taskId === task.id ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20' : ''}
                 `}
               >
                 <div className="flex items-center justify-between">
