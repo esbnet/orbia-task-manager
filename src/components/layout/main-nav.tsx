@@ -32,7 +32,7 @@ export function MainNav({ className }: { className?: string }) {
 
 	return (
 		<nav aria-label={t("navigation.mainMenu")} className={className}>
-			<ul className="flex items-center gap-0.5 bg-muted/60 p-1 border rounded-full">
+			<ul className="flex items-center gap-0.5 glass p-1 border rounded-full">
 				{NAV_ITEMS.map(({ href, labelKey, Icon }) => {
 					const active = isActive(pathname, href);
 					return (
@@ -52,7 +52,7 @@ export function MainNav({ className }: { className?: string }) {
 									{active && (
 										<motion.span
 											layoutId="main-nav-active"
-											className="-z-10 absolute inset-0 bg-background shadow-sm border rounded-full"
+											className="-z-10 absolute inset-0 bg-(--glass-strong) shadow-glass border border-(--glass-border) rounded-full"
 											transition={{
 												type: "spring",
 												stiffness: 420,

@@ -56,7 +56,7 @@ export function ColumnFilter({ value, onChange }: ColumnFilterProps) {
 		<div
 			role="group"
 			aria-label={t("home.filterLabel")}
-			className="flex items-center gap-0.5 bg-muted/60 p-1 border rounded-full w-fit"
+			className="flex items-center gap-0.5 glass p-1 border rounded-full w-fit"
 		>
 			{FILTERS.map(({ id, labelKey, Icon, tone }) => {
 				const active = value === id;
@@ -78,7 +78,7 @@ export function ColumnFilter({ value, onChange }: ColumnFilterProps) {
 							{active && (
 								<motion.span
 									layoutId="column-filter-active"
-									className="-z-10 absolute inset-0 bg-background shadow-sm border rounded-full"
+									className="-z-10 absolute inset-0 bg-(--glass-strong) shadow-glass border border-(--glass-border) rounded-full"
 									transition={{
 										type: "spring",
 										stiffness: 420,
@@ -96,7 +96,7 @@ export function ColumnFilter({ value, onChange }: ColumnFilterProps) {
 										"relative px-1.5 py-0.5 rounded-full text-[10px]",
 										active
 											? "bg-muted"
-											: "bg-background/80",
+											: "bg-foreground/8",
 									)}
 								>
 									<RollingNumber

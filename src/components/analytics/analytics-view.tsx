@@ -80,7 +80,7 @@ function Kpi({
 }) {
 	return (
 		<div
-			className="flex flex-col gap-1 bg-card/50 p-4 border rounded-2xl"
+			className="flex flex-col gap-1 glass shadow-glass p-4 border rounded-2xl"
 			title={hint}
 		>
 			<p className="flex items-center gap-1.5 text-muted-foreground text-xs">

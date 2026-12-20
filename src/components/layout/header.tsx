@@ -18,7 +18,7 @@ export function Header() {
 			initial={{ opacity: 0, y: -12 }}
 			animate={{ opacity: 1, y: 0 }}
 			transition={{ duration: 0.4, ease: "easeOut" }}
-			className="top-0 z-40 sticky bg-background/80 supports-[backdrop-filter]:bg-background/60 backdrop-blur-md border-b w-full"
+			className="top-0 z-40 sticky glass shadow-glass border-b w-full"
 		>
 			<div className="flex justify-between items-center gap-3 px-4 md:px-6 h-16">
 				<Logo compact />

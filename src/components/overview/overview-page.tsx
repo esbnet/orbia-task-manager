@@ -82,7 +82,7 @@ function StatCard({
 	return (
 		<motion.div
 			{...appear(delay)}
-			className="relative flex items-center gap-3 bg-card/50 backdrop-blur-[2px] p-3 md:p-4 [@media(max-height:700px)]:py-2 border rounded-2xl overflow-hidden"
+			className="relative flex items-center gap-3 glass shadow-glass p-3 md:p-4 [@media(max-height:700px)]:py-2 border rounded-2xl overflow-hidden"
 		>
 			<div
 				aria-hidden
@@ -131,7 +131,7 @@ function TopSuggestion() {
 			<Link
 				href="/analytics"
 				className={cn(
-					"flex items-center gap-3 bg-card/50 backdrop-blur-[2px] px-3 md:px-4 py-2.5 border rounded-2xl transition-colors hover:bg-card/80",
+					"flex items-center gap-3 glass shadow-glass px-3 md:px-4 py-2.5 border rounded-2xl transition-colors hover:bg-(--glass-strong)",
 					urgent && "border-red-500/40",
 				)}
 			>
