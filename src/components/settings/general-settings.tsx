@@ -29,7 +29,7 @@ export function GeneralSettings() {
 
     return (
         <div className="space-y-6">
-            <div className="bg-card p-6 border rounded-lg">
+            <div className="glass shadow-glass p-6 border rounded-2xl">
                 <h3 className="mb-4 font-semibold text-lg">{t("settings.generalSettings")}</h3>
                 <p className="mb-6 text-muted-foreground">
                     {t("settings.managePreferences")}
@@ -45,7 +45,7 @@ export function GeneralSettings() {
                             onChange={(e) =>
                                 setLocalConfig(prev => ({ ...prev, theme: e.target.value as "light" | "dark" | "system" }))
                             }
-                            className="bg-background p-2 border rounded-md w-full"
+                            className="glass-subtle p-2 border rounded-lg w-full"
                         >
                             <option value="light">{t("settings.light")}</option>
                             <option value="dark">{t("settings.dark")}</option>
@@ -65,7 +65,7 @@ export function GeneralSettings() {
                             onChange={(e) =>
                                 setLocalConfig(prev => ({ ...prev, language: e.target.value as "pt-BR" | "en-US" | "es-ES" }))
                             }
-                            className="bg-background p-2 border rounded-md w-full"
+                            className="glass-subtle p-2 border rounded-lg w-full"
                         >
                             <option value="pt-BR">Português (Brasil)</option>
                             <option value="en-US">English (US)</option>
@@ -85,7 +85,7 @@ export function GeneralSettings() {
                             onChange={(e) =>
                                 setLocalConfig(prev => ({ ...prev, homeLayout: e.target.value as "default" | "openclaw" }))
                             }
-                            className="bg-background p-2 border rounded-md w-full"
+                            className="glass-subtle p-2 border rounded-lg w-full"
                         >
                             <option value="default">{t("settings.homeLayoutDefault")}</option>
                             <option value="openclaw">{t("settings.homeLayoutAlternative")}</option>
@@ -104,7 +104,7 @@ export function GeneralSettings() {
                             onChange={(e) =>
                                 setLocalConfig(prev => ({ ...prev, timezone: e.target.value }))
                             }
-                            className="bg-background p-2 border rounded-md w-full"
+                            className="glass-subtle p-2 border rounded-lg w-full"
                         >
                             <option value="America/Sao_Paulo">Brasília (GMT-3)</option>
                             <option value="America/Bahia">Salvador (GMT-3)</option>

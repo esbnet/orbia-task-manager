@@ -14,6 +14,7 @@ A arquitetura está em **transição**: os use cases granulares de `src/applicat
 
 - **Framework web**: Next.js 15.3.6 (App Router)
 - **UI**: React 19, Tailwind CSS 4, Radix UI / shadcn, Recharts, next-themes
+- **Visual vitrificado**: utilitários `glass`, `glass-strong`, `glass-subtle` e sombras `shadow-glass`/`shadow-glass-lg` em `src/app/globals.css`, sobre um fundo ambiente fixo (`body::before`). Os componentes de `src/components/ui` já os usam; superfícies novas devem usá-los em vez de `bg-card`/`bg-popover`.
 - **Estado servidor/cache**: TanStack Query (`src/components/providers/query-client-provider.tsx`)
 - **Autenticação**: NextAuth v5 beta com Google Provider e sessão JWT (`src/auth.ts`)
 - **ORM / Banco**: Prisma 7 + PostgreSQL (`prisma/schema.prisma`, `src/infra/database/prisma/prisma-client.ts`). Local via `docker-compose.yml`, produção no Supabase.

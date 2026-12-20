@@ -54,7 +54,7 @@ export function Panel({
 	return (
 		<section
 			className={cn(
-				"flex flex-col gap-3 bg-card/50 backdrop-blur-[2px] p-4 border rounded-2xl min-h-0 overflow-hidden",
+				"flex flex-col gap-3 glass shadow-glass p-4 border rounded-2xl min-h-0 overflow-hidden",
 				className,
 			)}
 		>

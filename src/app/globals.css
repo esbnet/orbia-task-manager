@@ -50,6 +50,9 @@
   --color-daily: var(--daily);
   --color-daily-foreground: var(--daily-foreground);
   --color-daily-completed: var(--daily-completed);
+	/* Sombras do vidro: profundidade + filete de luz no alto. Compõem com ring-*. */
+	--shadow-glass: 0 8px 28px -14px var(--glass-shadow-color), inset 0 1px 0 0 var(--glass-highlight);
+	--shadow-glass-lg: 0 24px 60px -24px var(--glass-shadow-color), inset 0 1px 0 0 var(--glass-highlight);
 }
 
 :root {
@@ -90,6 +93,18 @@
   --habit: oklch(96.2% 0.044 156.743);
   --daily: oklch(96.2% 0.059 95.617);
   --todo: oklch(93.2% 0.032 255.585);
+  /* Vidro (utilitários glass, glass-strong e glass-subtle). */
+  --glass: oklch(1 0 0 / 55%);
+  --glass-strong: oklch(1 0 0 / 75%);
+  --glass-subtle: oklch(1 0 0 / 40%);
+  --glass-border: oklch(0.45 0.02 285 / 14%);
+  --glass-highlight: oklch(1 0 0 / 85%);
+  --glass-shadow-color: oklch(0.3 0.03 285 / 22%);
+  /* Fundo ambiente que o vidro deixa transparecer. */
+  --ambient-base: oklch(0.975 0.006 285);
+  --ambient-1: oklch(0.88 0.12 86 / 55%);
+  --ambient-2: oklch(0.85 0.08 255 / 50%);
+  --ambient-3: oklch(0.88 0.08 165 / 45%);
 }
 
 .dark {
@@ -127,16 +142,71 @@
   --habit: oklch(96.2% 0.044 156.743);
   --daily: oklch(96.2% 0.059 95.617);
   --todo: oklch(93.2% 0.032 255.585);
+  --glass: oklch(0.24 0.008 285 / 45%);
+  --glass-strong: oklch(0.2 0.008 285 / 72%);
+  --glass-subtle: oklch(1 0 0 / 5%);
+  --glass-border: oklch(1 0 0 / 11%);
+  --glass-highlight: oklch(1 0 0 / 9%);
+  --glass-shadow-color: oklch(0 0 0 / 55%);
+  --ambient-base: oklch(14.077% 0.0044 285.776);
+  --ambient-1: oklch(0.5 0.12 70 / 28%);
+  --ambient-2: oklch(0.45 0.14 265 / 30%);
+  --ambient-3: oklch(0.45 0.1 165 / 22%);
+}
+
+/*
+ * Vidro: fundo translúcido + desfoque do que está atrás. A borda usa a cor
+ * do vidro, mas a largura vem da classe `border`; a sombra, de `shadow-glass`.
+ * - glass: superfícies (cards, header, listas de abas).
+ * - glass-strong: camadas sobre o conteúdo (dialogs, menus, popovers), mais opacas para ler.
+ * - glass-subtle: campos e botões secundários.
+ */
+@utility glass {
+	background-color: var(--glass);
+	border-color: var(--glass-border);
+	-webkit-backdrop-filter: blur(16px) saturate(160%);
+	backdrop-filter: blur(16px) saturate(160%);
+}
+@utility glass-strong {
+	background-color: var(--glass-strong);
+	border-color: var(--glass-border);
+	-webkit-backdrop-filter: blur(24px) saturate(170%);
+	backdrop-filter: blur(24px) saturate(170%);
+}
+@utility glass-subtle {
+	background-color: var(--glass-subtle);
+	-webkit-backdrop-filter: blur(10px) saturate(140%);
+	backdrop-filter: blur(10px) saturate(140%);
 }
 
 @layer base {
 	* {
 		@apply border-border;
 	}
+	html {
+		background-color: var(--ambient-base);
+	}
 	body {
-		@apply bg-background text-foreground;
+		@apply text-foreground;
 		margin: 0 auto;
 		overflow-x: hidden;
+	}
+	/*
+	 * Fundo ambiente fixo atrás de toda a aplicação: manchas suaves de cor que
+	 * o vidro desfoca. Fica num pseudo-elemento fixo porque
+	 * background-attachment: fixed não funciona no iOS.
+	 */
+	body::before {
+		content: "";
+		position: fixed;
+		inset: 0;
+		z-index: -1;
+		pointer-events: none;
+		background:
+			radial-gradient(40rem 32rem at 8% -6%, var(--ambient-1), transparent 70%),
+			radial-gradient(38rem 30rem at 100% 18%, var(--ambient-2), transparent 70%),
+			radial-gradient(44rem 34rem at 40% 110%, var(--ambient-3), transparent 70%),
+			var(--ambient-base);
 	}
 	/* Páginas que ocupam exatamente a tela (painel inicial) não rolam nem "puxam" no celular. */
 	html:has([data-scroll-lock]),

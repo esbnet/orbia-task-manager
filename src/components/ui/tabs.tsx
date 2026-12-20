@@ -49,7 +49,7 @@ function TabsList({
 		<TabsPrimitive.List
 			data-slot="tabs-list"
 			className={cn(
-				"inline-flex justify-center items-center bg-muted/60 p-1 border rounded-full w-fit h-10 text-muted-foreground",
+				"inline-flex justify-center items-center glass p-1 border rounded-full w-fit h-10 text-muted-foreground",
 				className,
 			)}
 			{...props}
@@ -83,7 +83,7 @@ function TabsTrigger({
 			{isActive && (
 				<motion.span
 					layoutId={indicatorId}
-					className="-z-10 absolute inset-0 bg-background shadow-sm border rounded-full"
+					className="-z-10 absolute inset-0 bg-(--glass-strong) shadow-glass border border-(--glass-border) rounded-full"
 					transition={{ type: "spring", stiffness: 420, damping: 34 }}
 				/>
 			)}

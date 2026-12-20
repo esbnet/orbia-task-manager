@@ -16,7 +16,7 @@ export default function NotFound() {
     }
 
     return (
-        <div className="flex justify-center items-center bg-gradient-to-br from-slate-50 dark:from-slate-900 via-blue-50 dark:via-slate-800 to-indigo-100 dark:to-slate-900 p-4 min-h-screen">
+        <div className="flex justify-center items-center p-4 min-h-screen">
             <div className="mx-auto max-w-2xl text-center">
                 {/* Ícone animado principal */}
                 <div className="relative mb-8">
@@ -60,8 +60,8 @@ export default function NotFound() {
 
                 {/* Cards de sugestões animadas */}
                 <div className="gap-4 grid md:grid-cols-3 mb-8 animate-fade-in animation-delay-900">
-                    <div className="bg-white dark:bg-slate-800 shadow-lg hover:shadow-xl p-6 border border-slate-200 dark:border-slate-700 rounded-xl transition-all hover:-translate-y-1 duration-300">
-                        <div className="flex justify-center items-center bg-blue-100 dark:bg-blue-900 mx-auto mb-3 rounded-lg w-12 h-12">
+                    <div className="glass shadow-glass hover:shadow-glass-lg p-6 border rounded-2xl transition-all hover:-translate-y-1 duration-300">
+                        <div className="flex justify-center items-center bg-blue-500/15 mx-auto border border-blue-500/20 mb-3 rounded-lg w-12 h-12">
                             <svg className="w-6 h-6 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2H5a2 2 0 00-2-2z" />
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 5a2 2 0 012-2h4a2 2 0 012 2v2H8V5z" />
@@ -71,8 +71,8 @@ export default function NotFound() {
                         <p className="text-slate-600 dark:text-slate-400 text-sm">Volte ao dashboard e continue produtivo</p>
                     </div>
 
-                    <div className="bg-white dark:bg-slate-800 shadow-lg hover:shadow-xl p-6 border border-slate-200 dark:border-slate-700 rounded-xl transition-all hover:-translate-y-1 duration-300">
-                        <div className="flex justify-center items-center bg-green-100 dark:bg-green-900 mx-auto mb-3 rounded-lg w-12 h-12">
+                    <div className="glass shadow-glass hover:shadow-glass-lg p-6 border rounded-2xl transition-all hover:-translate-y-1 duration-300">
+                        <div className="flex justify-center items-center bg-green-500/15 mx-auto border border-green-500/20 mb-3 rounded-lg w-12 h-12">
                             <svg className="w-6 h-6 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
                             </svg>
@@ -81,8 +81,8 @@ export default function NotFound() {
                         <p className="text-slate-600 dark:text-slate-400 text-sm">Veja seu progresso e estatísticas</p>
                     </div>
 
-                    <div className="bg-white dark:bg-slate-800 shadow-lg hover:shadow-xl p-6 border border-slate-200 dark:border-slate-700 rounded-xl transition-all hover:-translate-y-1 duration-300">
-                        <div className="flex justify-center items-center bg-purple-100 dark:bg-purple-900 mx-auto mb-3 rounded-lg w-12 h-12">
+                    <div className="glass shadow-glass hover:shadow-glass-lg p-6 border rounded-2xl transition-all hover:-translate-y-1 duration-300">
+                        <div className="flex justify-center items-center bg-purple-500/15 mx-auto border border-purple-500/20 mb-3 rounded-lg w-12 h-12">
                             <svg className="w-6 h-6 text-purple-600 dark:text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
                             </svg>
@@ -95,7 +95,7 @@ export default function NotFound() {
                 {/* Botão animado */}
                 <Link
                     href="/"
-                    className="inline-flex items-center gap-3 bg-gradient-to-r from-blue-600 hover:from-blue-700 to-purple-600 hover:to-purple-700 shadow-lg hover:shadow-xl px-8 py-4 rounded-full font-semibold text-white transition-all hover:-translate-y-1 duration-300 transform"
+                    className="inline-flex items-center gap-3 bg-gradient-to-r from-blue-600/85 hover:from-blue-600 to-purple-600/85 hover:to-purple-600 shadow-[0_10px_28px_-12px_var(--color-purple-600),inset_0_1px_0_0_rgb(255_255_255/0.35)] backdrop-blur-md px-8 py-4 border border-white/25 rounded-full font-semibold text-white transition-all hover:-translate-y-1 duration-300 transform"
                 >
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />

@@ -12,11 +12,16 @@ const Toaster = ({ ...props }: ToasterProps) => {
 			className="toaster group"
 			style={
 				{
-					"--normal-bg": "var(--popover)",
+					"--normal-bg": "var(--glass-strong)",
 					"--normal-text": "var(--popover-foreground)",
-					"--normal-border": "var(--border)",
+					"--normal-border": "var(--glass-border)",
 				} as React.CSSProperties
 			}
+			toastOptions={{
+				classNames: {
+					toast: "backdrop-blur-xl backdrop-saturate-150 shadow-glass-lg! rounded-xl!",
+				},
+			}}
 			{...props}
 		/>
 	);

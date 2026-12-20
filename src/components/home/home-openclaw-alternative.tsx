@@ -57,7 +57,7 @@ export default function HomeOpenclawAlternative() {
                 <div className="top-56 right-0 absolute bg-[radial-gradient(circle,rgba(50,120,255,0.22)_0%,rgba(50,120,255,0)_70%)] blur-2xl rounded-full w-80 h-80" />
             </div>
 
-            <header className="bg-[linear-gradient(120deg,rgba(255,255,255,0.96)_0%,rgba(255,244,220,0.96)_50%,rgba(255,255,255,0.96)_100%)] dark:bg-[linear-gradient(120deg,rgba(22,22,22,0.96)_0%,rgba(45,33,17,0.93)_45%,rgba(17,17,17,0.96)_100%)] shadow-[0_30px_90px_-45px_rgba(15,15,15,0.35)] p-6 sm:p-10 border border-black/10 dark:border-white/10 rounded-3xl orbia-alt-reveal">
+            <header className="glass shadow-glass-lg bg-[linear-gradient(120deg,transparent_0%,rgba(255,190,60,0.16)_50%,transparent_100%)] p-6 sm:p-10 border rounded-3xl orbia-alt-reveal">
                 <p className="font-semibold text-zinc-600 dark:text-zinc-300 text-xs uppercase tracking-[0.26em]">
                     Orbia • rotina, foco e progresso
                 </p>
@@ -76,13 +76,13 @@ export default function HomeOpenclawAlternative() {
                 <div className="flex sm:flex-row flex-col gap-3 mt-8">
                     <a
                         href="/tasks"
-                        className="inline-flex justify-center items-center bg-zinc-950 dark:bg-white px-6 py-3 rounded-full font-semibold text-white dark:text-zinc-950 text-sm transition-transform hover:-translate-y-0.5 duration-200"
+                        className="inline-flex justify-center items-center bg-zinc-950/90 dark:bg-white/90 shadow-[0_10px_24px_-12px_rgba(0,0,0,0.5),inset_0_1px_0_0_rgba(255,255,255,0.2)] backdrop-blur-md px-6 py-3 rounded-full font-semibold text-white dark:text-zinc-950 text-sm transition-transform hover:-translate-y-0.5 duration-200"
                     >
                         Abrir meu plano de hoje
                     </a>
                     <a
                         href="/analytics"
-                        className="inline-flex justify-center items-center bg-white/70 hover:bg-white dark:bg-zinc-900/60 dark:hover:bg-zinc-900 px-6 py-3 border border-zinc-300 dark:border-zinc-700 rounded-full font-semibold text-zinc-900 dark:text-zinc-100 text-sm transition-colors duration-200"
+                        className="inline-flex justify-center items-center glass shadow-glass hover:bg-(--glass-strong) px-6 py-3 border rounded-full font-semibold text-zinc-900 dark:text-zinc-100 text-sm transition-colors duration-200"
                     >
                         Ver evolução da semana
                     </a>
@@ -93,7 +93,7 @@ export default function HomeOpenclawAlternative() {
                 {capabilityCards.map((item) => (
                     <article
                         key={item.title}
-                        className="bg-white/90 dark:bg-zinc-900/70 shadow-[0_20px_50px_-35px_rgba(0,0,0,0.45)] backdrop-blur-sm p-5 border border-black/10 dark:border-white/10 rounded-2xl"
+                        className="glass shadow-glass p-5 border rounded-2xl"
                     >
                         <h2 className="font-semibold text-zinc-950 dark:text-zinc-100 text-lg">{item.title}</h2>
                         <p className="mt-2 text-zinc-700 dark:text-zinc-300 text-sm leading-relaxed">{item.description}</p>
@@ -101,7 +101,7 @@ export default function HomeOpenclawAlternative() {
                 ))}
             </section>
 
-            <section className="bg-zinc-950 p-6 sm:p-8 border border-black/10 dark:border-white/10 rounded-3xl text-white orbia-alt-reveal">
+            <section className="bg-zinc-950/80 shadow-glass-lg backdrop-blur-xl backdrop-saturate-150 p-6 sm:p-8 border border-white/10 rounded-3xl text-white orbia-alt-reveal">
                 <div className="flex sm:flex-row flex-col sm:justify-between sm:items-end gap-4">
                     <div>
                         <p className="text-zinc-400 text-xs uppercase tracking-[0.24em]">Funciona com tudo dentro do app</p>
@@ -116,7 +116,7 @@ export default function HomeOpenclawAlternative() {
                     {integrations.map((item) => (
                         <div
                             key={item}
-                            className="bg-white/5 px-4 py-3 border border-white/10 rounded-xl font-medium text-zinc-100 text-sm text-center"
+                            className="bg-white/5 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)] backdrop-blur-sm px-4 py-3 border border-white/10 rounded-xl font-medium text-zinc-100 text-sm text-center"
                         >
                             {item}
                         </div>
@@ -124,7 +124,7 @@ export default function HomeOpenclawAlternative() {
                 </div>
             </section>
 
-            <section className="bg-[linear-gradient(180deg,rgba(255,250,240,0.95)_0%,rgba(255,255,255,0.95)_100%)] dark:bg-[linear-gradient(180deg,rgba(35,26,14,0.6)_0%,rgba(20,20,20,0.8)_100%)] p-6 sm:p-8 border border-black/10 dark:border-white/10 rounded-3xl orbia-alt-reveal">
+            <section className="glass shadow-glass bg-[linear-gradient(180deg,rgba(255,190,60,0.12)_0%,transparent_100%)] p-6 sm:p-8 border rounded-3xl orbia-alt-reveal">
                 <p className="text-zinc-600 dark:text-zinc-400 text-xs uppercase tracking-[0.24em]">Como isso aparece na prática</p>
                 <h3 className="mt-2 font-semibold text-zinc-950 dark:text-zinc-100 text-2xl sm:text-3xl">
                     Fluxos reais para manter ritmo sustentável
@@ -132,7 +132,7 @@ export default function HomeOpenclawAlternative() {
 
                 <div className="gap-4 grid lg:grid-cols-3 mt-6">
                     {usageScenarios.map((item) => (
-                        <article key={item.title} className="bg-white/90 dark:bg-zinc-900/70 p-5 border border-black/10 dark:border-white/10 rounded-2xl">
+                        <article key={item.title} className="glass-subtle shadow-glass p-5 border border-(--glass-border) rounded-2xl">
                             <h4 className="font-semibold text-zinc-900 dark:text-zinc-100 text-base">{item.title}</h4>
                             <p className="mt-2 text-zinc-700 dark:text-zinc-300 text-sm leading-relaxed">{item.description}</p>
                         </article>
@@ -140,7 +140,7 @@ export default function HomeOpenclawAlternative() {
                 </div>
             </section>
 
-            <section className="bg-white dark:bg-zinc-900 mb-6 p-6 sm:p-8 border border-black/10 dark:border-white/10 rounded-3xl orbia-alt-reveal">
+            <section className="glass shadow-glass mb-6 p-6 sm:p-8 border rounded-3xl orbia-alt-reveal">
                 <h3 className="font-semibold text-zinc-950 dark:text-zinc-100 text-2xl sm:text-3xl">Pronto para transformar intenção em entrega?</h3>
                 <p className="mt-3 max-w-2xl text-zinc-700 dark:text-zinc-300 text-sm sm:text-base leading-relaxed">
                     Defina prioridades, revise metas e mantenha consistência com um fluxo que acompanha seu ritmo real de trabalho.
@@ -149,13 +149,13 @@ export default function HomeOpenclawAlternative() {
                 <div className="flex sm:flex-row flex-col gap-3 mt-6">
                     <a
                         href="/goals"
-                        className="inline-flex justify-center items-center bg-amber-400 hover:bg-amber-300 px-6 py-3 rounded-full font-semibold text-zinc-950 text-sm transition-colors"
+                        className="inline-flex justify-center items-center bg-amber-400/90 hover:bg-amber-300 shadow-[0_10px_24px_-12px_var(--color-amber-500),inset_0_1px_0_0_rgba(255,255,255,0.5)] backdrop-blur-md px-6 py-3 border border-white/30 rounded-full font-semibold text-zinc-950 text-sm transition-colors"
                     >
                         Revisar metas
                     </a>
                     <a
                         href="/settings"
-                        className="inline-flex justify-center items-center hover:bg-zinc-100 dark:hover:bg-zinc-800 px-6 py-3 border border-zinc-300 dark:border-zinc-700 rounded-full font-semibold text-zinc-900 dark:text-zinc-100 text-sm"
+                        className="inline-flex justify-center items-center glass-subtle hover:bg-foreground/8 px-6 py-3 border border-(--glass-border) rounded-full font-semibold text-zinc-900 dark:text-zinc-100 text-sm"
                     >
                         Ajustar meu ambiente
                     </a>

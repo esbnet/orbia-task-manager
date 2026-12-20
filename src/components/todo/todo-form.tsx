@@ -206,7 +206,7 @@ export function TodoForm({
 					if (!v && onCancel) onCancel();
 				}}
 			>
-				<DialogContent className="flex flex-col gap-4 shadow-xl backdrop-blur-sm backdrop-opacity-0">
+				<DialogContent className="flex flex-col gap-4">
 					<DialogHeader className="flex flex-col gap-1">
 						<DialogTitle>
 							{isNew ? "Nova Tarefa" : "Editar Tarefa"}

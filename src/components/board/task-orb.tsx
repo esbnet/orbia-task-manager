@@ -1,14 +1,7 @@
 "use client";
 
 import { LoaderCircle, type LucideIcon } from "lucide-react";
-import {
-	type CSSProperties,
-	Fragment,
-	type ReactNode,
-	useId,
-	useRef,
-	useState,
-} from "react";
+import { Fragment, type ReactNode, useId, useRef, useState } from "react";
 
 import {
 	DropdownMenu,
@@ -63,52 +56,29 @@ interface TaskOrbProps {
 	busy?: boolean;
 }
 
-/** Cores de cada tom, em variáveis do Tailwind 4, para a face, a borda e o brilho. */
-const TONES: Record<
-	TaskOrbTone,
-	{ hi: string; face: string; edge: string; glow: string; ring: string }
-> = {
+/**
+ * Cores de cada tom, como variáveis CSS em classes (o Tailwind só gera as cores
+ * que aparecem nelas). `face` e `glow` alimentam o vidro; `ink` e `ring` trocam
+ * de tom com o tema para manter contraste no claro e no escuro.
+ */
+const TONES: Record<TaskOrbTone, { vars: string }> = {
 	blue: {
-		hi: "var(--color-sky-300)",
-		face: "var(--color-blue-500)",
-		edge: "var(--color-blue-800)",
-		glow: "var(--color-blue-500)",
-		ring: "var(--color-blue-500)",
+		vars: "[--orb-face:var(--color-blue-500)] [--orb-glow:var(--color-sky-400)] [--orb-ink:var(--color-blue-600)] dark:[--orb-ink:var(--color-blue-300)] [--orb-ring:var(--color-blue-600)] dark:[--orb-ring:var(--color-blue-400)]",
 	},
 	emerald: {
-		hi: "var(--color-emerald-300)",
-		face: "var(--color-emerald-500)",
-		edge: "var(--color-emerald-800)",
-		glow: "var(--color-emerald-500)",
-		ring: "var(--color-emerald-500)",
+		vars: "[--orb-face:var(--color-emerald-500)] [--orb-glow:var(--color-teal-400)] [--orb-ink:var(--color-emerald-600)] dark:[--orb-ink:var(--color-emerald-300)] [--orb-ring:var(--color-emerald-600)] dark:[--orb-ring:var(--color-emerald-400)]",
 	},
 	amber: {
-		hi: "var(--color-amber-200)",
-		face: "var(--color-amber-500)",
-		edge: "var(--color-amber-800)",
-		glow: "var(--color-amber-500)",
-		ring: "var(--color-amber-500)",
+		vars: "[--orb-face:var(--color-amber-500)] [--orb-glow:var(--color-yellow-400)] [--orb-ink:var(--color-amber-700)] dark:[--orb-ink:var(--color-amber-300)] [--orb-ring:var(--color-amber-700)] dark:[--orb-ring:var(--color-amber-400)]",
 	},
 	violet: {
-		hi: "var(--color-fuchsia-300)",
-		face: "var(--color-violet-500)",
-		edge: "var(--color-violet-800)",
-		glow: "var(--color-violet-500)",
-		ring: "var(--color-violet-500)",
+		vars: "[--orb-face:var(--color-violet-500)] [--orb-glow:var(--color-fuchsia-400)] [--orb-ink:var(--color-violet-600)] dark:[--orb-ink:var(--color-violet-300)] [--orb-ring:var(--color-violet-600)] dark:[--orb-ring:var(--color-violet-400)]",
 	},
 	red: {
-		hi: "var(--color-rose-300)",
-		face: "var(--color-red-500)",
-		edge: "var(--color-red-800)",
-		glow: "var(--color-red-500)",
-		ring: "var(--color-red-500)",
+		vars: "[--orb-face:var(--color-red-500)] [--orb-glow:var(--color-rose-400)] [--orb-ink:var(--color-red-600)] dark:[--orb-ink:var(--color-red-300)] [--orb-ring:var(--color-red-600)] dark:[--orb-ring:var(--color-red-400)]",
 	},
 	slate: {
-		hi: "var(--color-slate-300)",
-		face: "var(--color-slate-500)",
-		edge: "var(--color-slate-700)",
-		glow: "var(--color-slate-500)",
-		ring: "var(--color-slate-500)",
+		vars: "[--orb-face:var(--color-slate-500)] [--orb-glow:var(--color-slate-400)] [--orb-ink:var(--color-slate-700)] dark:[--orb-ink:var(--color-slate-300)] [--orb-ring:var(--color-slate-700)] dark:[--orb-ring:var(--color-slate-400)]",
 	},
 };
 
@@ -127,7 +97,8 @@ const HOLD_RING_DELAY_MS = 150;
 /**
  * Item do quadro como uma tecla redonda: o toque curto faz a ação principal e
  * segurar (ou clique direito, tecla de menu, Shift+F10) abre os comandos.
- * Ao pressionar, a tecla afunda sobre a própria borda e sobe ao soltar.
+ * Face de vidro tingido; ao pressionar, a tecla encolhe e volta ao soltar,
+ * sem sair do centro do anel de progresso.
  */
 export function TaskOrb({
 	title,
@@ -160,24 +131,21 @@ export function TaskOrb({
 
 	const sunk = pressed || menuOpen;
 	const hasProgress = typeof progress === "number";
-	const style = {
-		"--orb-hi": colors.hi,
-		"--orb-face": colors.face,
-		"--orb-edge": colors.edge,
-		"--orb-glow": colors.glow,
-	} as CSSProperties;
 
 	return (
 		<div
-			className="flex flex-col items-center gap-2 w-full min-w-0"
-			style={style}
+			className={cn(
+				"flex flex-col items-center gap-2 w-full min-w-0",
+				colors.vars,
+			)}
 		>
 			<div className="relative size-16 sm:size-[72px] shrink-0">
 				{/* Anéis: progresso (fixo) e "segurando" (preenche até abrir o menu). */}
+				{/* Tamanho explícito: um SVG absoluto não estica só com inset. */}
 				<svg
 					aria-hidden="true"
 					viewBox="0 0 100 100"
-					className="-inset-1.5 absolute -rotate-90 pointer-events-none"
+					className="top-1/2 left-1/2 absolute size-[calc(100%+12px)] -translate-x-1/2 -translate-y-1/2 -rotate-90 pointer-events-none"
 				>
 					{hasProgress && (
 						<>
@@ -186,17 +154,17 @@ export function TaskOrb({
 								cy="50"
 								r={RING_RADIUS}
 								fill="none"
-								strokeWidth="3"
-								className="stroke-muted"
+								strokeWidth="4"
+								className="stroke-foreground/15 dark:stroke-foreground/20"
 							/>
 							<circle
 								cx="50"
 								cy="50"
 								r={RING_RADIUS}
 								fill="none"
-								strokeWidth="3"
+								strokeWidth="4"
 								strokeLinecap="round"
-								stroke={colors.ring}
+								stroke="var(--orb-ring)"
 								strokeDasharray={RING_LENGTH}
 								strokeDashoffset={
 									RING_LENGTH *
@@ -250,22 +218,27 @@ export function TaskOrb({
 						data-done={done}
 						{...handlers}
 						className={cn(
-							"absolute inset-0 flex justify-center items-center rounded-full outline-none text-white cursor-pointer select-none",
+							"absolute inset-0 flex justify-center items-center rounded-full outline-none cursor-pointer select-none",
 							"[-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] touch-manipulation",
-							// Face com brilho no alto e a borda inferior que dá a altura da tecla.
-							"bg-[radial-gradient(circle_at_32%_24%,var(--orb-hi),var(--orb-face)_62%)]",
-							"shadow-[0_6px_0_0_var(--orb-edge),0_14px_22px_-10px_var(--orb-glow),inset_0_2px_0_rgb(255_255_255/0.35),inset_0_-3px_6px_rgb(0_0_0/0.18)]",
-							"transition-[translate,box-shadow,filter] duration-100 ease-out",
-							"hover:brightness-105",
-							// Já feito hoje: a tecla fica meio afundada, como uma tecla travada.
-							"data-[done=true]:data-[pressed=false]:translate-y-[3px] data-[done=true]:saturate-[0.85] data-[done=true]:data-[pressed=false]:shadow-[0_3px_0_0_var(--orb-edge),0_8px_14px_-10px_var(--orb-glow),inset_0_2px_0_rgb(255_255_255/0.3),inset_0_-3px_6px_rgb(0_0_0/0.18)]",
-							// Pressionada: afunda sobre a borda.
-							"data-[pressed=true]:translate-y-[5px] data-[pressed=true]:shadow-[0_1px_0_0_var(--orb-edge),0_4px_8px_-6px_var(--orb-glow),inset_0_3px_8px_rgb(0_0_0/0.28)]",
+							// Vidro tingido: face translúcida, borda fina e brilho suave do tom.
+							"text-[var(--orb-ink)] backdrop-blur-md",
+							"bg-[linear-gradient(150deg,color-mix(in_oklab,var(--orb-face)_30%,transparent),color-mix(in_oklab,var(--orb-face)_10%,transparent))]",
+							"border border-[color-mix(in_oklab,var(--orb-face)_45%,transparent)]",
+							"shadow-[0_10px_24px_-12px_color-mix(in_oklab,var(--orb-glow)_70%,transparent),inset_0_1px_0_rgb(255_255_255/0.35),inset_0_-8px_16px_-10px_color-mix(in_oklab,var(--orb-face)_50%,transparent)]",
+							// Reflexo no alto da face.
+							"before:absolute before:inset-x-2 before:top-0.5 before:h-1/2 before:rounded-t-full before:bg-gradient-to-b before:from-white/30 before:to-transparent before:pointer-events-none",
+							// Escala em vez de deslocar: a tecla continua centrada no anel.
+							"transition-[scale,background,box-shadow,color] duration-150 ease-out",
+							"hover:scale-[1.04] hover:bg-[linear-gradient(150deg,color-mix(in_oklab,var(--orb-face)_40%,transparent),color-mix(in_oklab,var(--orb-face)_16%,transparent))]",
+							// Já feito hoje: vidro preenchido pelo tom, ícone branco.
+							"data-[done=true]:text-white data-[done=true]:bg-[linear-gradient(150deg,color-mix(in_oklab,var(--orb-face)_88%,transparent),color-mix(in_oklab,var(--orb-face)_68%,transparent))] data-[done=true]:border-white/25",
+							// Pressionada: encolhe e a sombra recolhe.
+							"data-[pressed=true]:scale-[0.93] data-[pressed=true]:shadow-[0_4px_10px_-8px_color-mix(in_oklab,var(--orb-glow)_70%,transparent),inset_0_2px_8px_rgb(0_0_0/0.18)]",
 							"focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
 							busy && "cursor-wait",
 						)}
 					>
-						<span className="drop-shadow-[0_1px_1px_rgb(0_0_0/0.35)] [&_svg]:size-6 sm:[&_svg]:size-7 font-bold text-sm tabular-nums">
+						<span className="relative [&_svg]:size-6 sm:[&_svg]:size-7 font-bold text-sm tabular-nums">
 							{busy ? (
 								<LoaderCircle
 									className="animate-spin"
@@ -277,7 +250,7 @@ export function TaskOrb({
 						</span>
 						{badge !== undefined && badge !== null && (
 							<span
-								className="-top-1 -right-1 absolute flex justify-center items-center bg-background shadow-sm px-1 border rounded-full min-w-5 h-5 font-semibold text-[10px] text-foreground tabular-nums [&_svg]:size-3"
+								className="-top-1 -right-1 absolute flex justify-center items-center bg-background/80 backdrop-blur-sm shadow-sm px-1 border border-border/60 rounded-full min-w-5 h-5 font-semibold text-[10px] text-foreground tabular-nums [&_svg]:size-3"
 								aria-label={badgeLabel}
 							>
 								{badge}
