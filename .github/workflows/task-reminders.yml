@@ -1,6 +1,7 @@
 # Aviso push perto do horário das tarefas com hora marcada.
-# Chama /api/cron/reminders?slot=upcoming a cada 5 minutos. O GitHub pode atrasar ou pular
-# execuções agendadas; o servidor tolera até 10 min de atraso e não repete avisos já enviados.
+# Chama /api/cron/reminders?slot=upcoming às 6h e às 18h (horário de Brasília).
+# O cron do GitHub usa UTC; pode atrasar ou pular execuções agendadas. O servidor tolera
+# até 10 min de atraso e não repete avisos já enviados.
 #
 # Segredos do repositório (Settings > Secrets and variables > Actions):
 #   ORBIA_APP_URL  URL pública do app, sem barra no fim (ex.: https://orbia.example.com)
@@ -11,7 +12,7 @@ name: Lembretes de horário
 
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "0 9,21 * * *"
   workflow_dispatch:
 
 permissions: {}
